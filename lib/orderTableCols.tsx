@@ -1,0 +1,116 @@
+"use client";
+
+import { Checkbox } from "@/components/ui/checkbox";
+import { ColumnDef } from "@tanstack/react-table";
+import { format } from "date-fns";
+
+export type OrderItem = {
+ name: string;
+ quantity: number;
+ price: number;
+};
+
+export type OrderRow = {
+ id: string;
+ customerName: string;
+ phone: string;
+ city: string;
+ address?: string;
+ products: OrderItem[];
+ totalPrice: number;
+ createdAt: string;
+};
+
+export const orderColumns: ColumnDef<OrderRow>[] = [
+ {
+  id: "select",
+  header: ({ table }) => (
+   <Checkbox
+    checked={
+     table.getIsAllPageRowsSelected() ||
+     (table.getIsSomePageRowsSelected() && "indeterminate")
+    }
+    onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
+    aria-label="Select all"
+   />
+  ),
+  cell: ({ row }) => (
+   <Checkbox
+    checked={row.getIsSelected()}
+    onCheckedChange={(value) => row.toggleSelected(!!value)}
+    aria-label="Select row"
+   />
+  ),
+  enableSorting: false,
+  enableHiding: false,
+ },
+ {
+  accessorKey: "id",
+  header: "Order ID",
+  cell: ({ row }) => {
+   const id: string = row.getValue("id");
+   if (!id || id.length <= 6) return id;
+   return (
+    <span>
+     {id.slice(0, 3)}...{id.slice(-3)}
+    </span>
+   );
+  },
+ },
+ {
+  accessorKey: "customerName",
+  header: "Customer",
+ },
+ {
+  accessorKey: "phone",
+  header: "Phone",
+ },
+ {
+  accessorKey: "city",
+  header: "City",
+ },
+ {
+  accessorKey: "address",
+  header: "Address",
+ },
+ {
+  accessorKey: "products",
+  header: "Products",
+  cell: ({ row }) => {
+   const products = row.getValue("products") as OrderItem[];
+   const formatPrice = new Intl.NumberFormat("bn-BD", {
+    style: "currency",
+    currency: "BDT",
+   });
+   return (
+    <ul className="text-sm list-disc ml-4">
+     {products.map((product, i) => (
+      <li key={i}>
+       {product.name} × {product.quantity} @ {formatPrice.format(product.price)}
+      </li>
+     ))}
+    </ul>
+   );
+  },
+ },
+ {
+  accessorKey: "totalPrice",
+  header: "Total",
+  cell: ({ row }) => {
+   const totalPrice = parseFloat(row.getValue("totalPrice"));
+   const formatted = new Intl.NumberFormat("bn-BD", {
+    style: "currency",
+    currency: "BDT",
+   }).format(totalPrice);
+
+   return <div className="text-right font-medium">{formatted}</div>;
+  },
+ },
+ {
+  accessorKey: "createdAt",
+  header: "Created At",
+  cell: ({ row }) => (
+   <div>{format(new Date(row.getValue("createdAt")), "PPpp")}</div>
+  ),
+ },
+];
