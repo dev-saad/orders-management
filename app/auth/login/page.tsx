@@ -1,12 +1,9 @@
 import { LoginForm } from "@/components/login-form";
-import { createClient } from "@/lib/supabase/server";
+import { getUser } from "@/lib/supabase/actions/user";
 import { redirect } from "next/navigation";
 
 export default async function Page() {
- const supabase = await createClient();
- const {
-  data: { user },
- } = await supabase.auth.getUser();
+ const user = await getUser();
 
  if (user) {
   redirect("/"); // Immediately redirect if logged in
