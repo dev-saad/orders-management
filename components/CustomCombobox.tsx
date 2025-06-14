@@ -3,7 +3,7 @@
 import { cn } from "@/lib/utils";
 import { Check, ChevronDown } from "lucide-react";
 import React from "react";
-import { ControllerRenderProps } from "react-hook-form";
+import { ControllerRenderProps, UseFormReturn } from "react-hook-form";
 import { Button } from "./ui/button";
 import {
  Command,
@@ -14,12 +14,11 @@ import {
  CommandList,
 } from "./ui/command";
 import { FormControl, FormItem, FormLabel, FormMessage } from "./ui/form";
+import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 
 interface Props {
- value: string;
- setValue: React.Dispatch<React.SetStateAction<string>>;
  items:
   | {
      value: string;
@@ -36,11 +35,22 @@ interface Props {
  button?: string;
  buttonAction?: () => void;
  modal?: boolean;
+ triggerType?: "input";
+ onChange?: () => void;
+ form?: UseFormReturn<{
+  products: {
+   productId: string;
+   quantity: number;
+  }[];
+  customerId?: string;
+  customerPhone: number;
+  customerAddress: string;
+  customerCity: string;
+  customerName: string;
+ }>;
 }
 
 const CustomCombobox = ({
- value,
- setValue,
  items,
  placeholder,
  searchPlaceholder,
@@ -50,6 +60,9 @@ const CustomCombobox = ({
  button,
  buttonAction,
  modal = false,
+ triggerType,
+ onChange,
+ form,
 }: Props) => {
  const [open, setOpen] = React.useState(false);
  const [search, setSearch] = React.useState("");
@@ -68,20 +81,38 @@ const CustomCombobox = ({
    <Popover open={open} onOpenChange={setOpen} modal={modal}>
     <PopoverTrigger asChild className="w-full">
      <Control>
-      <Button
-       variant="outline"
-       role="combobox"
-       aria-expanded={open}
-       className={cn(
-        "justify-between text-muted-foreground font-normal w-full",
-        !field.value && "text-muted-foreground"
-       )}
-       type="button">
-       {value
-        ? items?.find((item) => item.value === value)?.label
-        : placeholder}
-       <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-      </Button>
+      {triggerType === "input" ? (
+       <Input
+        role="combobox"
+        aria-expanded={open}
+        className={cn(
+         "justify-between text-muted-foreground font-normal w-full",
+         !field.value && "text-muted-foreground"
+        )}
+        placeholder={placeholder}
+        value={form?.watch("name")}
+        onChange={(e) => {
+         form?.reset();
+         form?.setValue("customerName", e.target.value);
+        }}
+        type="text"
+       />
+      ) : (
+       <Button
+        variant="outline"
+        role="combobox"
+        aria-expanded={open}
+        className={cn(
+         "justify-between text-muted-foreground font-normal w-full",
+         !field.value && "text-muted-foreground"
+        )}
+        type="button">
+        {field.value
+         ? items?.find((item) => item.value === field.value)?.label
+         : placeholder}
+        <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+       </Button>
+      )}
      </Control>
     </PopoverTrigger>
     <PopoverContent className="w-full max-w-sm">
@@ -99,15 +130,19 @@ const CustomCombobox = ({
           key={item.value}
           value={item.value}
           onSelect={(currentValue) => {
-           setValue(currentValue === value ? "" : currentValue);
+           field.onChange(currentValue === field.value ? "" : currentValue);
+           form?.setValue("name", item.label?.split(" | ")[0]);
            setOpen(false);
+           if (onChange) {
+            onChange();
+           }
           }}
           className="pl-4">
           {item.label}
           <Check
            className={cn(
             "mr-2 h-4 w-4 ml-auto",
-            value === item.value ? "opacity-100" : "opacity-0"
+            field.value === item.value ? "opacity-100" : "opacity-0"
            )}
           />
          </CommandItem>

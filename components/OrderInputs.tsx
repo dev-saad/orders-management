@@ -1,7 +1,7 @@
 "use client";
 
+import { cities } from "@/lib/data";
 import { getCustomers } from "@/lib/supabase/actions/customers";
-import { createOrder } from "@/lib/supabase/actions/orders";
 import { getProducts } from "@/lib/supabase/actions/products";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Trash2 } from "lucide-react";
@@ -23,8 +23,7 @@ const ProductSchema = z.object({
 
 const FormSchema = z.object({
  products: z
-  .array(ProductSchema)
-  .min(1, { message: "At least one product is required" })
+  .array(ProductSchema, { message: "At least one product must be selected" })
   .refine(
    (products) => {
     const ids = products.map((p) => p.productId);
@@ -34,18 +33,44 @@ const FormSchema = z.object({
     message: "You cannot select the same product more than once.",
    }
   ),
- customerId: z.string().min(1, {
-  message: "Customer must be selected",
- }),
+ customerId: z.string().optional(),
+ customerName: z.string({ message: "Customer name is required" }),
+ customerPhone: z
+  .number({ message: "Customer phone number is required" })
+  .refine(
+   (value) => /^88\d{11}$/.test(value.toString()),
+   "Invalid Bangladeshi phone number"
+  ),
+ customerAddress: z.string({ message: "Customer Address is required" }),
+ customerCity: z.string({ message: "Customer City is required" }),
 });
 
 const OrderInputs = () => {
- const [openCustomerDialog, setOpenCustomerDialog] = useState(false);
  const router = useRouter();
+ const [openCustomerDialog, setOpenCustomerDialog] = useState(false);
+ const [customerList, setCustomerList] = useState<
+  {
+   label: string;
+   value: string;
+   id: string;
+   phone: number;
+   address: string;
+   city: string;
+  }[]
+ >([]);
+ const [productList, setProductList] = useState<
+  { label: string; value: string }[]
+ >([]);
+
  const form = useForm<z.infer<typeof FormSchema>>({
   resolver: zodResolver(FormSchema),
   defaultValues: {
    products: [{ productId: "", quantity: 1 }],
+   customerId: "",
+   customerName: "",
+   customerPhone: undefined,
+   customerAddress: "",
+   customerCity: "",
   },
  });
 
@@ -53,19 +78,17 @@ const OrderInputs = () => {
   control: form.control,
   name: "products",
  });
- const [customerList, setCustomerList] = useState<
-  { label: string; value: string }[]
- >([]);
- const [productList, setProductList] = useState<
-  { label: string; value: string }[]
- >([]);
 
  async function fetchCustomers() {
   const customers = await getCustomers();
   setCustomerList(
    customers.map((customer) => ({
+    id: customer.id,
     label: `${customer.name} | (${customer.phone})`, // Show both in dropdown
     value: String(customer.id || customer.phone),
+    phone: customer.phone,
+    address: customer.address,
+    city: customer.city,
    }))
   );
  }
@@ -85,12 +108,27 @@ const OrderInputs = () => {
   fetchProducts();
  }, []);
 
- function onSubmit(data: z.infer<typeof FormSchema>) {
-  createOrder(data);
-  router.refresh();
-  toast.success("Order listed successful");
+ async function onSubmit(data: z.infer<typeof FormSchema>) {
+  console.log(data);
+  // const customerId = form.watch("customerId");
+  // const selectedCustomer = customerList.find(
+  //  (c) => c.value === customerId
+  // );
+  // try{
+  //   const { data, error } = await supabase
+  // .from('customers')
+  // .upsert({ id: form.getValues().customerId, name:form.getValues(). }, { onConflict: 'handle' })
+  // .select()
+  // }catch(error){
+  //   console.log(error)
+  // }
+  // createOrder({
+  //  customerId: data.customerId,
+  //  products: data.products,
+  // });
+  // router.refresh();
+  // toast.success("Order listed successful");
  }
-
  return (
   <div>
    <CustomerDialog
@@ -104,24 +142,83 @@ const OrderInputs = () => {
      className="flex flex-col gap-5">
      <div>
       <h2 className="text-lg font-semibold mb-5">Order Details</h2>
-      <div>
+      <div className="grid grid-cols-2 gap-5">
        <FormField
         control={form.control}
         name="customerId"
+        render={({ field }) => {
+         return (
+          <CustomCombobox
+           items={customerList}
+           placeholder="Customer name"
+           searchPlaceholder="Search existing customer"
+           label="Customer name"
+           formType="form"
+           field={field}
+           button="Add new customer"
+           buttonAction={() => {
+            setOpenCustomerDialog(true);
+           }}
+           form={form}
+           triggerType="input"
+           onChange={() => {
+            const customerId = form.watch("customerId");
+            const selectedCustomer = customerList.find(
+             (c) => c.value === customerId
+            );
+            if (selectedCustomer) {
+             form.setValue("customerPhone", selectedCustomer?.phone);
+             form.setValue("customerAddress", selectedCustomer?.address);
+             form.setValue("customerCity", selectedCustomer?.city);
+            }
+           }}
+          />
+         );
+        }}
+       />
+       <FormField
+        control={form.control}
+        name="customerPhone"
+        render={({ field }) => {
+         return (
+          <InputWithLabel
+           label="Phone"
+           id="phone"
+           field={field}
+           type="number"
+           formType="form"
+           className="appearance-none"
+          />
+         );
+        }}
+       />
+       <FormField
+        control={form.control}
+        name="customerAddress"
+        render={({ field }) => {
+         return (
+          <InputWithLabel
+           label="Address"
+           id="address"
+           field={field}
+           formType="form"
+           className="appearance-none"
+          />
+         );
+        }}
+       />
+       <FormField
+        control={form.control}
+        name="customerCity"
         render={({ field }) => (
          <CustomCombobox
-          items={customerList}
-          value={field.value}
-          setValue={field.onChange}
-          placeholder="Select a customer"
-          searchPlaceholder="Search customers"
-          label="Customer"
+          items={cities}
+          placeholder="Select customer city"
+          searchPlaceholder="Search city"
+          label="City"
           formType="form"
           field={field}
-          button="Add new customer"
-          buttonAction={() => {
-           setOpenCustomerDialog(true);
-          }}
+          modal
          />
         )}
        />
@@ -146,16 +243,12 @@ const OrderInputs = () => {
           render={({ field }) => (
            <CustomCombobox
             items={productList}
-            value={field.value}
-            setValue={(val) => {
-             field.onChange(val);
-             form.trigger("products"); // <-- trigger validation for products array
-            }}
             placeholder="Select a product"
             searchPlaceholder="Search products"
             label="Product"
             formType="form"
             field={field}
+            onChange={() => form.trigger("products")}
            />
           )}
          />

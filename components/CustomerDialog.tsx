@@ -27,7 +27,12 @@ const CustomerDialog = ({
 }) => {
  const FormSchema = z.object({
   name: z.string().min(1, { message: "Customer name is required" }),
-  phone: z.string().regex(/^01\d{9}$/, "Invalid Bangladeshi phone number"),
+  phone: z
+   .string()
+   .refine(
+    (value) => /^88\d{11}$/.test(value.toString()),
+    "Invalid Bangladeshi phone number"
+   ),
   address: z.string().optional(),
   city: z.string().min(1, { message: "City is required" }),
  });
@@ -115,8 +120,6 @@ const CustomerDialog = ({
         render={({ field }) => (
          <CustomCombobox
           items={cities}
-          value={field.value}
-          setValue={field.onChange}
           placeholder="Select customer city"
           searchPlaceholder="Search city"
           label="City"
