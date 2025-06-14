@@ -12,6 +12,7 @@ export type CustomerType = {
 
 export async function getCustomers() {
  const user = await getUser();
+ if (!user) throw new Error("User not authenticated");
  const supabase = await createClient();
  const { data, error } = await supabase
   .from("customers")
@@ -24,6 +25,8 @@ export async function getCustomers() {
 
 export async function addCustomer(customer: CustomerType) {
  const user = await getUser();
+ if (!user) throw new Error("User not authenticated");
+
  const supabase = await createClient();
 
  const { data, error } = await supabase
@@ -38,6 +41,8 @@ export async function addCustomer(customer: CustomerType) {
 
 export const getCustomerByPhone = async (phone: string) => {
  const user = await getUser();
+ if (!user) throw new Error("User not authenticated");
+
  const supabase = await createClient();
 
  const { data, error } = await supabase

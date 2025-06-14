@@ -32,8 +32,10 @@ export async function createOrder({
  customerId: string;
  products: { productId: string; quantity: number }[];
 }) {
- const supabase = await createClient();
  const user = await getUser();
+ if (!user) throw new Error("User not authenticated");
+
+ const supabase = await createClient();
  const { data: order, error: orderError } = await supabase
   .from("orders")
   .insert({ customer_id: customerId, user_id: user.id })
@@ -59,8 +61,10 @@ export async function createOrder({
 }
 
 export async function getOrders() {
- const supabase = await createClient();
  const user = await getUser();
+ if (!user) throw new Error("User not authenticated");
+
+ const supabase = await createClient();
  const { data, error } = await supabase
   .from("orders")
   .select(
@@ -83,6 +87,7 @@ export async function getOrders() {
 
 export async function deleteOrders(ids: (string | number | undefined)[]) {
  const user = await getUser();
+ if (!user) throw new Error("User not authenticated");
 
  const supabase = await createClient();
  const response = await supabase
