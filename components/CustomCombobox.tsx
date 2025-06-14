@@ -21,6 +21,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 interface Props {
  items:
   | {
+     id?: string;
      value: string;
      label: string;
     }[]
@@ -43,7 +44,7 @@ interface Props {
    quantity: number;
   }[];
   customerId?: string;
-  customerPhone: number;
+  customerPhone: string;
   customerAddress: string;
   customerCity: string;
   customerName: string;
@@ -90,9 +91,8 @@ const CustomCombobox = ({
          !field.value && "text-muted-foreground"
         )}
         placeholder={placeholder}
-        value={form?.watch("name")}
+        value={form?.watch("customerName")}
         onChange={(e) => {
-         form?.reset();
          form?.setValue("customerName", e.target.value);
         }}
         type="text"
@@ -131,7 +131,7 @@ const CustomCombobox = ({
           value={item.value}
           onSelect={(currentValue) => {
            field.onChange(currentValue === field.value ? "" : currentValue);
-           form?.setValue("name", item.label?.split(" | ")[0]);
+           form?.setValue("customerName", item.label?.split(" | ")[0]);
            setOpen(false);
            if (onChange) {
             onChange();

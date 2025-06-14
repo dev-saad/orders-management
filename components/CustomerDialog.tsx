@@ -33,7 +33,7 @@ const CustomerDialog = ({
     (value) => /^88\d{11}$/.test(value.toString()),
     "Invalid Bangladeshi phone number"
    ),
-  address: z.string().optional(),
+  address: z.string(),
   city: z.string().min(1, { message: "City is required" }),
  });
 

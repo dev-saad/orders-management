@@ -103,7 +103,7 @@ export const orderColumns: ColumnDef<OrderRow>[] = [
     currency: "BDT",
    }).format(totalPrice);
 
-   return <div className="text-right font-medium">{formatted}</div>;
+   return <div className="font-medium">{formatted}</div>;
   },
  },
  {

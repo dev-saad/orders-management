@@ -2,12 +2,11 @@ import { DataTable } from "@/components/DataTable";
 import OrderInputs from "@/components/OrderInputs";
 import { Separator } from "@/components/ui/separator";
 import { orderColumns } from "@/lib/orderTableCols";
-import { getOrders } from "@/lib/supabase/actions/orders";
+import { deleteOrders, getOrders } from "@/lib/supabase/actions/orders";
 
 const Home = async () => {
  const raw = await getOrders();
- console.log(raw);
-
+ const deleteAction = deleteOrders;
  const data = raw.map((order) => {
   const products = order.order_items.map((item) => ({
    name: item.product.name,
@@ -32,10 +31,13 @@ const Home = async () => {
   <div className="container py-30 flex flex-col gap-7">
    <OrderInputs />
    <Separator />
-   <div className="flex flex-col gap-4">
-    <h2 className="text-lg font-semibold">Orders</h2>
-    <DataTable data={data} columns={orderColumns} />
-   </div>
+
+   <DataTable
+    data={data}
+    columns={orderColumns}
+    title="Orders"
+    deleteAction={deleteAction}
+   />
   </div>
  );
 };

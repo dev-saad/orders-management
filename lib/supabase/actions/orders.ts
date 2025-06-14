@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "../server";
+import { getUser } from "./user";
 
 type Order = {
  id: string;
@@ -32,9 +33,10 @@ export async function createOrder({
  products: { productId: string; quantity: number }[];
 }) {
  const supabase = await createClient();
+ const user = await getUser();
  const { data: order, error: orderError } = await supabase
   .from("orders")
-  .insert({ customer_id: customerId })
+  .insert({ customer_id: customerId, user_id: user.id })
   .select()
   .single();
 
@@ -44,6 +46,7 @@ export async function createOrder({
   order_id: order.id,
   product_id: p.productId,
   quantity: p.quantity,
+  user_id: user.id,
  }));
 
  const { error: itemsError } = await supabase
@@ -57,6 +60,7 @@ export async function createOrder({
 
 export async function getOrders() {
  const supabase = await createClient();
+ const user = await getUser();
  const { data, error } = await supabase
   .from("orders")
   .select(
@@ -70,8 +74,22 @@ export async function getOrders() {
      )
    `
   )
+  .eq("user_id", user.id)
   .order("created_at", { ascending: false });
 
  if (error) throw error;
  return data as unknown as Order[];
+}
+
+export async function deleteOrders(ids: (string | number | undefined)[]) {
+ const user = await getUser();
+
+ const supabase = await createClient();
+ const response = await supabase
+  .from("orders")
+  .delete()
+  .eq("user_id", user.id)
+  .in("id", ids);
+
+ return response;
 }

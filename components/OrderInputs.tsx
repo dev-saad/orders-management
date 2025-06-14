@@ -1,7 +1,8 @@
 "use client";
 
 import { cities } from "@/lib/data";
-import { getCustomers } from "@/lib/supabase/actions/customers";
+import { addCustomer, getCustomers } from "@/lib/supabase/actions/customers";
+import { createOrder } from "@/lib/supabase/actions/orders";
 import { getProducts } from "@/lib/supabase/actions/products";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Trash2 } from "lucide-react";
@@ -15,6 +16,7 @@ import CustomerDialog from "./CustomerDialog";
 import InputWithLabel from "./InputWithLabel";
 import { Button } from "./ui/button";
 import { Form, FormField } from "./ui/form";
+import { Separator } from "./ui/separator";
 
 const ProductSchema = z.object({
  productId: z.string().min(1, { message: "A product must be selected" }),
@@ -36,7 +38,7 @@ const FormSchema = z.object({
  customerId: z.string().optional(),
  customerName: z.string({ message: "Customer name is required" }),
  customerPhone: z
-  .number({ message: "Customer phone number is required" })
+  .string()
   .refine(
    (value) => /^88\d{11}$/.test(value.toString()),
    "Invalid Bangladeshi phone number"
@@ -53,7 +55,8 @@ const OrderInputs = () => {
    label: string;
    value: string;
    id: string;
-   phone: number;
+   phone: string;
+   name: string;
    address: string;
    city: string;
   }[]
@@ -65,12 +68,12 @@ const OrderInputs = () => {
  const form = useForm<z.infer<typeof FormSchema>>({
   resolver: zodResolver(FormSchema),
   defaultValues: {
-   products: [{ productId: "", quantity: 1 }],
-   customerId: "",
-   customerName: "",
-   customerPhone: undefined,
-   customerAddress: "",
-   customerCity: "",
+   products: [{ productId: undefined, quantity: 1 }],
+   customerId: undefined,
+   customerName: undefined,
+   customerPhone: "880",
+   customerAddress: undefined,
+   customerCity: undefined,
   },
  });
 
@@ -85,7 +88,8 @@ const OrderInputs = () => {
    customers.map((customer) => ({
     id: customer.id,
     label: `${customer.name} | (${customer.phone})`, // Show both in dropdown
-    value: String(customer.id || customer.phone),
+    value: String(customer.id),
+    name: customer.name,
     phone: customer.phone,
     address: customer.address,
     city: customer.city,
@@ -109,7 +113,58 @@ const OrderInputs = () => {
  }, []);
 
  async function onSubmit(data: z.infer<typeof FormSchema>) {
-  console.log(data);
+  const validate = customerList.find(
+   (customer) => customer.phone.toString() === data.customerPhone
+  );
+  if (validate && data.customerId) {
+   if (validate.name === data.customerName) {
+    try {
+     toast.loading("Adding order to the orders list", { id: "adding-order" });
+     await createOrder({
+      customerId: data.customerId,
+      products: data.products,
+     });
+     toast.dismiss("adding-order");
+     router.refresh();
+     toast.success("Order listed successful");
+    } catch {
+     toast.dismiss("adding-order");
+     toast.error("Something is wrong");
+    }
+   } else {
+    toast.error(
+     "Customer with same phone number already exist. Either choose customer from existing customer list or change the phone number"
+    );
+   }
+  } else {
+   try {
+    toast.loading("Adding a new customer to the customers list", {
+     id: "new-customer",
+    });
+    const newlyAddedCustomer = await addCustomer({
+     name: data.customerName,
+     phone: data.customerPhone,
+     address: data.customerAddress,
+     city: data.customerCity,
+    });
+    toast.dismiss("new-customer");
+    toast.success("A new customer created");
+    await fetchCustomers();
+    toast.loading("Adding order to the orders list", { id: "adding-order" });
+    form.setValue("customerId", newlyAddedCustomer.id);
+    await createOrder({
+     customerId: newlyAddedCustomer.id,
+     products: data.products,
+    });
+    router.refresh();
+    toast.dismiss("adding-order");
+    toast.success("Order listed successful");
+   } catch {
+    toast.dismiss("new-customer");
+    toast.dismiss("adding-order");
+    toast.error("There seriously something wrong here. Pray to god");
+   }
+  }
   // const customerId = form.watch("customerId");
   // const selectedCustomer = customerList.find(
   //  (c) => c.value === customerId
@@ -142,7 +197,7 @@ const OrderInputs = () => {
      className="flex flex-col gap-5">
      <div>
       <h2 className="text-lg font-semibold mb-5">Order Details</h2>
-      <div className="grid grid-cols-2 gap-5">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
        <FormField
         control={form.control}
         name="customerId"
@@ -167,7 +222,7 @@ const OrderInputs = () => {
              (c) => c.value === customerId
             );
             if (selectedCustomer) {
-             form.setValue("customerPhone", selectedCustomer?.phone);
+             form.setValue("customerPhone", selectedCustomer?.phone.toString());
              form.setValue("customerAddress", selectedCustomer?.address);
              form.setValue("customerCity", selectedCustomer?.city);
             }
@@ -185,7 +240,7 @@ const OrderInputs = () => {
            label="Phone"
            id="phone"
            field={field}
-           type="number"
+           type="tel"
            formType="form"
            className="appearance-none"
           />
@@ -224,6 +279,7 @@ const OrderInputs = () => {
        />
       </div>
      </div>
+     <Separator />
      {(form.formState.errors.products?.root?.message ||
       form.formState.errors.products?.message) && (
       <div className="text-red-500 text-sm mb-2">
@@ -236,20 +292,22 @@ const OrderInputs = () => {
        {fields.map((field, index) => (
         <div
          key={field.id}
-         className="flex items-start gap-5 col-span-2 [&>div]:flex-1">
+         className="grid grid-cols-4 md:flex items-start flex-wrap gap-5 col-span-2 [&>div]:flex-1">
          <FormField
           control={form.control}
           name={`products.${index}.productId`}
           render={({ field }) => (
-           <CustomCombobox
-            items={productList}
-            placeholder="Select a product"
-            searchPlaceholder="Search products"
-            label="Product"
-            formType="form"
-            field={field}
-            onChange={() => form.trigger("products")}
-           />
+           <div className="col-span-4">
+            <CustomCombobox
+             items={productList}
+             placeholder="Select a product"
+             searchPlaceholder="Search products"
+             label="Product"
+             formType="form"
+             field={field}
+             onChange={() => form.trigger("products")}
+            />
+           </div>
           )}
          />
          <FormField
@@ -263,6 +321,7 @@ const OrderInputs = () => {
             placeholder="Enter quantity"
             min={1}
             formType="form"
+            mainClass="col-span-3"
             field={{
              ...field,
              onChange: (e) =>
@@ -273,7 +332,7 @@ const OrderInputs = () => {
          />
          <Button
           className="mt-6 text-destructive hover:bg-destructive/10 hover:text-destructive border-destructive/10"
-          variant="outline"
+          variant="destructiveOutline"
           type="button"
           onClick={() => {
            if (fields.length <= 1) {
