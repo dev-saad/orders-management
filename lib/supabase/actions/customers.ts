@@ -11,10 +11,12 @@ export type CustomerType = {
 };
 
 export async function getCustomers() {
+ const user = await getUser();
  const supabase = await createClient();
  const { data, error } = await supabase
   .from("customers")
   .select("*")
+  .eq("user_id", user.id)
   .order("name", { ascending: true });
  if (error) throw error;
  return data;

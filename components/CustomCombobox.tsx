@@ -148,15 +148,15 @@ const CustomCombobox = ({
          </CommandItem>
         ))}
        </CommandGroup>
-       {button && (
-        <Button
-         className="w-full mt-2 sticky bottom-0"
-         variant="outline"
-         onClick={buttonAction}>
-         Add new customer
-        </Button>
-       )}
       </CommandList>
+      {button && (
+       <Button
+        className="w-full mt-2 sticky bottom-0"
+        variant="outline"
+        onClick={buttonAction}>
+        Add new customer
+       </Button>
+      )}
      </Command>
     </PopoverContent>
    </Popover>

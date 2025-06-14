@@ -28,7 +28,7 @@ const Home = async () => {
   };
  });
  return (
-  <div className="container py-30 flex flex-col gap-7">
+  <div className="container py-10 sm:py-30 flex flex-col gap-7">
    <OrderInputs />
    <Separator />
 

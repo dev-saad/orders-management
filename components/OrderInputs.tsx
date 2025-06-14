@@ -273,7 +273,6 @@ const OrderInputs = () => {
           label="City"
           formType="form"
           field={field}
-          modal
          />
         )}
        />
