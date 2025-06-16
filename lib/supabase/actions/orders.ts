@@ -61,7 +61,7 @@ export async function createOrder({
  return order;
 }
 
-export const getOrders = async ({ searchTerm = "", dateRange = "" }) => {
+export const getOrders = async ({ searchTerm = "" }) => {
  const user = await getUser();
  if (!user) throw new Error("User not authenticated");
  //  const date = new Date(),
