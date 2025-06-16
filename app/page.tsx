@@ -12,7 +12,7 @@ const Home = async ({
  }>;
 }) => {
  const { search, dateRange } = await searchParams;
- const parsedDateRange = dateRange && JSON.parse(dateRange);
+ const parsedDateRange = JSON.parse(dateRange);
  const data = await getOrders({
   searchTerm: search,
   dateRange: parsedDateRange,

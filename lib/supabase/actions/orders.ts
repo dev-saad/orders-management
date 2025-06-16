@@ -85,7 +85,11 @@ export const getOrders = async ({ searchTerm = "", dateRange = "" }) => {
 
  // Conditionally add date filters
  if (!!dateRange) {
-  query = query.gte("created_at", dateRange[0]).lte("created_at", dateRange[1]);
+  setTimeout(() => {
+   query = query
+    .gte("created_at", dateRange[0])
+    .lte("created_at", dateRange[1]);
+  }, 2000);
  }
 
  query = query
