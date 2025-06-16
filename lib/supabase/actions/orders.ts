@@ -83,13 +83,13 @@ export const getOrders = async ({ searchTerm = "", dateRange = "" }) => {
    `
  );
 
- // Conditionally add date filters
- if (dateRange && dateRange[0]) {
-  query = query.gte("created_at", dateRange[0]);
- }
- if (dateRange && dateRange[1]) {
-  query = query.lte("created_at", dateRange[1]);
- }
+ //  // Conditionally add date filters
+ //  if (dateRange && dateRange[0]) {
+ //   query = query.gte("created_at", dateRange[0]);
+ //  }
+ //  if (dateRange && dateRange[1]) {
+ //   query = query.lte("created_at", dateRange[1]);
+ //  }
 
  query = query
   .or(
