@@ -5,10 +5,11 @@ import { addCustomer, getCustomers } from "@/lib/supabase/actions/customers";
 import { createOrder } from "@/lib/supabase/actions/orders";
 import { getProducts } from "@/lib/supabase/actions/products";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Trash2 } from "lucide-react";
+import { Loader2Icon, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
+import { isValidPhoneNumber } from "react-phone-number-input";
 import { toast } from "sonner";
 import { z } from "zod";
 import CustomCombobox from "./CustomCombobox";
@@ -23,32 +24,9 @@ const ProductSchema = z.object({
  quantity: z.number().min(1, { message: "Quantity must be at least 1" }),
 });
 
-const FormSchema = z.object({
- products: z
-  .array(ProductSchema, { message: "At least one product must be selected" })
-  .refine(
-   (products) => {
-    const ids = products.map((p) => p.productId);
-    return new Set(ids).size === ids.length;
-   },
-   {
-    message: "You cannot select the same product more than once.",
-   }
-  ),
- customerId: z.string().optional(),
- customerName: z.string({ message: "Customer name is required" }),
- customerPhone: z
-  .string()
-  .refine(
-   (value) => /^88\d{11}$/.test(value.toString()),
-   "Invalid Bangladeshi phone number"
-  ),
- customerAddress: z.string({ message: "Customer Address is required" }),
- customerCity: z.string({ message: "Customer City is required" }),
-});
-
 const OrderInputs = () => {
  const router = useRouter();
+ const [loading, setLoading] = useState(false);
  const [openCustomerDialog, setOpenCustomerDialog] = useState(false);
  const [customerList, setCustomerList] = useState<
   {
@@ -65,13 +43,34 @@ const OrderInputs = () => {
   { label: string; value: string }[]
  >([]);
 
+ const FormSchema = z.object({
+  products: z
+   .array(ProductSchema, { message: "At least one product must be selected" })
+   .refine(
+    (products) => {
+     const ids = products.map((p) => p.productId);
+     return new Set(ids).size === ids.length;
+    },
+    {
+     message: "You cannot select the same product more than once.",
+    }
+   ),
+  customerId: z.string().optional(),
+  customerName: z.string({ message: "Customer name is required" }),
+  customerPhone: z
+   .string()
+   .refine((value) => isValidPhoneNumber(value), "Invalid phone number"),
+  customerAddress: z.string({ message: "Customer Address is required" }),
+  customerCity: z.string({ message: "Customer City is required" }),
+ });
+
  const form = useForm<z.infer<typeof FormSchema>>({
   resolver: zodResolver(FormSchema),
   defaultValues: {
    products: [{ productId: undefined, quantity: 1 }],
    customerId: undefined,
    customerName: undefined,
-   customerPhone: "880",
+   customerPhone: "",
    customerAddress: undefined,
    customerCity: undefined,
   },
@@ -113,6 +112,7 @@ const OrderInputs = () => {
  }, []);
 
  async function onSubmit(data: z.infer<typeof FormSchema>) {
+  setLoading(true);
   const validate = customerList.find(
    (customer) => customer.phone.toString() === data.customerPhone
   );
@@ -165,25 +165,9 @@ const OrderInputs = () => {
     toast.error("There seriously something wrong here. Pray to god");
    }
   }
-  // const customerId = form.watch("customerId");
-  // const selectedCustomer = customerList.find(
-  //  (c) => c.value === customerId
-  // );
-  // try{
-  //   const { data, error } = await supabase
-  // .from('customers')
-  // .upsert({ id: form.getValues().customerId, name:form.getValues(). }, { onConflict: 'handle' })
-  // .select()
-  // }catch(error){
-  //   console.log(error)
-  // }
-  // createOrder({
-  //  customerId: data.customerId,
-  //  products: data.products,
-  // });
-  // router.refresh();
-  // toast.success("Order listed successful");
+  setLoading(false);
  }
+
  return (
   <div>
    <CustomerDialog
@@ -353,7 +337,10 @@ const OrderInputs = () => {
        <span className="ml-2">+</span>
       </Button>
      </div>
-     <Button type="submit">Submit</Button>
+     <Button type="submit" disabled={loading}>
+      {loading && <Loader2Icon className="animate-spin" />}
+      Submit
+     </Button>
     </form>
    </Form>
   </div>

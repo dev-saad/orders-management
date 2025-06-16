@@ -1,9 +1,10 @@
 "use server";
 
+import { IdType } from "@/lib/types";
 import { createClient } from "../server";
 import { getUser } from "./user";
 
-type Order = {
+export type OrderType = {
  id: string;
  created_at: string;
  customer: {
@@ -60,41 +61,49 @@ export async function createOrder({
  return order;
 }
 
-export async function getOrders() {
+export const getOrders = async ({ searchTerm = "", dateRange = "" }) => {
  const user = await getUser();
  if (!user) throw new Error("User not authenticated");
+ //  const date = new Date(),
+ //   y = date.getFullYear(),
+ //   m = date.getMonth();
+ //  const firstDay = new Date(y, m, 1);
+ //  const lastDay = new Date(y, m + 1, 0);
 
  const supabase = await createClient();
  const { data, error } = await supabase
   .from("orders")
   .select(
    `
-     id,
-     created_at,
-     customer:customer_id (id, name, phone, address, city),
-     order_items (
-       quantity,
-       product:product_id (id, name, selling_price)
-     )
-   `
+    id,
+    created_at,
+    customer:customers!inner (id, name, phone, address, city),
+    order_items (
+      quantity,
+      product:product_id (id, name, selling_price)
+      )
+      `
   )
-  .eq("user_id", user.id)
+  .gte("created_at", dateRange[0] || "")
+  .lte("created_at", dateRange[1] || "")
+  .or(
+   `name.ilike.%${searchTerm}%, city.ilike.%${searchTerm}%, address.ilike.%${searchTerm}%, phone.ilike.%${searchTerm}%`,
+   {
+    referencedTable: "customers",
+   }
+  )
   .order("created_at", { ascending: false });
 
  if (error) throw error;
- return data as unknown as Order[];
-}
+ return data as unknown as OrderType[];
+};
 
-export async function deleteOrders(ids: (string | number | undefined)[]) {
+export async function deleteOrders(ids: IdType[]) {
  const user = await getUser();
  if (!user) throw new Error("User not authenticated");
 
  const supabase = await createClient();
- const response = await supabase
-  .from("orders")
-  .delete()
-  .eq("user_id", user.id)
-  .in("id", ids);
+ const response = await supabase.from("orders").delete().in("id", ids);
 
  return response;
 }

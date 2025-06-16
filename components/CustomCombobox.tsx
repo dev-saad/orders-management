@@ -94,6 +94,7 @@ const CustomCombobox = ({
         value={form?.watch("customerName")}
         onChange={(e) => {
          form?.setValue("customerName", e.target.value);
+         setSearch(e.target.value);
         }}
         type="text"
        />
@@ -115,13 +116,17 @@ const CustomCombobox = ({
       )}
      </Control>
     </PopoverTrigger>
-    <PopoverContent className="w-full max-w-sm">
+    <PopoverContent
+     className="w-full max-w-sm"
+     onOpenAutoFocus={(e) => triggerType === "input" && e.preventDefault()}>
      <Command shouldFilter={false}>
-      <CommandInput
-       placeholder={searchPlaceholder}
-       value={search}
-       onValueChange={setSearch}
-      />
+      {triggerType !== "input" && (
+       <CommandInput
+        placeholder={searchPlaceholder}
+        value={search}
+        onValueChange={setSearch}
+       />
+      )}
       <CommandList>
        <CommandEmpty>No customer found</CommandEmpty>
        <CommandGroup>

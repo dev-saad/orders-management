@@ -3,30 +3,36 @@
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { CalendarIcon, LucideIcon } from "lucide-react";
+import { FC, InputHTMLAttributes } from "react";
+import { DateRange } from "react-day-picker";
 import { ControllerRenderProps } from "react-hook-form";
 import { Button } from "./ui/button";
 import { Calendar } from "./ui/calendar";
 import { Checkbox } from "./ui/checkbox";
 import { FormControl, FormItem, FormLabel, FormMessage } from "./ui/form";
 import { Input } from "./ui/input";
+import { PhoneInput } from "./ui/inputPhone";
 import { Label } from "./ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import { RadioGroupItem } from "./ui/radio-group";
 import { Textarea } from "./ui/textarea";
 
-interface InputWithLabelProps
- extends React.InputHTMLAttributes<HTMLInputElement> {
- label: string;
+interface InputWithLabelProps extends InputHTMLAttributes<HTMLInputElement> {
+ label?: string;
  id: string;
  mainClass?: string;
  Icon?: LucideIcon;
  className?: string;
  formType?: "form" | "default";
  // eslint-disable-next-line @typescript-eslint/no-explicit-any
- field: ControllerRenderProps<any, string>;
+ field?: ControllerRenderProps<any, string>;
+ numberOfMonth?: number;
+ date?: DateRange | undefined;
+ setDate?: (date: DateRange | undefined) => void;
+ dateType?: "single" | "range" | "multiple";
 }
 
-const InputWithLabel: React.FC<InputWithLabelProps> = ({
+const InputWithLabel: FC<InputWithLabelProps> = ({
  label,
  id,
  type = "text",
@@ -36,14 +42,16 @@ const InputWithLabel: React.FC<InputWithLabelProps> = ({
  Icon,
  formType = "default",
  field,
+ numberOfMonth,
+ date,
+ setDate,
+ // dateType = "single",
  ...inputProps
 }) => {
- const Item =
-  formType === "default" ? "div" : formType === "form" ? FormItem : "div";
- const FLabel =
-  formType === "default" ? Label : formType === "form" ? FormLabel : Label;
- const Control =
-  formType === "default" ? "div" : formType === "form" ? FormControl : "div";
+ const isForm = formType === "form" || field;
+ const Item = isForm ? FormItem : "div";
+ const FLabel = isForm ? FormLabel : Label;
+ const Control = isForm ? FormControl : "div";
  return (
   <Item
    className={cn(
@@ -73,7 +81,11 @@ const InputWithLabel: React.FC<InputWithLabelProps> = ({
      </Control>
     ) : type === "radio" ? (
      <Control>
-      <RadioGroupItem {...field} />
+      <RadioGroupItem value={field?.value} {...field} />
+     </Control>
+    ) : type === "tel" ? (
+     <Control>
+      <PhoneInput defaultCountry="BD" {...field} />
      </Control>
     ) : type === "date" ? (
      <Popover>
@@ -81,21 +93,30 @@ const InputWithLabel: React.FC<InputWithLabelProps> = ({
        <Control>
         <Button
          className={cn(
-          "w-[240px] pl-3 text-left font-normal text-foreground",
+          "w-full pl-3 text-left font-normal text-foreground",
           !field?.value && "text-muted-foreground"
-         )}>
-         {field?.value ? format(field?.value, "PPP") : <span>Pick a date</span>}
+         )}
+         variant="outline">
+         {field?.value || date ? (
+          `${format(field?.value || `${date?.from}`, "PP")} - ${format(
+           field?.value || `${date?.to}`,
+           "PP"
+          )}`
+         ) : (
+          <span>Pick a date</span>
+         )}
          <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
         </Button>
        </Control>
       </PopoverTrigger>
       <PopoverContent className="w-auto p-0" align="start">
        <Calendar
-        mode="single"
-        selected={field?.value}
-        onSelect={field?.onChange}
-        disabled={(date) => date > new Date() || date < new Date("1900-01-01")}
+        mode="range"
+        defaultMonth={date?.from}
+        selected={date || field?.value}
+        onSelect={setDate || field?.onChange}
         captionLayout="dropdown"
+        numberOfMonths={numberOfMonth}
        />
       </PopoverContent>
      </Popover>
@@ -115,7 +136,7 @@ const InputWithLabel: React.FC<InputWithLabelProps> = ({
      <Icon className="absolute right-2 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
     )}
    </div>
-   <FormMessage />
+   {isForm && <FormMessage />}
   </Item>
  );
 };

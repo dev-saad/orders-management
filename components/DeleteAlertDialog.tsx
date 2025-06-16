@@ -1,3 +1,5 @@
+"use client";
+
 import { cn } from "@/lib/utils";
 import { LucideIcon, Trash2 } from "lucide-react";
 import {
@@ -29,7 +31,7 @@ const DeleteAlertDialog = ({ title, subtitle, onClick }: Props) => {
    <AlertDialogTrigger asChild>
     <Button variant="destructiveOutline">
      <Trash2 />
-     Delete
+     <span className="hidden md:block">Delete</span>
     </Button>
    </AlertDialogTrigger>
    <AlertDialogContent>

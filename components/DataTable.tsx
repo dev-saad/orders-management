@@ -4,6 +4,7 @@ import {
  ColumnDef,
  flexRender,
  getCoreRowModel,
+ Table as TableType,
  useReactTable,
 } from "@tanstack/react-table";
 
@@ -15,114 +16,94 @@ import {
  TableHeader,
  TableRow,
 } from "@/components/ui/table";
+import { IdType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { PostgrestSingleResponse } from "@supabase/supabase-js";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { toast } from "sonner";
-import DeleteAlertDialog from "./DeleteAlertDialog";
+import { useEffect, useState } from "react";
 
 interface DataTableProps<TData, TValue> {
  columns: ColumnDef<TData, TValue>[];
  data: TData[];
  className?: string;
  title: string;
- deleteAction: (
-  ids: (string | number | undefined)[]
- ) => Promise<PostgrestSingleResponse<null>>;
+ setSelectedRows: (rows: IdType[]) => void;
+ setTable?: (table: TableType<TData>) => void;
+ deleteAction: (ids: IdType[]) => Promise<PostgrestSingleResponse<null>>;
 }
 
-export function DataTable<TData, TValue>({
+export function DataTable<TData extends { id: IdType }, TValue>({
  columns,
  data,
  className,
- title,
- deleteAction,
+ setSelectedRows,
+ setTable,
  ...props
 }: DataTableProps<TData, TValue>) {
- const router = useRouter();
  const [rowSelection, setRowSelection] = useState({});
+ //  const [selectedRows, setSelectedRows] = useState<IdType[]>([]);
 
  const table = useReactTable({
   data,
   columns,
   getCoreRowModel: getCoreRowModel(),
   onRowSelectionChange: setRowSelection,
+  getRowId: (row) => String(row.id || ""),
   state: {
    rowSelection,
   },
  });
- const selectedRows = table
-  .getSelectedRowModel()
-  .rows.map((row) => (row.original as { id?: string | number })?.id);
- console.log(selectedRows.length);
+ useEffect(() => {
+  setSelectedRows(
+   table
+    .getSelectedRowModel()
+    .rows.map((row) => (row.original as { id?: string | number })?.id)
+  );
+ }, [rowSelection]);
+ useEffect(() => {
+  if (setTable) setTable(table);
+ }, []);
  return (
-  <div className="">
-   <div className="flex justify-between items-center mb-4 h-10">
-    <h2 className="text-lg">{title}</h2>
-    {/* <Button
-      size="icon"
-      variant="destructiveOutline"
-      onClick={async () => {
-       await deleteOrders(selectedRows);
-       router.refresh();
-       table.toggleAllRowsSelected(false);
-      }}>
-      <Trash2 />
-     </Button> */}
-    {selectedRows.length > 0 && (
-     <DeleteAlertDialog
-      title="Are absolutely sure?"
-      subtitle="This action cannot be undone. This will permanently delete the selected data."
-      onClick={async () => {
-       await deleteAction(selectedRows)
-        .catch((error) => toast.error(error))
-        .finally(() => {
-         router.refresh();
-         table.toggleAllRowsSelected(false);
-        });
-      }}
-     />
-    )}
-   </div>
-   <div className={cn("rounded-md border h-auto", className)} {...props}>
-    <Table>
-     <TableHeader>
-      {table.getHeaderGroups().map((headerGroup) => (
-       <TableRow key={headerGroup.id}>
-        {headerGroup.headers.map((header) => {
-         return (
-          <TableHead key={header.id}>
-           {header.isPlaceholder
-            ? null
-            : flexRender(header.column.columnDef.header, header.getContext())}
-          </TableHead>
-         );
-        })}
+  <div
+   className={cn("rounded-md border h-auto overflow-hidden", className)}
+   {...props}>
+   <Table>
+    <TableHeader className="">
+     {table.getHeaderGroups().map((headerGroup) => (
+      <TableRow key={headerGroup.id}>
+       {headerGroup.headers.map((header) => {
+        return (
+         <TableHead
+          key={header.id}
+          className="text-accent bg-accent-foreground [&:has([role=checkbox])]:pr-2">
+          {header.isPlaceholder
+           ? null
+           : flexRender(header.column.columnDef.header, header.getContext())}
+         </TableHead>
+        );
+       })}
+      </TableRow>
+     ))}
+    </TableHeader>
+    <TableBody>
+     {table.getRowModel().rows?.length ? (
+      table.getRowModel().rows.map((row) => (
+       <TableRow key={row.id} data-state={row.getIsSelected() && "selected"}>
+        {row.getVisibleCells().map((cell) => (
+         <TableCell key={cell.id}>
+          {flexRender(cell.column.columnDef.cell, cell.getContext())}
+         </TableCell>
+        ))}
        </TableRow>
-      ))}
-     </TableHeader>
-     <TableBody>
-      {table.getRowModel().rows?.length ? (
-       table.getRowModel().rows.map((row) => (
-        <TableRow key={row.id} data-state={row.getIsSelected() && "selected"}>
-         {row.getVisibleCells().map((cell) => (
-          <TableCell key={cell.id}>
-           {flexRender(cell.column.columnDef.cell, cell.getContext())}
-          </TableCell>
-         ))}
-        </TableRow>
-       ))
-      ) : (
-       <TableRow>
-        <TableCell colSpan={columns.length} className="h-24 text-center">
-         No results.
-        </TableCell>
-       </TableRow>
-      )}
-     </TableBody>
-    </Table>
-   </div>
+      ))
+     ) : (
+      <TableRow>
+       <TableCell colSpan={columns.length} className="h-24 text-center">
+        No results.
+       </TableCell>
+      </TableRow>
+     )}
+    </TableBody>
+   </Table>
   </div>
  );
 }
