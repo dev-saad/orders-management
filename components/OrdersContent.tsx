@@ -5,6 +5,7 @@ import { useDebounce } from "@/hooks/useDebounce";
 import { orderColumns } from "@/lib/orderTableCols";
 import { deleteOrders, OrderType } from "@/lib/supabase/actions/orders";
 import { IdType } from "@/lib/types";
+import { format } from "date-fns";
 import { SearchIcon } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -63,7 +64,10 @@ const OrdersContent = ({ data }: { data: OrderType[] }) => {
    router.push(
     buildHref(
      "dateRange",
-     `["${dateRange.from.toLocaleDateString()} 00:00:00", "${dateRange.to.toLocaleDateString()} 23:59:59"]`
+     `["${format(dateRange.from.toISOString(), "PP")} 00:00:00", "${format(
+      dateRange.to.toISOString(),
+      "PP"
+     )} 23:59:59"]`
     ),
     {
      scroll: false,

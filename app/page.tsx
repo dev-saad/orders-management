@@ -1,3 +1,8 @@
+import OrderInputs from "@/components/OrderInputs";
+import OrdersContent from "@/components/OrdersContent";
+import { Separator } from "@/components/ui/separator";
+import { getOrders } from "@/lib/supabase/actions/orders";
+
 const Home = async ({
  searchParams,
 }: {
@@ -8,17 +13,16 @@ const Home = async ({
 }) => {
  const { search, dateRange } = await searchParams;
  const parsedDateRange = dateRange && JSON.parse(dateRange);
- // const data = await getOrders({
- //  searchTerm: search,
- //  dateRange: parsedDateRange,
- // });
+ const data = await getOrders({
+  searchTerm: search,
+  dateRange: parsedDateRange,
+ });
+ console.log(dateRange);
  return (
   <div className="container py-10 sm:py-30 flex flex-col gap-7">
-   {parsedDateRange}
-   {search}
-   {/* <OrderInputs />
+   <OrderInputs />
    <Separator />
-   <OrdersContent data={data} /> */}
+   <OrdersContent data={data} />
   </div>
  );
 };
