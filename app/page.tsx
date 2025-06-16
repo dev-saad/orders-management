@@ -11,11 +11,11 @@ const Home = async ({
   dateRange: string;
  }>;
 }) => {
- const { search, dateRange } = await searchParams;
- const parsedDateRange = dateRange && JSON.parse(dateRange);
+ const { search } = await searchParams;
+ // const parsedDateRange = dateRange && JSON.parse(dateRange);
  const data = await getOrders({
   searchTerm: search,
-  dateRange: parsedDateRange,
+  // dateRange: parsedDateRange,
  });
  return (
   <div className="container py-10 sm:py-30 flex flex-col gap-7">
