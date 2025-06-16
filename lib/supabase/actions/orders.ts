@@ -83,21 +83,17 @@ export const getOrders = async ({ searchTerm = "", dateRange = "" }) => {
    `
  );
 
+ query = query.or(
+  `name.ilike.%${searchTerm}%,city.ilike.%${searchTerm}%,address.ilike.%${searchTerm}%,phone.ilike.%${searchTerm}%`,
+  { referencedTable: "customers" }
+ );
  // Conditionally add date filters
  if (!!dateRange) {
-  setTimeout(() => {
-   query = query
-    .gte("created_at", dateRange[0])
-    .lte("created_at", dateRange[1]);
-  }, 2000);
+  query = query
+   .gte("created_at", dateRange[0])
+   .lte("created_at", dateRange[1])
+   .order("created_at", { ascending: false });
  }
-
- query = query
-  .or(
-   `name.ilike.%${searchTerm}%,city.ilike.%${searchTerm}%,address.ilike.%${searchTerm}%,phone.ilike.%${searchTerm}%`,
-   { referencedTable: "customers" }
-  )
-  .order("created_at", { ascending: false });
 
  const { data, error } = await query;
  if (error) throw error;

@@ -1,3 +1,4 @@
+"use server";
 import OrderInputs from "@/components/OrderInputs";
 import OrdersContent from "@/components/OrdersContent";
 import { Separator } from "@/components/ui/separator";
