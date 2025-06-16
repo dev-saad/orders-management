@@ -64,11 +64,11 @@ export async function createOrder({
 export const getOrders = async ({ searchTerm = "", dateRange = "" }) => {
  const user = await getUser();
  if (!user) throw new Error("User not authenticated");
- //  const date = new Date(),
- //   y = date.getFullYear(),
- //   m = date.getMonth();
- //  const firstDay = new Date(y, m, 1);
- //  const lastDay = new Date(y, m + 1, 0);
+ const date = new Date(),
+  y = date.getFullYear(),
+  m = date.getMonth();
+ const firstDay = new Date(y, m, 1);
+ const lastDay = new Date(y, m + 1, 0);
 
  const supabase = await createClient();
  let query = supabase.from("orders").select(
@@ -85,7 +85,9 @@ export const getOrders = async ({ searchTerm = "", dateRange = "" }) => {
 
  // Conditionally add date filters
  if (dateRange) {
-  query = query.gte("created_at", dateRange[0]).lte("created_at", dateRange[1]);
+  query = query
+   .gte("created_at", dateRange[0] || firstDay)
+   .lte("created_at", dateRange[1] || lastDay);
  }
 
  query = query
