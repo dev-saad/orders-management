@@ -61,7 +61,7 @@ export async function createOrder({
  return order;
 }
 
-export const getOrders = async ({ searchTerm = "" }) => {
+export const getOrders = async ({ searchTerm = "", dateRange = "" }) => {
  const user = await getUser();
  if (!user) throw new Error("User not authenticated");
  //  const date = new Date(),
@@ -83,13 +83,10 @@ export const getOrders = async ({ searchTerm = "" }) => {
    `
  );
 
- //  // Conditionally add date filters
- //  if (dateRange && dateRange[0]) {
- //   query = query.gte("created_at", dateRange[0]);
- //  }
- //  if (dateRange && dateRange[1]) {
- //   query = query.lte("created_at", dateRange[1]);
- //  }
+ // Conditionally add date filters
+ if (dateRange) {
+  query = query.gte("created_at", dateRange[0]).lte("created_at", dateRange[1]);
+ }
 
  query = query
   .or(
