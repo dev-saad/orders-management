@@ -20,8 +20,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 const OrdersContent = ({ data }: { data: OrderType[] }) => {
  const router = useRouter();
  const [dateRange, setDateRange] = useState<DateRange | undefined>({
-  from: new Date(2025, 5, 14),
-  to: new Date(2025, 5, 14),
+  from: new Date(2025, 5, 12),
+  to: new Date(2025, 5, 16),
  });
  const [selectedRows, setSelectedRows] = useState<IdType[]>([]);
  const [searchTerm, setSearchTerm] = useState("");
