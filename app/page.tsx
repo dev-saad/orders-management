@@ -12,7 +12,7 @@ const Home = async ({
  //  searchTerm: search,
  //  dateRange: parsedDateRange,
  // });
- console.log(dateRange);
+ // console.log(dateRange);
  return (
   <div className="container py-10 sm:py-30 flex flex-col gap-7">
    {dateRange}

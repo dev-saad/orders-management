@@ -64,9 +64,12 @@ const OrdersContent = ({ data }: { data: OrderType[] }) => {
    router.push(
     buildHref(
      "dateRange",
-     `["${format(dateRange.from.toISOString(), "PP")} 00:00:00", "${format(
+     `["${format(
+      dateRange.from.toISOString(),
+      "MM/dd/yyyy"
+     )} 00:00:00", "${format(
       dateRange.to.toISOString(),
-      "PP"
+      "MM/dd/yyyy"
      )} 23:59:59"]`
     ),
     {
