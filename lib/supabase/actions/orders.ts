@@ -71,29 +71,34 @@ export const getOrders = async ({ searchTerm = "", dateRange = "" }) => {
  //  const lastDay = new Date(y, m + 1, 0);
 
  const supabase = await createClient();
- const { data, error } = await supabase
-  .from("orders")
-  .select(
+ let query = supabase.from("orders").select(
+  `
+   id,
+   created_at,
+   customer:customers!inner (id, name, phone, address, city),
+   order_items (
+     quantity,
+     product:product_id (id, name, selling_price)
+   )
    `
-    id,
-    created_at,
-    customer:customers!inner (id, name, phone, address, city),
-    order_items (
-      quantity,
-      product:product_id (id, name, selling_price)
-      )
-      `
-  )
-  .gte("created_at", dateRange[0] || "")
-  .lte("created_at", dateRange[1] || "")
+ );
+
+ // Conditionally add date filters
+ if (dateRange && dateRange[0]) {
+  query = query.gte("created_at", dateRange[0]);
+ }
+ if (dateRange && dateRange[1]) {
+  query = query.lte("created_at", dateRange[1]);
+ }
+
+ query = query
   .or(
-   `name.ilike.%${searchTerm}%, city.ilike.%${searchTerm}%, address.ilike.%${searchTerm}%, phone.ilike.%${searchTerm}%`,
-   {
-    referencedTable: "customers",
-   }
+   `name.ilike.%${searchTerm}%,city.ilike.%${searchTerm}%,address.ilike.%${searchTerm}%,phone.ilike.%${searchTerm}%`,
+   { referencedTable: "customers" }
   )
   .order("created_at", { ascending: false });
 
+ const { data, error } = await query;
  if (error) throw error;
  return data as unknown as OrderType[];
 };
