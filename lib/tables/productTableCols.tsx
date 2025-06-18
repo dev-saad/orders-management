@@ -77,10 +77,9 @@ export const productColumns: ColumnDef<ProductType>[] = [
   header: "Total cost",
   cell: ({ row }) => {
    const buyingPrice = Number(row.getValue("buying_price"));
-   const sellingPrice = Number(row.getValue("selling_price"));
    const packagingCost = Number(row.getValue("packaging_cost"));
    const extraCost = Number(row.getValue("extra_cost"));
-   const totalCost = buyingPrice + sellingPrice + packagingCost + extraCost;
+   const totalCost = buyingPrice + packagingCost + extraCost;
 
    return <div className="font-medium">{formatPrice(totalCost)}</div>;
   },
