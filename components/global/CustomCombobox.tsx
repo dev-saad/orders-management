@@ -1,10 +1,11 @@
 "use client";
 
+import { Status } from "@/lib/enums/orderEnums";
 import { cn } from "@/lib/utils";
 import { Check, ChevronDown } from "lucide-react";
 import React from "react";
 import { ControllerRenderProps, UseFormReturn } from "react-hook-form";
-import { Button } from "./ui/button";
+import { Button } from "../ui/button";
 import {
  Command,
  CommandEmpty,
@@ -12,11 +13,11 @@ import {
  CommandInput,
  CommandItem,
  CommandList,
-} from "./ui/command";
-import { FormControl, FormItem, FormLabel, FormMessage } from "./ui/form";
-import { Input } from "./ui/input";
-import { Label } from "./ui/label";
-import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
+} from "../ui/command";
+import { FormControl, FormItem, FormLabel, FormMessage } from "../ui/form";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 
 interface Props {
  items:
@@ -48,7 +49,9 @@ interface Props {
   customerAddress: string;
   customerCity: string;
   customerName: string;
+  orderStatus: Status;
  }>;
+ required?: boolean;
 }
 
 const CustomCombobox = ({
@@ -64,6 +67,8 @@ const CustomCombobox = ({
  triggerType,
  onChange,
  form,
+ required,
+ ...props
 }: Props) => {
  const [open, setOpen] = React.useState(false);
  const [search, setSearch] = React.useState("");
@@ -78,7 +83,9 @@ const CustomCombobox = ({
   formType === "default" ? "div" : formType === "form" ? FormControl : "div";
  return (
   <Item className="flex flex-col gap-2.5">
-   <FLabel>{label}</FLabel>
+   <FLabel className="gap-1">
+    {label} {required && <span className="text-red-500">*</span>}
+   </FLabel>
    <Popover open={open} onOpenChange={setOpen} modal={modal}>
     <PopoverTrigger asChild className="w-full">
      <Control>
@@ -91,12 +98,15 @@ const CustomCombobox = ({
          !field.value && "text-muted-foreground"
         )}
         placeholder={placeholder}
-        value={form?.watch("customerName")}
+        value={form?.getValues().customerName}
         onChange={(e) => {
          form?.setValue("customerName", e.target.value);
          setSearch(e.target.value);
         }}
         type="text"
+        autoComplete="nope"
+        aria-autocomplete="none"
+        {...props}
        />
       ) : (
        <Button

@@ -1,9 +1,11 @@
-import { OrderRow } from "@/lib/orderTableCols";
-import { deleteOrders } from "@/lib/supabase/actions/orders";
+import { statusOptions } from "@/lib/options";
+import { deleteOrders, updateOrder } from "@/lib/supabase/actions/orders";
+import { OrderTableRow } from "@/lib/types/orderTypes";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import DeleteAlertDialog from "./DeleteAlertDialog";
-import { Badge } from "./ui/badge";
+import DeleteAlertDialog from "../global/DeleteAlertDialog";
+import InputWithLabel from "../global/InputWithLabel";
+import { Badge } from "../ui/badge";
 import {
  Card,
  CardAction,
@@ -12,10 +14,10 @@ import {
  CardFooter,
  CardHeader,
  CardTitle,
-} from "./ui/card";
-import { Separator } from "./ui/separator";
+} from "../ui/card";
+import { Separator } from "../ui/separator";
 
-const OrderCard = ({ data }: { data: OrderRow }) => {
+const OrderCard = ({ data }: { data: OrderTableRow }) => {
  const router = useRouter();
  const formatPrice = new Intl.NumberFormat("bn-BD", {
   style: "currency",
@@ -24,6 +26,21 @@ const OrderCard = ({ data }: { data: OrderRow }) => {
  return (
   <Card>
    <CardHeader>
+    <InputWithLabel
+     id="editOrderStatus"
+     type="select"
+     options={statusOptions}
+     mainClass="w-[105px]"
+     className="border-0 px-0 shadow-none !ring-0 dark:bg-transparent mb-4"
+     value={data.status}
+     setValue={async (val) => {
+      await updateOrder(data.id, {
+       status: val,
+      });
+     }}
+     btnSize="sm"
+     optionStyle="badge"
+    />
     <h5 className="text-base font-medium">{data?.customerName}</h5>
     <p className="text-sm text-muted-foreground">
      <b>Phone:</b> {data?.phone}
@@ -61,11 +78,16 @@ const OrderCard = ({ data }: { data: OrderRow }) => {
       title="Are absolutely sure?"
       subtitle="This action cannot be undone. This will permanently delete the selected data."
       onClick={async () => {
-       await deleteOrders([data.id])
-        .catch((error) => toast.error(error))
-        .finally(() => {
-         router.refresh();
-        });
+       toast.loading("Deleting order", { id: "delete-order" });
+       try {
+        await deleteOrders([data.id]);
+        toast.success("Order deleted successfully");
+       } catch (error) {
+        toast.error(error instanceof Error && error.message);
+       } finally {
+        router.refresh();
+        toast.dismiss("delete-order");
+       }
       }}
      />
     </CardAction>

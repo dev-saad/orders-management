@@ -4,8 +4,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import CustomCombobox from "./CustomCombobox";
-import InputWithLabel from "./InputWithLabel";
+import CustomCombobox from "./global/CustomCombobox";
+import InputWithLabel from "./global/InputWithLabel";
 import { Button } from "./ui/button";
 import {
  Dialog,

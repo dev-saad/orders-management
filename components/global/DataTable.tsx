@@ -25,10 +25,9 @@ interface DataTableProps<TData, TValue> {
  columns: ColumnDef<TData, TValue>[];
  data: TData[];
  className?: string;
- title: string;
- setSelectedRows: (rows: IdType[]) => void;
+ setSelectedRows?: (rows: IdType[]) => void;
  setTable?: (table: TableType<TData>) => void;
- deleteAction: (ids: IdType[]) => Promise<PostgrestSingleResponse<null>>;
+ deleteAction?: (ids: IdType[]) => Promise<PostgrestSingleResponse<null>>;
 }
 
 export function DataTable<TData extends { id: IdType }, TValue>({
@@ -53,11 +52,13 @@ export function DataTable<TData extends { id: IdType }, TValue>({
   },
  });
  useEffect(() => {
-  setSelectedRows(
-   table
-    .getSelectedRowModel()
-    .rows.map((row) => (row.original as { id?: string | number })?.id)
-  );
+  if (setSelectedRows) {
+   setSelectedRows(
+    table
+     .getSelectedRowModel()
+     .rows.map((row) => (row.original as { id?: string | number })?.id)
+   );
+  }
  }, [rowSelection]);
  useEffect(() => {
   if (setTable) setTable(table);

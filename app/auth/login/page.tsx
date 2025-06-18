@@ -1,4 +1,4 @@
-import { LoginForm } from "@/components/login-form";
+import { LoginForm } from "@/components/auth/login-form";
 import { getUser } from "@/lib/supabase/actions/user";
 import { redirect } from "next/navigation";
 

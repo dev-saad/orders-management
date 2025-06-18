@@ -1,45 +1,23 @@
 "use server";
 
+import { Status } from "@/lib/enums/orderEnums";
 import { IdType } from "@/lib/types";
+import { OrderType } from "@/lib/types/orderTypes";
 import { createClient } from "../server";
-import { getUser } from "./user";
-
-export type OrderType = {
- id: string;
- created_at: string;
- customer: {
-  id: string;
-  name: string;
-  phone: number;
-  address?: string;
-  city: string;
- };
- order_items: [
-  {
-   product: {
-    id: string;
-    name: string;
-    selling_price: number;
-   };
-   quantity: number;
-  }
- ];
-};
 
 export async function createOrder({
  customerId,
  products,
+ status,
 }: {
  customerId: string;
  products: { productId: string; quantity: number }[];
+ status: Status;
 }) {
- const user = await getUser();
- if (!user) throw new Error("User not authenticated");
-
  const supabase = await createClient();
  const { data: order, error: orderError } = await supabase
   .from("orders")
-  .insert({ customer_id: customerId, user_id: user.id })
+  .insert({ customer_id: customerId, status })
   .select()
   .single();
 
@@ -49,7 +27,6 @@ export async function createOrder({
   order_id: order.id,
   product_id: p.productId,
   quantity: p.quantity,
-  user_id: user.id,
  }));
 
  const { error: itemsError } = await supabase
@@ -62,8 +39,6 @@ export async function createOrder({
 }
 
 export const getOrders = async ({ searchTerm = "", dateRange = "" }) => {
- const user = await getUser();
- if (!user) throw new Error("User not authenticated");
  //  const date = new Date(),
  //   y = date.getFullYear(),
  //   m = date.getMonth();
@@ -76,6 +51,7 @@ export const getOrders = async ({ searchTerm = "", dateRange = "" }) => {
    id,
    created_at,
    customer:customers!inner (id, name, phone, address, city),
+   status,
    order_items (
      quantity,
      product:product_id (id, name, selling_price)
@@ -83,16 +59,15 @@ export const getOrders = async ({ searchTerm = "", dateRange = "" }) => {
    `
  );
 
- query = query.or(
-  `name.ilike.%${searchTerm}%,city.ilike.%${searchTerm}%,address.ilike.%${searchTerm}%,phone.ilike.%${searchTerm}%`,
-  { referencedTable: "customers" }
- );
+ query = query
+  .or(
+   `name.ilike.%${searchTerm}%,city.ilike.%${searchTerm}%,address.ilike.%${searchTerm}%,phone.ilike.%${searchTerm}%`,
+   { referencedTable: "customers" }
+  )
+  .order("created_at", { ascending: false });
  // Conditionally add date filters
  if (!!dateRange) {
-  query = query
-   .gte("created_at", dateRange[0])
-   .lte("created_at", dateRange[1])
-   .order("created_at", { ascending: false });
+  query = query.gte("created_at", dateRange[0]).lte("created_at", dateRange[1]);
  }
 
  const { data, error } = await query;
@@ -101,11 +76,20 @@ export const getOrders = async ({ searchTerm = "", dateRange = "" }) => {
 };
 
 export async function deleteOrders(ids: IdType[]) {
- const user = await getUser();
- if (!user) throw new Error("User not authenticated");
-
  const supabase = await createClient();
  const response = await supabase.from("orders").delete().in("id", ids);
 
  return response;
 }
+
+export const updateOrder = async (id: string, order: object) => {
+ const supabase = await createClient();
+ const { data, error } = await supabase
+  .from("orders")
+  .update(order)
+  .eq("id", id)
+  .select();
+
+ if (error) throw new Error(error.message);
+ return data;
+};

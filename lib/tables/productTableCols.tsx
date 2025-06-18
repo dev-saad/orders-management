@@ -1,0 +1,115 @@
+"use client";
+
+import { Checkbox } from "@/components/ui/checkbox";
+import { ColumnDef } from "@tanstack/react-table";
+import { format } from "date-fns";
+import { ProductType } from "../supabase/actions/products";
+import { formatPrice } from "../utils";
+
+export const productColumns: ColumnDef<ProductType>[] = [
+ {
+  id: "select",
+  header: ({ table }) => (
+   <Checkbox
+    checked={
+     table.getIsAllPageRowsSelected() ||
+     (table.getIsSomePageRowsSelected() && "indeterminate")
+    }
+    onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
+    aria-label="Select all"
+    className="dark:border-accent data-[state=checked]:bg-accent data-[state=checked]:text-accent-foreground dark:data-[state=checked]:bg-accent data-[state=checked]:border-accent"
+   />
+  ),
+  cell: ({ row }) => (
+   <Checkbox
+    checked={row.getIsSelected()}
+    onCheckedChange={(value) => {
+     row.toggleSelected(!!value);
+    }}
+    aria-label="Select row"
+   />
+  ),
+  enableSorting: false,
+  enableHiding: false,
+ },
+ {
+  accessorKey: "id",
+  header: "Product ID",
+  cell: ({ row }) => {
+   const id: string = row.getValue("id");
+   if (!id || id.length <= 6) return id;
+   return (
+    <span>
+     {id.slice(0, 3)}...{id.slice(-3)}
+    </span>
+   );
+  },
+ },
+ {
+  accessorKey: "name",
+  header: "Product Name",
+ },
+ {
+  accessorKey: "buying_price",
+  header: "Buying price",
+  cell: ({ row }) => {
+   const buyingPrice = row.getValue("buying_price");
+   return <div>{formatPrice(buyingPrice)}</div>;
+  },
+ },
+ {
+  accessorKey: "packaging_cost",
+  header: "Packaging cost",
+  cell: ({ row }) => {
+   const packagingCost = row.getValue("packaging_cost");
+   return <div>{formatPrice(packagingCost)}</div>;
+  },
+ },
+ {
+  accessorKey: "extra_cost",
+  header: "Extra cost",
+  cell: ({ row }) => {
+   const extraCost = row.getValue("extra_cost");
+   return <div>{formatPrice(extraCost)}</div>;
+  },
+ },
+ {
+  header: "Total cost",
+  cell: ({ row }) => {
+   const buyingPrice = Number(row.getValue("buying_price"));
+   const sellingPrice = Number(row.getValue("selling_price"));
+   const packagingCost = Number(row.getValue("packaging_cost"));
+   const extraCost = Number(row.getValue("extra_cost"));
+   const totalCost = buyingPrice + sellingPrice + packagingCost + extraCost;
+
+   return <div className="font-medium">{formatPrice(totalCost)}</div>;
+  },
+ },
+ {
+  accessorKey: "selling_price",
+  header: "Selling price",
+  cell: ({ row }) => {
+   const sellingPrice = row.getValue("selling_price");
+   return <div>{formatPrice(sellingPrice)}</div>;
+  },
+ },
+ {
+  header: "Profit",
+  cell: ({ row }) => {
+   const buyingPrice = Number(row.getValue("buying_price"));
+   const sellingPrice = Number(row.getValue("selling_price"));
+   const packagingCost = Number(row.getValue("packaging_cost"));
+   const extraCost = Number(row.getValue("extra_cost"));
+   const totalCost = sellingPrice - (buyingPrice + packagingCost + extraCost);
+
+   return <div className="font-medium">{formatPrice(totalCost)}</div>;
+  },
+ },
+ {
+  accessorKey: "created_at",
+  header: "Created At",
+  cell: ({ row }) => (
+   <div>{format(new Date(row.getValue("created_at")), "PPpp")}</div>
+  ),
+ },
+];

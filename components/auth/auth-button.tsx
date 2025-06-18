@@ -1,14 +1,13 @@
 import { getUser } from "@/lib/supabase/actions/user";
 import Link from "next/link";
+import { Button } from "../ui/button";
 import { LogoutButton } from "./logout-button";
-import { Button } from "./ui/button";
 
 export async function AuthButton() {
  const user = await getUser();
 
  return user ? (
   <div className="flex items-center gap-4">
-   Hey, {user.email?.split("@")[0]}
    <LogoutButton />
   </div>
  ) : (

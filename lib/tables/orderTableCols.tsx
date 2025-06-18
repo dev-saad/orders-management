@@ -1,27 +1,15 @@
 "use client";
 
+import InputWithLabel from "@/components/global/InputWithLabel";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ColumnDef } from "@tanstack/react-table";
 import { format } from "date-fns";
+import { statusOptions } from "../options";
+import { updateOrder } from "../supabase/actions/orders";
+import { OrderItem, OrderTableRow } from "../types/orderTypes";
+import { formatPrice } from "../utils";
 
-export type OrderItem = {
- name: string;
- quantity: number;
- price: number;
-};
-
-export type OrderRow = {
- id: string;
- customerName: string;
- phone: string;
- city: string;
- address?: string;
- products: OrderItem[];
- totalPrice: number;
- createdAt: string;
-};
-
-export const orderColumns: ColumnDef<OrderRow>[] = [
+export const orderColumns: ColumnDef<OrderTableRow>[] = [
  {
   id: "select",
   header: ({ table }) => (
@@ -61,6 +49,31 @@ export const orderColumns: ColumnDef<OrderRow>[] = [
   },
  },
  {
+  accessorKey: "status",
+  header: "Status",
+  cell: ({ row }) => {
+   return (
+    <div>
+     <InputWithLabel
+      id="editOrderStatus"
+      type="select"
+      options={statusOptions}
+      mainClass="w-[105px]"
+      className="border-0 px-0 shadow-none !ring-0 dark:bg-transparent"
+      value={row.getValue("status")}
+      setValue={async (val) => {
+       await updateOrder(row.getValue("id"), {
+        status: val,
+       });
+      }}
+      btnSize="sm"
+      optionStyle="badge"
+     />
+    </div>
+   );
+  },
+ },
+ {
   accessorKey: "customerName",
   header: "Customer",
  },
@@ -81,15 +94,11 @@ export const orderColumns: ColumnDef<OrderRow>[] = [
   header: "Products",
   cell: ({ row }) => {
    const products = row.getValue("products") as OrderItem[];
-   const formatPrice = new Intl.NumberFormat("bn-BD", {
-    style: "currency",
-    currency: "BDT",
-   });
    return (
     <ul className="text-sm list-disc ml-4">
      {products.map((product, i) => (
       <li key={i}>
-       {product.name} × {product.quantity} @ {formatPrice.format(product.price)}
+       {product.name} × {product.quantity} @ {formatPrice(product.price)}
       </li>
      ))}
     </ul>
@@ -101,12 +110,8 @@ export const orderColumns: ColumnDef<OrderRow>[] = [
   header: "Total",
   cell: ({ row }) => {
    const totalPrice = parseFloat(row.getValue("totalPrice"));
-   const formatted = new Intl.NumberFormat("bn-BD", {
-    style: "currency",
-    currency: "BDT",
-   }).format(totalPrice);
 
-   return <div className="font-medium">{formatted}</div>;
+   return <div className="font-medium">{formatPrice(totalPrice)}</div>;
   },
  },
  {

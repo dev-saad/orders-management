@@ -12,8 +12,8 @@ import {
  AlertDialogHeader,
  AlertDialogTitle,
  AlertDialogTrigger,
-} from "./ui/alert-dialog";
-import { Button, buttonVariants } from "./ui/button";
+} from "../ui/alert-dialog";
+import { Button, buttonVariants } from "../ui/button";
 interface Props {
  title?: string;
  subtitle?: string;

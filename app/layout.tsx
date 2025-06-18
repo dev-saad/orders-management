@@ -1,5 +1,5 @@
-import Footer from "@/components/Footer";
-import Header from "@/components/Header";
+import Footer from "@/components/global/Footer";
+import Header from "@/components/global/Header";
 import type { Metadata } from "next";
 import { ThemeProvider } from "next-themes";
 import { Geist } from "next/font/google";
@@ -39,7 +39,7 @@ export default function RootLayout({
      <Header />
      <main className="flex-1 flex flex-col">{children}</main>
      <Footer />
-     <Toaster richColors />
+     <Toaster richColors position="top-center" />
     </ThemeProvider>
    </body>
   </html>
