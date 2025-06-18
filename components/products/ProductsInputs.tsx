@@ -2,8 +2,9 @@
 
 import { addProduct } from "@/lib/supabase/actions/products";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Banknote } from "lucide-react";
+import { Banknote, Loader2Icon } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -14,6 +15,7 @@ import { Form, FormField } from "../ui/form";
 
 const ProductsInputs = () => {
  const router = useRouter();
+ const [loading, setLoading] = useState(false);
  const FormSchema = z.object({
   productName: z.string().min(1, "Your product name is required"),
   buyingPrice: z.string().min(1, "Buying price is required"),
@@ -37,6 +39,7 @@ const ProductsInputs = () => {
   toast.loading(`Adding product "${product.productName}"`, {
    id: "adding-product",
   });
+  setLoading(true);
   try {
    await addProduct({ id: "", ...product });
    router.refresh();
@@ -45,6 +48,7 @@ const ProductsInputs = () => {
    toast.error(error instanceof Error && error.message);
   } finally {
    toast.dismiss("adding-product");
+   setLoading(false);
   }
  };
  return (
@@ -125,7 +129,10 @@ const ProductsInputs = () => {
        )}
       />
      </div>
-     <Button type="submit">Add product</Button>
+     <Button type="submit" disabled={loading}>
+      {loading && <Loader2Icon className="animate-spin" />}
+      Add product
+     </Button>
     </form>
    </Form>
   </div>
