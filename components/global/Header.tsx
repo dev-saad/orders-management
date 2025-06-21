@@ -12,7 +12,7 @@ const Header = async () => {
     <Link href={"/"} className="font-medium">
      OM
     </Link>
-    {user?.id && (
+    {user && (
      <div>
       <Link
        href="/"

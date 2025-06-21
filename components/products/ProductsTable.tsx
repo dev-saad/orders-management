@@ -1,8 +1,9 @@
 "use client";
 
-import { deleteProducts, ProductType } from "@/lib/supabase/actions/products";
+import { deleteProducts } from "@/lib/supabase/actions/products";
 import { productColumns } from "@/lib/tables/productTableCols";
 import { IdType } from "@/lib/types";
+import { ProductType } from "@/lib/types/productTypes";
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
