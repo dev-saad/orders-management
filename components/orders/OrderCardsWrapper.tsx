@@ -1,5 +1,4 @@
 import { OrderTableRow } from "@/lib/types/orderTypes";
-import { isToday } from "date-fns";
 import { Card, CardContent, CardDescription } from "../ui/card";
 import OrderCard from "./OrderCard";
 
@@ -12,9 +11,7 @@ const OrderCardsWrapper = ({ data }: { data: OrderTableRow[] }) => {
     <Card className="col-span-4">
      <CardContent>
       <CardDescription className="flex justify-center items-center  min-h-[100px]">
-       {isToday(new Date())
-        ? "You haven't added any orders today."
-        : "No results found."}
+       No results.
       </CardDescription>
      </CardContent>
     </Card>

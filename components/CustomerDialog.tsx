@@ -1,7 +1,10 @@
 import { cities } from "@/lib/data";
 import { addCustomer } from "@/lib/supabase/actions/customers";
+import { CustomerType } from "@/lib/types/customerTypes";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
+import { isValidPhoneNumber } from "react-phone-number-input";
 import { toast } from "sonner";
 import { z } from "zod";
 import CustomCombobox from "./global/CustomCombobox";
@@ -19,20 +22,17 @@ import { Form, FormField } from "./ui/form";
 const CustomerDialog = ({
  open,
  setOpen,
- onCustomerAdded,
 }: {
  open: boolean;
  setOpen: (open: boolean) => void;
- onCustomerAdded: () => void;
+ customers: CustomerType[];
 }) => {
+ const router = useRouter();
  const FormSchema = z.object({
   name: z.string().min(1, { message: "Customer name is required" }),
   phone: z
-   .string()
-   .refine(
-    (value) => /^88\d{11}$/.test(value.toString()),
-    "Invalid Bangladeshi phone number"
-   ),
+   .string({ message: "Phone number is required" })
+   .refine((value) => isValidPhoneNumber(value), "Invalid phone number"),
   address: z.string(),
   city: z.string().min(1, { message: "City is required" }),
  });
@@ -49,18 +49,16 @@ const CustomerDialog = ({
 
  const onSubmit = async (data: z.infer<typeof FormSchema>) => {
   try {
+   toast.loading("Adding new customer", { id: "add-customer" });
    await addCustomer(data);
    toast.success("Customer added successfully");
+   router.refresh();
    form.reset();
    setOpen(false);
-   onCustomerAdded();
   } catch (error) {
-   const err = error as { code?: string; message?: string };
-   if (err.code === "23505" || err.message?.includes("duplicate")) {
-    toast.error("A customer with this phone number already exists");
-   } else {
-    toast.error("Failed to add customer");
-   }
+   toast.error(error instanceof Error && error.message);
+  } finally {
+   toast.dismiss("add-customer");
   }
  };
  return (
@@ -94,10 +92,12 @@ const CustomerDialog = ({
          <InputWithLabel
           label="Phone"
           id="phone"
+          placeholder="Customer phone number"
           field={field}
-          placeholder="Enter customer phone"
+          type="tel"
           formType="form"
-          defaultValue="880"
+          className="appearance-none"
+          required
          />
         )}
        />

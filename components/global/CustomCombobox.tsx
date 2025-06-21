@@ -1,10 +1,9 @@
 "use client";
 
-import { Status } from "@/lib/enums/orderEnums";
 import { cn } from "@/lib/utils";
 import { Check, ChevronDown } from "lucide-react";
-import React from "react";
-import { ControllerRenderProps, UseFormReturn } from "react-hook-form";
+import React, { InputHTMLAttributes, useState } from "react";
+import { ControllerRenderProps } from "react-hook-form";
 import { Button } from "../ui/button";
 import {
  Command,
@@ -19,7 +18,12 @@ import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 
-interface Props {
+type InputPropsWithoutOnSelect = Omit<
+ InputHTMLAttributes<HTMLInputElement>,
+ "onSelect" | "onChange"
+>;
+
+interface Props extends InputPropsWithoutOnSelect {
  items:
   | {
      id?: string;
@@ -38,20 +42,13 @@ interface Props {
  buttonAction?: () => void;
  modal?: boolean;
  triggerType?: "input";
- onChange?: () => void;
- form?: UseFormReturn<{
-  products: {
-   productId: string;
-   quantity: number;
-  }[];
-  customerId?: string;
-  customerPhone: string;
-  customerAddress: string;
-  customerCity: string;
-  customerName: string;
-  orderStatus: Status;
- }>;
+ onSelect?: (value: string, label: string) => void;
+ onChange?: (
+  e: React.ChangeEvent<HTMLInputElement>,
+  setSearch: (search: string) => void
+ ) => void;
  required?: boolean;
+ className?: string;
 }
 
 const CustomCombobox = ({
@@ -65,13 +62,14 @@ const CustomCombobox = ({
  buttonAction,
  modal = false,
  triggerType,
+ onSelect,
  onChange,
- form,
  required,
+ className,
  ...props
 }: Props) => {
- const [open, setOpen] = React.useState(false);
- const [search, setSearch] = React.useState("");
+ const [open, setOpen] = useState(false);
+ const [search, setSearch] = useState("");
  const filteredItems = items?.filter((item) =>
   item.label.toLowerCase().includes(search.toLowerCase())
  );
@@ -83,7 +81,7 @@ const CustomCombobox = ({
   formType === "default" ? "div" : formType === "form" ? FormControl : "div";
  return (
   <Item className="flex flex-col gap-2.5">
-   <FLabel className="gap-1">
+   <FLabel className="gap-1 w-fit">
     {label} {required && <span className="text-red-500">*</span>}
    </FLabel>
    <Popover open={open} onOpenChange={setOpen} modal={modal}>
@@ -95,14 +93,17 @@ const CustomCombobox = ({
         aria-expanded={open}
         className={cn(
          "justify-between text-muted-foreground font-normal w-full",
-         !field.value && "text-muted-foreground"
+         !field.value && "text-muted-foreground",
+         className
         )}
-        placeholder={placeholder}
-        value={form?.getValues().customerName}
+        {...field}
+        value={search.split(" | ")[0]}
         onChange={(e) => {
-         form?.setValue("customerName", e.target.value);
+         field.onChange("");
          setSearch(e.target.value);
+         if (onChange) return onChange(e, setSearch);
         }}
+        placeholder={placeholder}
         type="text"
         autoComplete="nope"
         aria-autocomplete="none"
@@ -145,21 +146,27 @@ const CustomCombobox = ({
           key={item.value}
           value={item.value}
           onSelect={(currentValue) => {
-           field.onChange(currentValue === field.value ? "" : currentValue);
-           form?.setValue("customerName", item.label?.split(" | ")[0]);
-           setOpen(false);
-           if (onChange) {
-            onChange();
+           if (triggerType === "input") setSearch(item.label);
+           if (currentValue === field.value) {
+            field.onChange("");
+           } else {
+            field.onChange(currentValue);
            }
+           if (onSelect) {
+            onSelect(currentValue, item.label);
+           }
+           setOpen(false);
           }}
           className="pl-4">
           {item.label}
-          <Check
-           className={cn(
-            "mr-2 h-4 w-4 ml-auto",
-            field.value === item.value ? "opacity-100" : "opacity-0"
-           )}
-          />
+          {triggerType !== "input" && (
+           <Check
+            className={cn(
+             "mr-2 h-4 w-4 ml-auto",
+             field.value === item.value ? "opacity-100" : "opacity-0"
+            )}
+           />
+          )}
          </CommandItem>
         ))}
        </CommandGroup>

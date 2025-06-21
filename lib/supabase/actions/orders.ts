@@ -3,21 +3,36 @@
 import { Status } from "@/lib/enums/orderEnums";
 import { IdType } from "@/lib/types";
 import { OrderType } from "@/lib/types/orderTypes";
+import { ProductType } from "@/lib/types/productTypes";
 import { createClient } from "../server";
 
 export async function createOrder({
  customerId,
  products,
  status,
+ deliveryAddress,
+ deliveryCity,
 }: {
  customerId: string;
- products: { productId: string; quantity: number }[];
+ products: {
+  productId: ProductType["id"];
+  productName: string;
+  quantity: number;
+  variants?: object;
+ }[];
  status: Status;
+ deliveryAddress: string;
+ deliveryCity: string;
 }) {
  const supabase = await createClient();
  const { data: order, error: orderError } = await supabase
   .from("orders")
-  .insert({ customer_id: customerId, status })
+  .insert({
+   customer_id: customerId,
+   status,
+   delivery_city: deliveryCity,
+   delivery_address: deliveryAddress,
+  })
   .select()
   .single();
 
@@ -27,6 +42,7 @@ export async function createOrder({
   order_id: order.id,
   product_id: p.productId,
   quantity: p.quantity,
+  variants: p.variants,
  }));
 
  const { error: itemsError } = await supabase
@@ -50,11 +66,14 @@ export const getOrders = async ({ searchTerm = "", dateRange = "" }) => {
   `
    id,
    created_at,
-   customer:customers!inner (id, name, phone, address, city),
    status,
+   delivery_address,
+   delivery_city,
+   customer:customers!inner (id, name, phone, address, city),
    order_items (
      quantity,
-     product:product_id (id, name, selling_price)
+     product:product_id (id, name, selling_price),
+     variants
    )
    `
  );

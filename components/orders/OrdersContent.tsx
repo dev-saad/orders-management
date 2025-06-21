@@ -24,6 +24,7 @@ const OrdersContent = ({ data }: { data: OrderType[] }) => {
    name: item.product?.name,
    quantity: item?.quantity,
    price: item.product?.selling_price,
+   variants: item.variants,
   }));
 
   const totalPrice = products.reduce((acc, p) => acc + p.quantity * p.price, 0);
@@ -33,8 +34,8 @@ const OrdersContent = ({ data }: { data: OrderType[] }) => {
    status: order?.status,
    customerName: order.customer?.name,
    phone: String(order.customer?.phone),
-   city: order.customer?.city,
-   address: order.customer?.address,
+   city: order.delivery_city,
+   address: order.delivery_address,
    products,
    totalPrice,
    createdAt: order?.created_at,
@@ -93,8 +94,25 @@ const OrdersContent = ({ data }: { data: OrderType[] }) => {
      <DataTable
       data={arrangedData}
       columns={orderColumns}
-      deleteAction={deleteOrders}
       setSelectedRows={setSelectedRows}
+      deleteAction={async (row) => {
+       if (row.id !== undefined) {
+        toast.loading(
+         `Deleting the order of customer "${row.getValue("customerName")}"`,
+         { id: "delete-customer" }
+        );
+        await deleteOrders([row.getValue("id")]).catch((error) => {
+         toast.error(error instanceof Error && error.message);
+        });
+        router.refresh();
+        toast.dismiss("delete-customer");
+        toast.success(
+         `Order of customer "${row.getValue(
+          "customerName"
+         )}" deleted successfully`
+        );
+       }
+      }}
      />
     </TabsContent>
     <TabsContent value="card">

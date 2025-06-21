@@ -1,6 +1,7 @@
 "use client";
 
 import InputWithLabel from "@/components/global/InputWithLabel";
+import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ColumnDef } from "@tanstack/react-table";
 import { format } from "date-fns";
@@ -43,7 +44,7 @@ export const orderColumns: ColumnDef<OrderTableRow>[] = [
    if (!id || id.length <= 6) return id;
    return (
     <span>
-     {id.slice(0, 3)}...{id.slice(-3)}
+     #{id.slice(0, 3)}...{id.slice(-3)}
     </span>
    );
   },
@@ -83,11 +84,11 @@ export const orderColumns: ColumnDef<OrderTableRow>[] = [
  },
  {
   accessorKey: "city",
-  header: "City",
+  header: "Delivery city",
  },
  {
   accessorKey: "address",
-  header: "Address",
+  header: "Delivery address",
  },
  {
   accessorKey: "products",
@@ -95,10 +96,21 @@ export const orderColumns: ColumnDef<OrderTableRow>[] = [
   cell: ({ row }) => {
    const products = row.getValue("products") as OrderItem[];
    return (
-    <ul className="text-sm list-disc ml-4">
+    <ul className="text-sm list-disc ml-4 space-y-1">
      {products.map((product, i) => (
       <li key={i}>
-       {product.name} × {product.quantity} @ {formatPrice(product.price)}
+       <Badge variant="outline">
+        {product.name} × {product.quantity} @ {formatPrice(product.price)} ={" "}
+        {formatPrice(product.quantity * product.price)}
+       </Badge>{" "}
+       {product.variants && "|"}{" "}
+       <div className=" gap-1 inline-flex">
+        {product.variants?.map((variant) => (
+         <Badge key={variant.name}>
+          {variant.name}: {variant.value}
+         </Badge>
+        ))}
+       </div>
       </li>
      ))}
     </ul>

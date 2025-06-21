@@ -1,16 +1,8 @@
 "use server";
 
 import { IdType } from "@/lib/types";
+import { ProductType } from "@/lib/types/productTypes";
 import { createClient } from "../server";
-
-export type ProductType = {
- id: string;
- productName: string;
- buyingPrice: string;
- sellingPrice: string;
- packagingCost: string;
- extraCost?: string | undefined;
-};
 
 export async function getProducts({ searchTerm = "", dateRange = "" }) {
  const supabase = await createClient();
@@ -35,11 +27,12 @@ export async function addProduct(product: ProductType) {
  const { data, error } = await supabase
   .from("products")
   .upsert({
-   name: product.productName,
+   name: product.name,
    buying_price: Number(product.buyingPrice),
    selling_price: Number(product.sellingPrice),
    packaging_cost: Number(product.packagingCost),
    extra_cost: Number(product.extraCost),
+   variants: product.variants,
   })
   .select();
 

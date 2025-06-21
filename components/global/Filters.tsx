@@ -3,13 +3,7 @@
 import { useBuildHref } from "@/hooks/useBuildHref";
 import { useDebounce } from "@/hooks/useDebounce";
 import { cn } from "@/lib/utils";
-import {
- endOfDay,
- endOfToday,
- format,
- startOfDay,
- startOfToday,
-} from "date-fns";
+import { endOfDay, format, startOfDay } from "date-fns";
 import { SearchIcon } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ReactNode, useEffect, useState } from "react";
@@ -28,16 +22,21 @@ const Filters = ({
  const router = useRouter();
  const buildHref = useBuildHref();
  const searchParams = useSearchParams();
- const [dateRange, setDateRange] = useState<DateRange | undefined>({
-  from: startOfToday(),
-  to: endOfToday(),
- });
+ const [dateRange, setDateRange] = useState<DateRange | undefined>();
  const [searchTerm, setSearchTerm] = useState("");
  const debounceInput = useDebounce(searchTerm);
 
  useEffect(() => {
   setSearchTerm(searchParams.get("search") || "");
- }, []);
+  const date = searchParams.get("dateRange");
+  if (date) {
+   const parsedDate = JSON.parse(date);
+   setDateRange({
+    from: parsedDate[0],
+    to: parsedDate[1],
+   });
+  }
+ }, [searchParams]);
 
  useEffect(() => {
   router.push(buildHref("search", debounceInput), {
@@ -61,7 +60,7 @@ const Filters = ({
     }
    );
   }
- }, [dateRange]);
+ }, [dateRange, buildHref, router]);
 
  return (
   <div
@@ -74,11 +73,13 @@ const Filters = ({
     date={dateRange}
     dateType="range"
     mainClass="w-full sm:w-fit"
+    placeholder="Filter by date"
    />
    <InputWithLabel
     id="searchOrders"
     Icon={SearchIcon}
     value={searchTerm}
+    defaultValue={searchTerm}
     onChange={(e) => setSearchTerm(e.target.value)}
     placeholder={searchPlaceholder || "Search"}
    />

@@ -1,6 +1,7 @@
 import { statusOptions } from "@/lib/options";
 import { deleteOrders, updateOrder } from "@/lib/supabase/actions/orders";
 import { OrderTableRow } from "@/lib/types/orderTypes";
+import { formatPrice } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import DeleteAlertDialog from "../global/DeleteAlertDialog";
@@ -19,10 +20,6 @@ import { Separator } from "../ui/separator";
 
 const OrderCard = ({ data }: { data: OrderTableRow }) => {
  const router = useRouter();
- const formatPrice = new Intl.NumberFormat("bn-BD", {
-  style: "currency",
-  currency: "BDT",
- });
  return (
   <Card>
    <CardHeader>
@@ -56,18 +53,29 @@ const OrderCard = ({ data }: { data: OrderTableRow }) => {
    <CardContent>
     <CardTitle className="text-sm">Products</CardTitle>
     <CardDescription>
-     <ul className="text-sm list-disc ml-4">
+     <ul className="text-sm list-disc ml-4 space-y-1">
       {data.products.map((product, i) => (
        <li key={i}>
-        {product.name} × {product.quantity} @{" "}
-        {formatPrice.format(product.price)} ={" "}
-        {formatPrice.format(product.price * product.quantity)}
+        <div className="flex flex-col gap-1">
+         <p>
+          {product.name} × {product.quantity} @ {formatPrice(product.price)} ={" "}
+          {formatPrice(product.quantity * product.price)}
+         </p>
+         {product.variants && <Separator />}
+         <div className=" gap-1 inline-flex">
+          {product.variants?.map((variant) => (
+           <Badge key={variant.name}>
+            {variant.name}: {variant.value}
+           </Badge>
+          ))}
+         </div>
+        </div>
        </li>
       ))}
      </ul>
      <div className="mt-4">
       <b className="text-xs">Total:</b>{" "}
-      <Badge variant="secondary">{formatPrice.format(data.totalPrice)}</Badge>
+      <Badge variant="secondary">{formatPrice(data.totalPrice)}</Badge>
      </div>
     </CardDescription>
    </CardContent>

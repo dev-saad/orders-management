@@ -1,9 +1,10 @@
 "use client";
 
+import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ColumnDef } from "@tanstack/react-table";
 import { format } from "date-fns";
-import { ProductType } from "../supabase/actions/products";
+import { ProductType } from "../types/productTypes";
 import { formatPrice } from "../utils";
 
 export const productColumns: ColumnDef<ProductType>[] = [
@@ -48,6 +49,27 @@ export const productColumns: ColumnDef<ProductType>[] = [
  {
   accessorKey: "name",
   header: "Product Name",
+ },
+ {
+  accessorKey: "variants",
+  header: "Variants",
+  cell: ({ row }) => {
+   const variants: ProductType["variants"] = row.getValue("variants");
+   return (
+    <div className="flex flex-col gap-1">
+     {(variants?.length ?? 0) > 0
+      ? (variants ?? []).map((variant) => (
+         <div key={variant.name}>
+          <Badge>{variant.name}</Badge> :{" "}
+          <Badge variant="outline">
+           {variant.options.map((option) => `${option}, `)}
+          </Badge>
+         </div>
+        ))
+      : "No variant"}
+    </div>
+   );
+  },
  },
  {
   accessorKey: "buying_price",

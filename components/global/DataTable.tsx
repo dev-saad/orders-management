@@ -4,6 +4,7 @@ import {
  ColumnDef,
  flexRender,
  getCoreRowModel,
+ Row,
  Table as TableType,
  useReactTable,
 } from "@tanstack/react-table";
@@ -18,8 +19,13 @@ import {
 } from "@/components/ui/table";
 import { IdType } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { PostgrestSingleResponse } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
+import {
+ ContextMenu,
+ ContextMenuContent,
+ ContextMenuItem,
+ ContextMenuTrigger,
+} from "../ui/context-menu";
 
 interface DataTableProps<TData, TValue> {
  columns: ColumnDef<TData, TValue>[];
@@ -27,7 +33,7 @@ interface DataTableProps<TData, TValue> {
  className?: string;
  setSelectedRows?: (rows: IdType[]) => void;
  setTable?: (table: TableType<TData>) => void;
- deleteAction?: (ids: IdType[]) => Promise<PostgrestSingleResponse<null>>;
+ deleteAction?: (row: Row<TData>) => Promise<void>;
 }
 
 export function DataTable<TData extends { id: IdType }, TValue>({
@@ -36,9 +42,11 @@ export function DataTable<TData extends { id: IdType }, TValue>({
  className,
  setSelectedRows,
  setTable,
+ deleteAction,
  ...props
 }: DataTableProps<TData, TValue>) {
  const [rowSelection, setRowSelection] = useState({});
+ const [contextOpen, setContextOpen] = useState("");
  //  const [selectedRows, setSelectedRows] = useState<IdType[]>([]);
 
  const table = useReactTable({
@@ -88,13 +96,29 @@ export function DataTable<TData extends { id: IdType }, TValue>({
     <TableBody>
      {table.getRowModel().rows?.length ? (
       table.getRowModel().rows.map((row) => (
-       <TableRow key={row.id} data-state={row.getIsSelected() && "selected"}>
-        {row.getVisibleCells().map((cell) => (
-         <TableCell key={cell.id}>
-          {flexRender(cell.column.columnDef.cell, cell.getContext())}
-         </TableCell>
-        ))}
-       </TableRow>
+       <ContextMenu
+        key={row.id}
+        onOpenChange={(value) => setContextOpen(value ? row.id : "")}>
+        <ContextMenuTrigger asChild>
+         <TableRow
+          data-state={
+           (row.getIsSelected() || contextOpen === row.id) && "selected"
+          }>
+          {row.getVisibleCells().map((cell) => (
+           <TableCell key={cell.id}>
+            {flexRender(cell.column.columnDef.cell, cell.getContext())}
+           </TableCell>
+          ))}
+         </TableRow>
+        </ContextMenuTrigger>
+        <ContextMenuContent>
+         {deleteAction && (
+          <ContextMenuItem onClick={() => deleteAction(row)}>
+           Delete
+          </ContextMenuItem>
+         )}
+        </ContextMenuContent>
+       </ContextMenu>
       ))
      ) : (
       <TableRow>

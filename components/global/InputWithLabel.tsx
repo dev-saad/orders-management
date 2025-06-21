@@ -15,7 +15,7 @@ import { CalendarIcon, LucideIcon } from "lucide-react";
 import { FC, InputHTMLAttributes } from "react";
 import { DateRange } from "react-day-picker";
 import { ControllerRenderProps } from "react-hook-form";
-import { Badge, badgeVariants } from "../ui/badge";
+import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Calendar } from "../ui/calendar";
 import { Card, CardContent, CardFooter } from "../ui/card";
@@ -86,7 +86,7 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
  const now = new Date();
  const calenderPreset = [
   {
-   label: "today",
+   label: "Today",
    from: startOfToday(),
    to: endOfToday(),
   },
@@ -146,7 +146,7 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
      </Control>
     ) : type === "tel" ? (
      <Control>
-      <PhoneInput defaultCountry="BD" {...field} />
+      <PhoneInput defaultCountry="BD" placeholder={placeholder} {...field} />
      </Control>
     ) : type === "date" ? (
      <Popover>
@@ -164,7 +164,7 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
            "PP"
           )}`
          ) : (
-          <span>Pick a date</span>
+          <span>{placeholder || "Pick a date"}</span>
          )}
          <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
         </Button>
@@ -220,10 +220,11 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
       <SelectContent>
        {options?.map(({ label, value, color }) => (
         <SelectItem key={value} value={value}>
-         <Badge
-          className={cn(optionStyle === "badge" && badgeVariants(), color)}>
-          {label}
-         </Badge>
+         {optionStyle === "badge" ? (
+          <Badge className={cn(color)}>{label}</Badge>
+         ) : (
+          label
+         )}
         </SelectItem>
        ))}
       </SelectContent>
@@ -237,6 +238,12 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
        className={cn(!!Icon && "pr-7!", className)}
        {...field}
        {...inputProps}
+       onChange={(e) => {
+        field?.onChange(e);
+        if (inputProps.onChange) {
+         inputProps?.onChange(e);
+        }
+       }}
       />
      </Control>
     )}

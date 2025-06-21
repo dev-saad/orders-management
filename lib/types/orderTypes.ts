@@ -5,6 +5,7 @@ export type OrderItem = {
  name: string;
  quantity: number;
  price: number;
+ variants: { name: string; value: string }[];
 };
 
 // Data table
@@ -24,6 +25,8 @@ export type OrderTableRow = {
 export type OrderType = {
  id: string;
  status: Status;
+ delivery_address: string;
+ delivery_city: string;
  created_at: string;
  customer: {
   id: string;
@@ -34,6 +37,7 @@ export type OrderType = {
  };
  order_items: [
   {
+   variants: { name: string; value: string }[];
    product: {
     id: string;
     name: string;
