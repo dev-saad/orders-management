@@ -90,7 +90,7 @@ const OrderInputs = ({
          !v.value &&
          ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message: `Please select a ${v.name?.toLowerCase()}.`,
+          message: `Please select a ${v.name?.toLowerCase() || "option"}.`,
           path: [idx, `variants[${vIndex}].value`],
          })
        );
@@ -111,18 +111,13 @@ const OrderInputs = ({
   customerCity: z
    .string({ message: "Customer City is required" })
    .min(1, "Customer City is required"),
-  orderStatus: z.enum([
-   Status.Processing,
-   Status.Delivered,
-   Status.Canceled,
-   Status.Returned,
-  ]),
+  orderStatus: z.nativeEnum(Status),
  });
 
  const form = useForm<z.infer<typeof FormSchema>>({
   resolver: zodResolver(FormSchema),
   defaultValues: {
-   products: [{ productId: "", productName: "", quantity: 1, variants: [{}] }],
+   products: [{ productId: "", productName: "", quantity: 1 }],
    customerId: "",
    customerName: "",
    customerPhone: "",
@@ -131,6 +126,8 @@ const OrderInputs = ({
    orderStatus: Status.Processing,
   },
  });
+
+ console.log(form.getValues().products);
 
  const { fields, append, remove } = useFieldArray({
   control: form.control,
@@ -334,8 +331,8 @@ const OrderInputs = ({
         const selectedProduct = products.find(
          (p) => p.id === form.watch(`products.${index}.productId`)
         );
-        const productVariants = selectedProduct?.variants || [];
-        const gridCols = Math.min(productVariants.length, 2);
+        const productVariants = selectedProduct?.variants;
+        const gridCols = Math.min(productVariants?.length || 0, 2);
         return (
          <Card key={field.id} className="">
           <CardContent
@@ -357,6 +354,12 @@ const OrderInputs = ({
                onSelect={(value, label) => {
                 form.trigger("products");
                 form.setValue(`products.${index}.productName`, label);
+                const selectedProduct = products.find((p) => p.id === value);
+
+                if (!selectedProduct?.variants?.length) {
+                 // Clear variants for this product if the new product has no variants
+                 form.setValue(`products.${index}.variants`, undefined);
+                }
                }}
                required
               />
@@ -389,7 +392,7 @@ const OrderInputs = ({
              />
             )}
            />
-           {productVariants.map((variant, variantIndex) => {
+           {productVariants?.map((variant, variantIndex) => {
             form.setValue(
              `products.${index}.variants.${variantIndex}.name`,
              variant.name

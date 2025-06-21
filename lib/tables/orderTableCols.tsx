@@ -105,8 +105,8 @@ export const orderColumns: ColumnDef<OrderTableRow>[] = [
        </Badge>{" "}
        {product.variants && "|"}{" "}
        <div className=" gap-1 inline-flex">
-        {product.variants?.map((variant) => (
-         <Badge key={variant.name}>
+        {product.variants?.map((variant, index) => (
+         <Badge key={index}>
           {variant.name}: {variant.value}
          </Badge>
         ))}
