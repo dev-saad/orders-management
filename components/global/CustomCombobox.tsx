@@ -1,5 +1,6 @@
 "use client";
 
+import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import { Check, ChevronDown } from "lucide-react";
 import React, { InputHTMLAttributes, useState } from "react";
@@ -73,6 +74,7 @@ const CustomCombobox = ({
  const filteredItems = items?.filter((item) =>
   item.label.toLowerCase().includes(search.toLowerCase())
  );
+ const isMobile = useIsMobile();
  const Item =
   formType === "default" ? "div" : formType === "form" ? FormItem : "div";
  const FLabel =
@@ -129,7 +131,9 @@ const CustomCombobox = ({
     </PopoverTrigger>
     <PopoverContent
      className="w-full max-w-sm"
-     onOpenAutoFocus={(e) => triggerType === "input" && e.preventDefault()}>
+     onOpenAutoFocus={(e) =>
+      (triggerType === "input" || isMobile) && e.preventDefault()
+     }>
      <Command shouldFilter={false}>
       {triggerType !== "input" && (
        <CommandInput
