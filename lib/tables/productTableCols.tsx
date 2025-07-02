@@ -62,7 +62,10 @@ export const productColumns: ColumnDef<ProductType>[] = [
          <div key={variant.name}>
           <Badge>{variant.name}</Badge> :{" "}
           <Badge variant="outline">
-           {variant.options.map((option) => `${option}, `)}
+           {variant.options.map(
+            (option, index) =>
+             `${option}${index === variant.options?.length - 1 ? "" : ","} `
+           )}
           </Badge>
          </div>
         ))

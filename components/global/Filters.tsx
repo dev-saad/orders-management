@@ -64,7 +64,7 @@ const Filters = ({
 
  return (
   <div
-   className={cn("flex flex-col items-center sm:flex-row gap-2", className)}>
+   className={cn("flex flex-col items-center @md:flex-row gap-2", className)}>
    <InputWithLabel
     type="date"
     id="orderDateRange"
@@ -72,7 +72,7 @@ const Filters = ({
     setDate={setDateRange}
     date={dateRange}
     dateType="range"
-    mainClass="w-full sm:w-fit"
+    mainClass="w-full @md:w-fit"
     placeholder="Filter by date"
    />
    <InputWithLabel

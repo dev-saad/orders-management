@@ -1,6 +1,4 @@
-import ProductsInputs from "@/components/products/ProductsInputs";
-import ProductsTable from "@/components/products/ProductsTable";
-import { Separator } from "@/components/ui/separator";
+import ProductsContent from "@/components/products/ProductsContent";
 import { getProducts } from "@/lib/supabase/actions/products";
 
 const Products = async ({
@@ -18,12 +16,8 @@ const Products = async ({
   dateRange: parsedDateRange,
  });
  return (
-  <div>
-   <div className="container flex flex-col gap-7">
-    <ProductsInputs />
-    <Separator />
-    <ProductsTable data={products} />
-   </div>
+  <div className="flex flex-col gap-7">
+   <ProductsContent data={products} />
   </div>
  );
 };

@@ -2,9 +2,17 @@
 
 import InputWithLabel from "@/components/global/InputWithLabel";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ColumnDef } from "@tanstack/react-table";
 import { format } from "date-fns";
+import {
+ ArrowDown01Icon,
+ ArrowUp10Icon,
+ ArrowUpDown,
+ CalendarArrowDownIcon,
+ CalendarArrowUpIcon,
+} from "lucide-react";
 import { statusOptions } from "../options";
 import { updateOrder } from "../supabase/actions/orders";
 import { OrderItem, OrderTableRow } from "../types/orderTypes";
@@ -51,7 +59,29 @@ export const orderColumns: ColumnDef<OrderTableRow>[] = [
  },
  {
   accessorKey: "status",
-  header: "Status",
+  header: ({}) => {
+   return (
+    <div className="flex items-center gap-1">
+     Status (
+     <InputWithLabel
+      type="select"
+      id="filter-status"
+      className="border-0 px-0 shadow-none !ring-0 dark:bg-transparent"
+      placeholder="filter by"
+      updateParam={{ paramName: "status" }}
+      insiderLabel="Filter by status"
+      options={[
+       {
+        label: "Default",
+        value: "DEFAULT",
+       },
+       ...statusOptions,
+      ]}
+     />
+     )
+    </div>
+   );
+  },
   cell: ({ row }) => {
    return (
     <div>
@@ -119,7 +149,23 @@ export const orderColumns: ColumnDef<OrderTableRow>[] = [
  },
  {
   accessorKey: "totalPrice",
-  header: "Total",
+  header: ({ column }) => {
+   return (
+    <Button
+     variant="ghost"
+     className="hover:bg-accent/10 hover:text-accent"
+     onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>
+     Total
+     {column.getIsSorted() === "asc" ? (
+      <ArrowDown01Icon />
+     ) : column.getIsSorted() === "desc" ? (
+      <ArrowUp10Icon />
+     ) : (
+      <ArrowUpDown />
+     )}
+    </Button>
+   );
+  },
   cell: ({ row }) => {
    const totalPrice = parseFloat(row.getValue("totalPrice"));
 
@@ -128,9 +174,23 @@ export const orderColumns: ColumnDef<OrderTableRow>[] = [
  },
  {
   accessorKey: "createdAt",
-  header: "Created At",
-  cell: ({ row }) => (
-   <div>{format(new Date(row.getValue("createdAt")), "PPpp")}</div>
-  ),
+  header: ({ column }) => {
+   return (
+    <Button
+     variant="ghost"
+     className="hover:bg-accent/10 hover:text-accent"
+     onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>
+     Created At
+     {column.getIsSorted() === "asc" ? (
+      <CalendarArrowDownIcon />
+     ) : column.getIsSorted() === "desc" ? (
+      <CalendarArrowUpIcon />
+     ) : (
+      <ArrowUpDown />
+     )}
+    </Button>
+   );
+  },
+  cell: ({ row }) => <div>{format(row.getValue("createdAt"), "PPpp")}</div>,
  },
 ];

@@ -4,7 +4,9 @@ import {
  ColumnDef,
  flexRender,
  getCoreRowModel,
+ getSortedRowModel,
  Row,
+ SortingState,
  Table as TableType,
  useReactTable,
 } from "@tanstack/react-table";
@@ -18,12 +20,14 @@ import {
  TableRow,
 } from "@/components/ui/table";
 import { IdType } from "@/lib/types";
-import { cn } from "@/lib/utils";
-import { useEffect, useState } from "react";
+import { cn, copyToClipboard } from "@/lib/utils";
+import { ReactNode, useEffect, useState } from "react";
 import {
  ContextMenu,
  ContextMenuContent,
  ContextMenuItem,
+ ContextMenuLabel,
+ ContextMenuSeparator,
  ContextMenuTrigger,
 } from "../ui/context-menu";
 
@@ -47,6 +51,7 @@ export function DataTable<TData extends { id: IdType }, TValue>({
 }: DataTableProps<TData, TValue>) {
  const [rowSelection, setRowSelection] = useState({});
  const [contextOpen, setContextOpen] = useState("");
+ const [sorting, setSorting] = useState<SortingState>([]);
  //  const [selectedRows, setSelectedRows] = useState<IdType[]>([]);
 
  const table = useReactTable({
@@ -54,10 +59,13 @@ export function DataTable<TData extends { id: IdType }, TValue>({
   columns,
   getCoreRowModel: getCoreRowModel(),
   onRowSelectionChange: setRowSelection,
-  getRowId: (row) => String(row.id || ""),
+  getRowId: (row) => String(row.id || null),
   state: {
    rowSelection,
+   sorting,
   },
+  onSortingChange: setSorting,
+  getSortedRowModel: getSortedRowModel(),
  });
  useEffect(() => {
   if (setSelectedRows) {
@@ -76,7 +84,7 @@ export function DataTable<TData extends { id: IdType }, TValue>({
    className={cn("rounded-md border h-auto overflow-hidden", className)}
    {...props}>
    <Table>
-    <TableHeader className="">
+    <TableHeader className="relative">
      {table.getHeaderGroups().map((headerGroup) => (
       <TableRow key={headerGroup.id}>
        {headerGroup.headers.map((header) => {
@@ -112,11 +120,19 @@ export function DataTable<TData extends { id: IdType }, TValue>({
          </TableRow>
         </ContextMenuTrigger>
         <ContextMenuContent>
+         <ContextMenuLabel>Actions</ContextMenuLabel>
          {deleteAction && (
-          <ContextMenuItem onClick={() => deleteAction(row)}>
+          <ContextMenuItem
+           onClick={() => deleteAction(row)}
+           variant="destructive">
            Delete
           </ContextMenuItem>
          )}
+         <ContextMenuSeparator />
+         {/* <ContextMenuLabel>Copyable</ContextMenuLabel> */}
+         <ContextMenuItem onClick={() => copyToClipboard(row.getValue("id"))}>
+          Copy Id
+         </ContextMenuItem>
         </ContextMenuContent>
        </ContextMenu>
       ))
@@ -132,3 +148,11 @@ export function DataTable<TData extends { id: IdType }, TValue>({
   </div>
  );
 }
+
+export const DataTableHeader = ({ children }: { children: ReactNode }) => {
+ return (
+  <div className="flex flex-col items-center justify-between @lg:flex-row gap-2">
+   {children}
+  </div>
+ );
+};

@@ -1,0 +1,35 @@
+"use client";
+import React, { ReactNode, useState } from "react";
+import { SidebarInset, SidebarProvider } from "../ui/sidebar";
+import { Toaster } from "../ui/sonner";
+import DashboardHeader from "./DashboardHeader";
+import Footer from "./Footer";
+import { AppSidebar } from "./sidebar/Sidebar";
+
+const DashboardLayout = ({ children }: { children: ReactNode }) => {
+ const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(true);
+ return (
+  <SidebarProvider
+   style={
+    {
+     "--header-height": "calc(var(--spacing) * 12)",
+    } as React.CSSProperties
+   }
+   open={isSidebarOpen}
+   onOpenChange={(open) => setIsSidebarOpen(open)}>
+   <AppSidebar variant="inset" isSidebarOpen={isSidebarOpen} />
+   <SidebarInset>
+    <DashboardHeader />
+    <div className="flex flex-1 flex-col">
+     <div className="@container/main flex flex-1 flex-col gap-2">
+      <div className="flex flex-col gap-4 px-4 lg:px-10 py-8">{children}</div>
+     </div>
+    </div>
+    <Footer />
+    <Toaster richColors position="top-center" />
+   </SidebarInset>
+  </SidebarProvider>
+ );
+};
+
+export default DashboardLayout;

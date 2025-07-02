@@ -9,13 +9,19 @@ import { useState } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
+import CustomForm from "../global/CustomForm";
 import InputWithLabel from "../global/InputWithLabel";
-import H4 from "../typography/H4";
 import { Button } from "../ui/button";
 import { Card, CardAction, CardContent, CardFooter } from "../ui/card";
 import { Form, FormField } from "../ui/form";
 
-const ProductsInputs = () => {
+const ProductsInputs = ({
+ type = "default",
+ className,
+}: {
+ type?: "sheet" | "default";
+ className?: string;
+}) => {
  const router = useRouter();
  const [loading, setLoading] = useState(false);
 
@@ -87,191 +93,192 @@ const ProductsInputs = () => {
   }
  };
  return (
-  <div className="flex flex-col items-center">
-   <H4>Add new product</H4>
+  <div className={cn("flex flex-col items-center @container", className)}>
    <Form {...form}>
-    <form
+    <CustomForm
      onSubmit={form.handleSubmit(addNewProduct)}
-     className="flex flex-col gap-5 w-full">
-     <div className="grid grid-cols-2 sm:grid-cols-3 gap-5 w-full">
-      <FormField
-       control={form.control}
-       name="name"
-       render={({ field }) => (
-        <InputWithLabel
-         id="productName"
-         label="Product name"
-         placeholder="What is your product name?"
-         field={field}
-         mainClass="col-span-2"
-         required
-        />
-       )}
-      />
-      <FormField
-       control={form.control}
-       name="buyingPrice"
-       render={({ field }) => (
-        <InputWithLabel
-         id="buyingPrice"
-         label="Buying price"
-         placeholder="Purchasing cost"
-         field={field}
-         Icon={Banknote}
-         type="number"
-         required
-        />
-       )}
-      />
-      <FormField
-       control={form.control}
-       name="sellingPrice"
-       render={({ field }) => (
-        <InputWithLabel
-         id="sellingPrice"
-         label="Selling price"
-         placeholder="Selling price"
-         field={field}
-         Icon={Banknote}
-         type="number"
-         required
-        />
-       )}
-      />
-      <FormField
-       control={form.control}
-       name="packagingCost"
-       render={({ field }) => (
-        <InputWithLabel
-         id="packagingCost"
-         label="Packaging cost"
-         placeholder="Product packaging cost"
-         field={field}
-         Icon={Banknote}
-         type="number"
-         required
-        />
-       )}
-      />
-      <FormField
-       control={form.control}
-       name="extraCost"
-       render={({ field }) => (
-        <InputWithLabel
-         id="extraCost"
-         label="Extra cost"
-         placeholder="Any other extra cost you might have"
-         field={field}
-         Icon={Banknote}
-         type="number"
-        />
-       )}
-      />
-     </div>
-     <div className="grid grid-col-1 sm:grid-cols-2 md:grid-cols-3 gap-5">
-      {variantFields.map((variant, variantIndex) => (
-       <Card key={variant.id}>
-        <CardContent className="flex flex-col gap-3">
-         <FormField
-          control={form.control}
-          name={`variants.${variantIndex}.name`}
-          render={({ field }) => (
-           <div>
-            <InputWithLabel
-             id="variantName"
-             label="Variant name"
-             placeholder="Name (Size, Color, etc)"
-             field={field}
-             onChange={() => {
-              form.trigger("variants");
-             }}
-             aria-invalid={!!form.formState.errors.variants?.message}
-            />
-            {form.formState.errors.variants?.message && (
-             <div className="text-red-500 text-sm mt-2">
-              {form.formState.errors.variants.message}
-             </div>
-            )}
-           </div>
-          )}
+     className="flex flex-col gap-5 w-full h-full"
+     closeBtnAction={() => form.reset()}
+     loading={loading}
+     type={type}>
+     <div className="flex flex-col gap-5 sheet-body">
+      <div className="grid grid-cols-2 @md:grid-cols-3 gap-5 w-full">
+       <FormField
+        control={form.control}
+        name="name"
+        render={({ field }) => (
+         <InputWithLabel
+          id="productName"
+          label="Product name"
+          placeholder="What is your product name?"
+          field={field}
+          mainClass="col-span-2"
+          required
          />
-         {variant.options.map((option, optionIndex) => (
-          <div key={option} className="flex gap-2">
-           <FormField
-            control={form.control}
-            name={`variants.${variantIndex}.options.${optionIndex}`}
-            render={({ field }) => (
+        )}
+       />
+       <FormField
+        control={form.control}
+        name="buyingPrice"
+        render={({ field }) => (
+         <InputWithLabel
+          id="buyingPrice"
+          label="Buying price"
+          placeholder="Purchasing cost"
+          field={field}
+          Icon={Banknote}
+          type="number"
+          required
+         />
+        )}
+       />
+       <FormField
+        control={form.control}
+        name="sellingPrice"
+        render={({ field }) => (
+         <InputWithLabel
+          id="sellingPrice"
+          label="Selling price"
+          placeholder="Selling price"
+          field={field}
+          Icon={Banknote}
+          type="number"
+          required
+         />
+        )}
+       />
+       <FormField
+        control={form.control}
+        name="packagingCost"
+        render={({ field }) => (
+         <InputWithLabel
+          id="packagingCost"
+          label="Packaging cost"
+          placeholder="Product packaging cost"
+          field={field}
+          Icon={Banknote}
+          type="number"
+          required
+         />
+        )}
+       />
+       <FormField
+        control={form.control}
+        name="extraCost"
+        render={({ field }) => (
+         <InputWithLabel
+          id="extraCost"
+          label="Extra cost"
+          placeholder="Any other extra cost you might have"
+          field={field}
+          Icon={Banknote}
+          type="number"
+         />
+        )}
+       />
+      </div>
+      <div className="grid grid-col-1 @md:grid-cols-2 @3xl:grid-cols-3 gap-5">
+       {variantFields.map((variant, variantIndex) => (
+        <Card key={variant.id}>
+         <CardContent className="flex flex-col gap-3">
+          <FormField
+           control={form.control}
+           name={`variants.${variantIndex}.name`}
+           render={({ field }) => (
+            <div>
              <InputWithLabel
-              id=""
-              label={optionIndex === 0 ? "Options" : ""}
-              placeholder={`Option ${optionIndex + 1}`}
+              id="variantName"
+              label="Variant name"
+              placeholder="Name (Size, Color, etc)"
               field={field}
-              onChange={() => form.trigger("variants")}
+              onChange={() => {
+               form.trigger("variants");
+              }}
+              aria-invalid={!!form.formState.errors.variants?.message}
              />
-            )}
-           />
-           <Button
-            size="icon"
-            variant="secondary"
-            type="button"
-            className={cn(optionIndex === 0 && "mt-6")}
-            onClick={() => {
-             const variantName =
-              form.getValues()?.variants?.[variantIndex].name;
-             const variantOptions =
-              form.getValues()?.variants?.[variantIndex].options;
-             updateVariant(variantIndex, {
-              name: variantName || "",
-              options: ((variantOptions?.length ?? 0) > 1
-               ? variantOptions?.filter((_, idx) => idx !== optionIndex)
-               : variantOptions) || [""],
-             });
-            }}>
-            <XIcon />
-           </Button>
-          </div>
-         ))}
-         <Button
-          variant="outline"
-          type="button"
-          onClick={() => {
-           const variantName = form.getValues()?.variants?.[variantIndex].name;
-           const variantOptions =
-            form.getValues()?.variants?.[variantIndex].options;
-           updateVariant(variantIndex, {
-            name: variantName || "",
-            options: [...(variantOptions || ""), ""],
-           });
-          }}>
-          Add option
-         </Button>
-        </CardContent>
-        <CardFooter className="mt-auto">
-         <CardAction>
+             {form.formState.errors.variants?.message && (
+              <div className="text-red-500 text-sm mt-2">
+               {form.formState.errors.variants.message}
+              </div>
+             )}
+            </div>
+           )}
+          />
+          {variant.options.map((option, optionIndex) => (
+           <div key={option} className="flex gap-2">
+            <FormField
+             control={form.control}
+             name={`variants.${variantIndex}.options.${optionIndex}`}
+             render={({ field }) => (
+              <InputWithLabel
+               id=""
+               label={optionIndex === 0 ? "Options" : ""}
+               placeholder={`Option ${optionIndex + 1}`}
+               field={field}
+               onChange={() => form.trigger("variants")}
+              />
+             )}
+            />
+            <Button
+             size="icon"
+             variant="secondary"
+             type="button"
+             className={cn(optionIndex === 0 && "mt-6")}
+             onClick={() => {
+              const variantName =
+               form.getValues()?.variants?.[variantIndex].name;
+              const variantOptions =
+               form.getValues()?.variants?.[variantIndex].options;
+              updateVariant(variantIndex, {
+               name: variantName || "",
+               options: ((variantOptions?.length ?? 0) > 1
+                ? variantOptions?.filter((_, idx) => idx !== optionIndex)
+                : variantOptions) || [""],
+              });
+             }}>
+             <XIcon />
+            </Button>
+           </div>
+          ))}
           <Button
-           variant="destructiveOutline"
+           variant="outline"
            type="button"
-           onClick={() => removeVariant(variantIndex)}>
-           <Trash2 />
-           Delete variant
+           onClick={() => {
+            const variantName = form.getValues()?.variants?.[variantIndex].name;
+            const variantOptions =
+             form.getValues()?.variants?.[variantIndex].options;
+            updateVariant(variantIndex, {
+             name: variantName || "",
+             options: [...(variantOptions || ""), ""],
+            });
+           }}>
+           Add option
           </Button>
-         </CardAction>
-        </CardFooter>
-       </Card>
-      ))}
-      <Button
-       className="mr-auto mt-auto"
-       type="button"
-       onClick={() => appendVariant({ name: "", options: [""] })}>
-       {(form.getValues()?.variants?.length ?? 0) > 0
-        ? "Add another variant"
-        : "Add a variant"}
-      </Button>
+         </CardContent>
+         <CardFooter className="mt-auto">
+          <CardAction>
+           <Button
+            variant="destructiveOutline"
+            type="button"
+            onClick={() => removeVariant(variantIndex)}>
+            <Trash2 />
+            Delete variant
+           </Button>
+          </CardAction>
+         </CardFooter>
+        </Card>
+       ))}
+       <Button
+        className="mr-auto mt-auto"
+        type="button"
+        onClick={() => appendVariant({ name: "", options: [""] })}>
+        {(form.getValues()?.variants?.length ?? 0) > 0
+         ? "Add another variant"
+         : "Add a variant"}
+       </Button>
+      </div>
      </div>
-     <Button type="submit" loading={loading}>
-      Add product
-     </Button>
-    </form>
+    </CustomForm>
    </Form>
   </div>
  );

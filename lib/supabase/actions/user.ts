@@ -10,3 +10,8 @@ export async function getUser() {
  // if (userError) throw new Error("User not authenticated");
  return user;
 }
+
+export const logout = async () => {
+ const supabase = await createClient();
+ await supabase.auth.signOut();
+};

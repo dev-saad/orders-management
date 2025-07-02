@@ -1,5 +1,6 @@
 "use client";
 
+import { useBuildHref } from "@/hooks/useBuildHref";
 import { cn } from "@/lib/utils";
 import {
  endOfMonth,
@@ -12,6 +13,7 @@ import {
  subMonths,
 } from "date-fns";
 import { CalendarIcon, LucideIcon } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { FC, InputHTMLAttributes } from "react";
 import { DateRange } from "react-day-picker";
 import { ControllerRenderProps } from "react-hook-form";
@@ -29,7 +31,9 @@ import { RadioGroupItem } from "../ui/radio-group";
 import {
  Select,
  SelectContent,
+ SelectGroup,
  SelectItem,
+ SelectLabel,
  SelectTrigger,
  SelectValue,
 } from "../ui/select";
@@ -55,6 +59,9 @@ interface InputWithLabelProps extends InputHTMLAttributes<HTMLInputElement> {
  setValue?: (value?: string) => void;
  btnSize?: "default" | "sm" | undefined;
  required?: boolean;
+ onSelectChange?: (val: string) => void;
+ updateParam?: { paramName: string };
+ insiderLabel?: string;
 }
 
 const InputWithLabel: FC<InputWithLabelProps> = ({
@@ -76,9 +83,15 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
  value,
  btnSize,
  required,
+ onSelectChange,
+ updateParam,
+ insiderLabel,
  // dateType = "single",
  ...inputProps
 }) => {
+ const buildHref = useBuildHref();
+ const router = useRouter();
+ const searchParams = useSearchParams();
  const isForm = formType === "form" || field;
  const Item = isForm ? FormItem : "div";
  const FLabel = isForm ? FormLabel : Label;
@@ -207,8 +220,18 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
       onValueChange={(val) => {
        if (field) field.onChange(val);
        if (setValue) setValue(val);
+       if (onSelectChange) onSelectChange(val);
+       if (updateParam) {
+        router.push(buildHref(updateParam.paramName, val));
+       }
       }}
-      defaultValue={field ? field?.value : value}>
+      defaultValue={
+       updateParam
+        ? searchParams.get(updateParam.paramName)
+        : field
+        ? field?.value
+        : value
+      }>
       <Control>
        <SelectTrigger
         id={id}
@@ -218,15 +241,18 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
        </SelectTrigger>
       </Control>
       <SelectContent>
-       {options?.map(({ label, value, color }) => (
-        <SelectItem key={value} value={value}>
-         {optionStyle === "badge" ? (
-          <Badge className={cn(color)}>{label}</Badge>
-         ) : (
-          label
-         )}
-        </SelectItem>
-       ))}
+       <SelectGroup>
+        {insiderLabel && <SelectLabel>{insiderLabel}</SelectLabel>}
+        {options?.map(({ label, value, color }) => (
+         <SelectItem key={value} value={value}>
+          {optionStyle === "badge" ? (
+           <Badge className={cn(color)}>{label}</Badge>
+          ) : (
+           label
+          )}
+         </SelectItem>
+        ))}
+       </SelectGroup>
       </SelectContent>
      </Select>
     ) : (

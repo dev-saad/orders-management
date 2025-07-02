@@ -1,5 +1,3 @@
-import Footer from "@/components/global/Footer";
-import Header from "@/components/global/Header";
 import type { Metadata } from "next";
 import { ThemeProvider } from "next-themes";
 import { Geist } from "next/font/google";
@@ -29,16 +27,13 @@ export default function RootLayout({
 }>) {
  return (
   <html lang="en" suppressHydrationWarning>
-   <body
-    className={`${geistSans.className} antialiased min-h-dvh flex flex-col relative`}>
+   <body className={`${geistSans.className} antialiased relative`}>
     <ThemeProvider
      attribute="class"
      defaultTheme="system"
      enableSystem
      disableTransitionOnChange>
-     <Header />
-     <main className="flex-1 flex flex-col">{children}</main>
-     <Footer />
+     {children}
      <Toaster richColors position="top-center" />
     </ThemeProvider>
    </body>
