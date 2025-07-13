@@ -56,6 +56,7 @@ interface InputWithLabelProps extends InputHTMLAttributes<HTMLInputElement> {
  options?: { label: string; value: string; color?: string }[];
  optionStyle?: "badge";
  value?: string;
+ //  defaultValue?: string;
  setValue?: (value?: string) => void;
  btnSize?: "default" | "sm" | undefined;
  required?: boolean;
@@ -86,6 +87,7 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
  onSelectChange,
  updateParam,
  insiderLabel,
+ //  defaultValue,
  // dateType = "single",
  ...inputProps
 }) => {
@@ -138,6 +140,7 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
      className={cn(
       type === "checkbox" && "font-normal",
       type === "checkbox" && "mb-1",
+      inputProps.disabled && "opacity-50",
       "w-fit gap-1"
      )}>
      {label}
@@ -225,9 +228,10 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
         router.push(buildHref(updateParam.paramName, val));
        }
       }}
-      defaultValue={
+      defaultValue={(inputProps.defaultValue as string) || ""}
+      value={
        updateParam
-        ? searchParams.get(updateParam.paramName)
+        ? searchParams.get(updateParam.paramName) || ""
         : field
         ? field?.value
         : value
@@ -260,6 +264,7 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
       <Input
        type={type}
        id={id}
+       //  defaultValue={defaultValue || ""}
        placeholder={placeholder || ""}
        className={cn(!!Icon && "pr-7!", className)}
        {...field}

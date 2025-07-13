@@ -211,11 +211,11 @@ const ProductsInputs = ({
              name={`variants.${variantIndex}.options.${optionIndex}`}
              render={({ field }) => (
               <InputWithLabel
-               id=""
+               id={`variantOption-${variantIndex}-${optionIndex}`}
                label={optionIndex === 0 ? "Options" : ""}
                placeholder={`Option ${optionIndex + 1}`}
                field={field}
-               onChange={() => form.trigger("variants")}
+               onBlur={() => form.trigger("variants")}
               />
              )}
             />

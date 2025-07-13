@@ -8,23 +8,29 @@ const CustomForm = ({
  className,
  loading,
  closeBtnAction,
- type,
+ type = "default",
+ submitBtnName,
  ...props
 }: {
  children: ReactNode;
  className?: string;
- loading: boolean;
- closeBtnAction: () => void;
- type: "sheet" | "default";
+ loading?: boolean;
+ closeBtnAction?: () => void;
+ type?: "sheet" | "default";
+ submitBtnName?: string;
 } & FormHTMLAttributes<HTMLFormElement>) => {
  return (
-  <form className={cn(className)} {...props}>
-   {children}
+  <form className={cn("flex flex-col", className)} {...props}>
+   <div className="p-4">{children}</div>
    {type === "sheet" ? (
-    <CustomSheetFooter closeBtnAction={closeBtnAction} loading={loading} />
+    <CustomSheetFooter
+     closeBtnAction={closeBtnAction}
+     loading={loading}
+     submitBtnName={submitBtnName}
+    />
    ) : (
     <Button type="submit" loading={loading}>
-     Create
+     {submitBtnName || "Create"}
     </Button>
    )}
   </form>

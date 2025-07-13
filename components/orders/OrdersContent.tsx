@@ -13,8 +13,6 @@ import { DataTable, DataTableHeader } from "../global/DataTable";
 import DeleteAlertDialog from "../global/DeleteAlertDialog";
 import Filters from "../global/Filters";
 import { Button } from "../ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
-import OrderCardsWrapper from "./OrderCardsWrapper";
 
 const OrdersContent = ({ data }: { data: OrderType[] }) => {
  const router = useRouter();
@@ -23,6 +21,11 @@ const OrdersContent = ({ data }: { data: OrderType[] }) => {
  const setIsNewOrderSheetOpen = useGlobalStore(
   (state) => state.setIsNewOrderSheetOpen
  );
+ const setIsEditOrderSheetOpen = useGlobalStore(
+  (state) => state.setIsEditOrderSheetOpen
+ );
+ const setEditOrderId = useGlobalStore((state) => state.setEditOrderId);
+
  const arrangedData = data.map((order) => {
   const products = order.order_items.map((item) => ({
    name: item.product?.name,
@@ -55,51 +58,52 @@ const OrdersContent = ({ data }: { data: OrderType[] }) => {
 
  return (
   <div className="flex flex-col items-center">
-   <Tabs
-    defaultValue="table"
-    className="w-full"
-    value={activeDataTab}
-    onValueChange={setActiveDataTab}>
-    <TabsList className="mx-auto">
-     <TabsTrigger value="table">Table</TabsTrigger>
-     <TabsTrigger value="card">Card</TabsTrigger>
-    </TabsList>
-    <DataTableHeader>
-     <Filters
-      className="w-full"
-      searchPlaceholder="Search by customer details or id"
-     />
-     <div className="flex items-center gap-2 ml-auto">
-      <Button onClick={() => setIsNewOrderSheetOpen(true)}>
-       New order
-       <PlusCircleIcon />
-      </Button>
-      {selectedRows.length > 0 && (
-       <DeleteAlertDialog
-        title="Are absolutely sure?"
-        subtitle="This action cannot be undone. This will permanently delete the selected orders."
-        onClick={async () => {
-         toast.loading("Deleting selected orders", { id: "delete-orders" });
-         try {
-          await deleteOrders(selectedRows);
-          toast.success("Orders deleted successfully");
-         } catch (error) {
-          toast.error(error instanceof Error && error.message);
-         } finally {
-          router.refresh();
-          toast.dismiss("delete-orders");
-         }
-        }}
-       />
-      )}
-     </div>
-    </DataTableHeader>
-    <TabsContent value="table">
-     <DataTable
-      data={arrangedData}
-      columns={orderColumns}
-      setSelectedRows={setSelectedRows}
-      deleteAction={async (row) => {
+   <DataTableHeader>
+    <Filters
+     className="w-full"
+     searchPlaceholder="Search by customer details or id"
+    />
+    <div className="flex items-center gap-2 ml-auto">
+     <Button onClick={() => setIsNewOrderSheetOpen(true)}>
+      New order
+      <PlusCircleIcon />
+     </Button>
+     {selectedRows.length > 0 && (
+      <DeleteAlertDialog
+       title="Are absolutely sure?"
+       subtitle="This action cannot be undone. This will permanently delete the selected orders."
+       onClick={async () => {
+        toast.loading("Deleting selected orders", { id: "delete-orders" });
+        try {
+         await deleteOrders(selectedRows);
+         toast.success("Orders deleted successfully");
+        } catch (error) {
+         toast.error(error instanceof Error && error.message);
+        } finally {
+         router.refresh();
+         toast.dismiss("delete-orders");
+        }
+       }}
+      />
+     )}
+    </div>
+   </DataTableHeader>
+   <DataTable
+    data={arrangedData}
+    columns={orderColumns}
+    setSelectedRows={setSelectedRows}
+    contextMenuItems={[
+     {
+      name: "Edit",
+      action: (row) => {
+       setEditOrderId!(row.getValue("id"));
+       setIsEditOrderSheetOpen(true);
+      },
+     },
+     {
+      name: "Delete",
+      variant: "destructive",
+      action: async (row) => {
        if (row.id !== undefined) {
         toast.loading(
          `Deleting the order of customer "${row.getValue("customerName")}"`,
@@ -116,13 +120,10 @@ const OrdersContent = ({ data }: { data: OrderType[] }) => {
          )}" deleted successfully`
         );
        }
-      }}
-     />
-    </TabsContent>
-    <TabsContent value="card">
-     <OrderCardsWrapper data={arrangedData} />
-    </TabsContent>
-   </Tabs>
+      },
+     },
+    ]}
+   />
   </div>
  );
 };

@@ -37,6 +37,7 @@ export type OrderType = {
  };
  order_items: [
   {
+   id?: string; // For edit order, this will be the order item ID
    variants: { name: string; value: string }[];
    product: {
     id: string;

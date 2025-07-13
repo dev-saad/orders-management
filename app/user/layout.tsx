@@ -1,5 +1,8 @@
 import DashboardLayout from "@/components/global/DashboardLayout";
-import NewOrderSheet from "@/components/global/sheets/OrderSheets";
+import {
+ EditOrderSheet,
+ NewOrderSheet,
+} from "@/components/global/sheets/OrderSheets";
 import { NewProductSheet } from "@/components/global/sheets/ProductSheets";
 import { getCustomers } from "@/lib/supabase/actions/customers";
 import { getProducts } from "@/lib/supabase/actions/products";
@@ -26,6 +29,7 @@ export default async function RootLayout({
   <DashboardLayout>
    <NewProductSheet />
    <NewOrderSheet customers={customers} products={products} />
+   <EditOrderSheet products={products} />
    {children}
   </DashboardLayout>
  );

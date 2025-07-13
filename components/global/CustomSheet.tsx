@@ -50,11 +50,13 @@ export const CustomSheetFooter = ({
  loading,
  closeBtnAction,
  className,
+ submitBtnName,
 }: {
  children?: ReactNode;
  loading?: boolean;
  closeBtnAction?: () => void;
  className?: string;
+ submitBtnName?: string;
 }) => {
  return (
   <SheetFooter
@@ -65,7 +67,7 @@ export const CustomSheetFooter = ({
    {children || (
     <>
      <Button type="submit" loading={loading}>
-      Create
+      {submitBtnName || "Create"}
      </Button>
      <SheetClose asChild>
       <Button

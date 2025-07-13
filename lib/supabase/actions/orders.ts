@@ -4,6 +4,7 @@ import { Status } from "@/lib/enums/orderEnums";
 import { IdType } from "@/lib/types";
 import { OrderType } from "@/lib/types/orderTypes";
 import { ProductType } from "@/lib/types/productTypes";
+import { randomUUID } from "crypto";
 import { createClient } from "../server";
 
 export async function createOrder({
@@ -16,7 +17,6 @@ export async function createOrder({
  customerId: string;
  products: {
   productId: ProductType["id"];
-  productName: string;
   quantity: number;
   variants?: object;
  }[];
@@ -54,7 +54,11 @@ export async function createOrder({
  return order;
 }
 
-export const getOrders = async ({ searchTerm = "", dateRange = "" }) => {
+export const getOrders = async ({
+ searchTerm = "",
+ dateRange = "",
+ status = "",
+}) => {
  //  const date = new Date(),
  //   y = date.getFullYear(),
  //   m = date.getMonth();
@@ -71,6 +75,7 @@ export const getOrders = async ({ searchTerm = "", dateRange = "" }) => {
    delivery_city,
    customer:customers!inner (id, name, phone, address, city),
    order_items (
+     id,
      quantity,
      product:product_id (id, name, selling_price),
      variants
@@ -89,9 +94,40 @@ export const getOrders = async ({ searchTerm = "", dateRange = "" }) => {
   query = query.gte("created_at", dateRange[0]).lte("created_at", dateRange[1]);
  }
 
+ if (!!status) {
+  query = query.eq("status", status);
+ }
+
  const { data, error } = await query;
  if (error) throw error;
  return data as unknown as OrderType[];
+};
+
+export const getOrderById = async (id: string) => {
+ const supabase = await createClient();
+ const { data, error } = await supabase
+  .from("orders")
+  .select(
+   `
+     id,
+     created_at,
+     status,
+     delivery_address,
+     delivery_city,
+     customer:customers!inner (id, name, phone, address, city),
+     order_items (
+       id,
+       quantity,
+       product:product_id (id, name, selling_price),
+       variants
+     )
+     `
+  )
+  .eq("id", id)
+  .single();
+
+ if (error) throw error;
+ return data as unknown as OrderType;
 };
 
 export async function deleteOrders(ids: IdType[]) {
@@ -101,14 +137,49 @@ export async function deleteOrders(ids: IdType[]) {
  return response;
 }
 
-export const updateOrder = async (id: string, order: object) => {
+export const updateOrder = async (
+ id: string,
+ order: {
+  status?: string;
+  products?: {
+   id?: string | undefined;
+   productId: string;
+   quantity: string | number;
+   variants?: object[];
+  }[];
+ }
+) => {
  const supabase = await createClient();
- const { data, error } = await supabase
-  .from("orders")
-  .update(order)
-  .eq("id", id)
-  .select();
 
- if (error) throw new Error(error.message);
- return data;
+ if (order.products) {
+  const { error: deleteError } = await supabase
+   .from("order_items")
+   .delete()
+   .eq("order_id", id);
+  if (deleteError) throw new Error(deleteError.message);
+  const orderItems = order?.products?.map((p) => ({
+   id: p.id ?? randomUUID(),
+   order_id: id,
+   product_id: p.productId,
+   quantity: p.quantity,
+   variants: p.variants,
+  }));
+
+  const { error: itemsError } = await supabase
+   .from("order_items")
+   .upsert(orderItems);
+
+  if (itemsError) throw new Error(itemsError.message);
+ }
+ if (order.status) {
+  const { data, error } = await supabase
+   .from("orders")
+   .update({
+    status: order.status,
+   })
+   .eq("id", id)
+   .select();
+  if (error) throw new Error(error.message);
+  return data;
+ }
 };

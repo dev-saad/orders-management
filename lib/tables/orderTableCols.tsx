@@ -70,6 +70,7 @@ export const orderColumns: ColumnDef<OrderTableRow>[] = [
       placeholder="filter by"
       updateParam={{ paramName: "status" }}
       insiderLabel="Filter by status"
+      btnSize="sm"
       options={[
        {
         label: "Default",
@@ -91,7 +92,7 @@ export const orderColumns: ColumnDef<OrderTableRow>[] = [
       options={statusOptions}
       mainClass="w-[105px]"
       className="border-0 px-0 shadow-none !ring-0 dark:bg-transparent"
-      value={row.getValue("status")}
+      defaultValue={row.getValue("status")}
       setValue={async (val) => {
        await updateOrder(row.getValue("id"), {
         status: val,

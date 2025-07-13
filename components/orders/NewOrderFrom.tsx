@@ -3,7 +3,7 @@
 import { cities } from "@/lib/data";
 import { Status } from "@/lib/enums/orderEnums";
 import { statusOptions } from "@/lib/options";
-import { OrderSchema } from "@/lib/schemas/orderSchemas";
+import { NewOrderSchema } from "@/lib/schemas/orderSchemas";
 import {
  getCustomerIdByPhoneName,
  verifyAddCustomer,
@@ -28,7 +28,7 @@ import { Card, CardAction, CardContent, CardFooter } from "../ui/card";
 import { Form, FormField } from "../ui/form";
 import { Separator } from "../ui/separator";
 
-const OrderInputs = ({
+const NewOrderFrom = ({
  customers,
  products,
  type = "default",
@@ -40,7 +40,6 @@ const OrderInputs = ({
  className?: string;
 }) => {
  const router = useRouter();
- const [loading, setLoading] = useState(false);
  const [openCustomerDialog, setOpenCustomerDialog] = useState(false);
  const [customerList, setCustomerList] = useState<
   (CustomerType & {
@@ -52,10 +51,10 @@ const OrderInputs = ({
   { label: string; value: string }[]
  >([]);
 
- const form = useForm<z.infer<typeof OrderSchema>>({
-  resolver: zodResolver(OrderSchema),
+ const form = useForm<z.infer<typeof NewOrderSchema>>({
+  resolver: zodResolver(NewOrderSchema),
   defaultValues: {
-   products: [{ productId: "", productName: "", quantity: 1 }],
+   products: [{ productId: "", quantity: 1 }],
    customerId: "",
    customerName: "",
    customerPhone: "",
@@ -86,9 +85,7 @@ const OrderInputs = ({
   );
  }, [customers, products]);
 
- async function addNewOrder(data: z.infer<typeof OrderSchema>) {
-  if (loading) return;
-  setLoading(true);
+ async function addNewOrder(data: z.infer<typeof NewOrderSchema>) {
   toast.loading("Checking if the customer already exist in the customer list", {
    id: "customer-exist",
   });
@@ -128,7 +125,6 @@ const OrderInputs = ({
   } finally {
    toast.dismiss("add-order");
   }
-  setLoading(false);
  }
 
  return (
@@ -143,10 +139,10 @@ const OrderInputs = ({
      onSubmit={form.handleSubmit(addNewOrder)}
      className="flex flex-col gap-5 w-full h-full"
      autoComplete="off"
-     loading={loading}
+     loading={form.formState.isSubmitting}
      closeBtnAction={() => form.reset()}
      type={type}>
-     <div className={cn("flex flex-col gap-5 sheet-body")}>
+     <div className={cn("flex flex-col gap-5")}>
       <div className="grid grid-cols-1 @md:grid-cols-2 gap-5 w-full">
        <FormField
         control={form.control}
@@ -297,9 +293,8 @@ const OrderInputs = ({
                 label="Product"
                 formType="form"
                 field={field}
-                onSelect={(value, label) => {
+                onSelect={(value) => {
                  form.trigger("products");
-                 form.setValue(`products.${index}.productName`, label);
                  const selectedProduct = products.find((p) => p.id === value);
 
                  if (!selectedProduct?.variants?.length) {
@@ -391,7 +386,7 @@ const OrderInputs = ({
        </div>
        <Button
         type="button"
-        onClick={() => append({ productId: "", productName: "", quantity: 1 })}>
+        onClick={() => append({ productId: "", quantity: 1 })}>
         Add another product
         <span className="ml-2">+</span>
        </Button>
@@ -403,4 +398,4 @@ const OrderInputs = ({
  );
 };
 
-export default OrderInputs;
+export default NewOrderFrom;

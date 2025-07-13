@@ -37,7 +37,11 @@ interface DataTableProps<TData, TValue> {
  className?: string;
  setSelectedRows?: (rows: IdType[]) => void;
  setTable?: (table: TableType<TData>) => void;
- deleteAction?: (row: Row<TData>) => Promise<void>;
+ contextMenuItems?: {
+  name: string;
+  action: (row: Row<TData>) => Promise<void> | void;
+  variant?: "default" | "destructive";
+ }[];
 }
 
 export function DataTable<TData extends { id: IdType }, TValue>({
@@ -46,7 +50,7 @@ export function DataTable<TData extends { id: IdType }, TValue>({
  className,
  setSelectedRows,
  setTable,
- deleteAction,
+ contextMenuItems,
  ...props
 }: DataTableProps<TData, TValue>) {
  const [rowSelection, setRowSelection] = useState({});
@@ -81,7 +85,7 @@ export function DataTable<TData extends { id: IdType }, TValue>({
  }, []);
  return (
   <div
-   className={cn("rounded-md border h-auto overflow-hidden", className)}
+   className={cn("rounded-md border h-auto overflow-hidden w-full", className)}
    {...props}>
    <Table>
     <TableHeader className="relative">
@@ -121,13 +125,14 @@ export function DataTable<TData extends { id: IdType }, TValue>({
         </ContextMenuTrigger>
         <ContextMenuContent>
          <ContextMenuLabel>Actions</ContextMenuLabel>
-         {deleteAction && (
+         {contextMenuItems?.map((item) => (
           <ContextMenuItem
-           onClick={() => deleteAction(row)}
-           variant="destructive">
-           Delete
+           key={item.name}
+           onClick={() => item.action(row)}
+           variant={item.variant || "default"}>
+           {item.name}
           </ContextMenuItem>
-         )}
+         ))}
          <ContextMenuSeparator />
          {/* <ContextMenuLabel>Copyable</ContextMenuLabel> */}
          <ContextMenuItem onClick={() => copyToClipboard(row.getValue("id"))}>
@@ -151,7 +156,7 @@ export function DataTable<TData extends { id: IdType }, TValue>({
 
 export const DataTableHeader = ({ children }: { children: ReactNode }) => {
  return (
-  <div className="flex flex-col items-center justify-between @lg:flex-row gap-2">
+  <div className="w-full flex flex-col items-center justify-between mb-2 @lg:flex-row gap-2">
    {children}
   </div>
  );
