@@ -1,3 +1,4 @@
+import { securedPath } from "@/lib/data";
 import { getUser } from "@/lib/supabase/actions/user";
 import { redirect } from "next/navigation";
 
@@ -8,7 +9,7 @@ export default async function RootLayout({
 }>) {
  const user = await getUser();
  if (user) {
-  redirect("/dashboard"); // Immediately redirect if logged in
+  redirect(`${securedPath}/dashboard`); // Immediately redirect if logged in
  }
  return (
   <div className="container m-auto flex justify-center items-center min-h-dvh">
