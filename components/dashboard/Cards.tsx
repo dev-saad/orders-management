@@ -106,7 +106,7 @@ const Cards = ({
   },
  } satisfies ChartConfig;
  return (
-  <div className="grid grid-cols-4 gap-4">
+  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
    <Card>
     <CardHeader>
      <CardDescription>Total Orders</CardDescription>
