@@ -27,7 +27,7 @@ export async function getCustomerIdByPhoneName(name: string, phone: string) {
  return data;
 }
 
-export async function addCustomer(customer: CustomerType) {
+export async function addCustomer(customer: Omit<CustomerType, "created_at">) {
  const supabase = await createClient();
 
  const { data, error } = await supabase
