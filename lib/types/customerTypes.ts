@@ -4,5 +4,5 @@ export type CustomerType = {
  phone: string;
  address: string;
  city: string;
- created_at?: string;
+ created_at: string;
 };

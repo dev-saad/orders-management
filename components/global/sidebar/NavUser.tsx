@@ -103,13 +103,14 @@ export function NavUser({
       </DropdownMenuGroup>
       <DropdownMenuSeparator />
       <DropdownMenuItem
-       onClick={async () =>
+       onClick={async () => {
+        toast.loading("Login out", { id: "log-out" });
         await logout().then(() => {
-         toast.loading("Login out", { id: "log-out" });
          router.refresh();
+         toast.success("Logged out successfully", { id: "log-out" });
          redirect(loginPath);
-        })
-       }>
+        });
+       }}>
        <LogOutIcon />
        Log out
       </DropdownMenuItem>

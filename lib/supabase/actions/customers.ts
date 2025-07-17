@@ -40,7 +40,9 @@ export async function addCustomer(customer: CustomerType) {
  return data;
 }
 
-export async function verifyAddCustomer(customer: CustomerType) {
+export async function verifyAddCustomer(
+ customer: Omit<CustomerType, "created_at">
+) {
  const supabase = await createClient();
 
  const { data, error } = await supabase

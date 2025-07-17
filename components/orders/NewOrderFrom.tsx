@@ -160,7 +160,6 @@ const NewOrderFrom = ({
             field={field}
             button="Add new customer"
             triggerType="input"
-            formatLabel={(label) => label?.split(" | ")[0]}
             onSelect={(value) => {
              const selectedCustomer = customerList.find(
               (c) => c.value === value

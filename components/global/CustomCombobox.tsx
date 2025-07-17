@@ -64,7 +64,6 @@ const CustomCombobox = ({
  triggerType,
  onSelect,
  required,
- formatLabel,
 }: Props) => {
  const [open, setOpen] = useState(false);
  const [search, setSearch] = useState("");
@@ -106,15 +105,7 @@ const CustomCombobox = ({
         onChange={(e) => {
          field.onChange(e.target.value);
         }}
-        value={
-         field.value
-          ? formatLabel
-            ? formatLabel(
-               filteredItems?.find((item) => item.value === field.value)?.label
-              )
-            : filteredItems?.find((item) => item.value === field.value)?.label
-          : ""
-        }
+        value={field.value}
         placeholder={placeholder}
        />
       ) : (
@@ -137,7 +128,7 @@ const CustomCombobox = ({
      </Control>
     </PopoverTrigger>
     <PopoverContent
-     className="w-full max-w-sm p-0"
+     className="min-w-[200px] w-full max-w-sm p-0"
      onOpenAutoFocus={(e) =>
       (triggerType === "input" || isMobile) && e.preventDefault()
      }>
