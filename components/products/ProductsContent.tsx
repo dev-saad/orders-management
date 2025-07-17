@@ -20,6 +20,10 @@ const ProductsContent = ({ data }: { data: ProductType[] }) => {
  const setIsNewProductSheetOpen = useGlobalStore(
   (state) => state.setIsNewProductSheetOpen
  );
+ const setIsEditProductSheetOpen = useGlobalStore(
+  (state) => state.setIsEditProductSheetOpen
+ );
+ const setEditProductId = useGlobalStore((state) => state.setEditProductId);
  return (
   <div className="flex flex-col items-center w-full">
    <DataTableHeader>
@@ -53,6 +57,32 @@ const ProductsContent = ({ data }: { data: ProductType[] }) => {
     columns={productColumns}
     data={data}
     setSelectedRows={setSelectedRows}
+    contextMenuItems={[
+     {
+      name: "Edit",
+      action: (row) => {
+       setIsEditProductSheetOpen(true);
+       setEditProductId(row.getValue("id"));
+      },
+     },
+     {
+      name: "Delete",
+      action: async (row) => {
+       try {
+        toast.loading("Deleting product...", { id: "delete-product" });
+        await deleteProducts([row.getValue("id")]);
+        toast.success("Product deleted successfully", { id: "delete-product" });
+       } catch (error) {
+        toast.error(error instanceof Error && error.message, {
+         id: "delete-product",
+        });
+       } finally {
+        router.refresh();
+       }
+      },
+      variant: "destructive",
+     },
+    ]}
    />
   </div>
  );

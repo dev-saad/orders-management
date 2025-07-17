@@ -61,7 +61,7 @@ export const orderColumns: ColumnDef<OrderTableRow>[] = [
   accessorKey: "status",
   header: ({}) => {
    return (
-    <div className="flex items-center gap-1">
+    <div className="flex items-center gap-1 w-fit">
      Status (
      <InputWithLabel
       type="select"

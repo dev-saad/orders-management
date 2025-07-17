@@ -3,7 +3,10 @@ import {
  EditOrderSheet,
  NewOrderSheet,
 } from "@/components/global/sheets/OrderSheets";
-import { NewProductSheet } from "@/components/global/sheets/ProductSheets";
+import {
+ EditProductSheet,
+ NewProductSheet,
+} from "@/components/global/sheets/ProductSheets";
 import { getCustomers } from "@/lib/supabase/actions/customers";
 import { getProducts } from "@/lib/supabase/actions/products";
 import type { Metadata } from "next";
@@ -29,6 +32,7 @@ export default async function RootLayout({
   <DashboardLayout>
    <NewProductSheet />
    <NewOrderSheet customers={customers} products={products} />
+   <EditProductSheet />
    <EditOrderSheet products={products} />
    {children}
   </DashboardLayout>

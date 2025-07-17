@@ -77,7 +77,7 @@ export const getOrders = async ({
    order_items (
      id,
      quantity,
-     product:product_id (id, name, selling_price),
+     product:product_id (id, name, selling_price, buying_price, packaging_cost, extra_cost),
      variants
    )
    `

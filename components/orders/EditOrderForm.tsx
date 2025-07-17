@@ -55,35 +55,41 @@ const EditOrderForm = ({ products }: { products: ProductType[] }) => {
   { label: string; value: string }[]
  >([]);
 
+ console.log(editOrderId, "editOrderId");
+
  useEffect(() => {
-  if (!editOrderId) return;
-  try {
-   (async () => {
-    const response = await getOrderById(editOrderId);
-    console.log(response);
-    const values = {
-     id: editOrderId || "",
-     customerName: response.customer.name,
-     customerPhone: String(response.customer.phone),
-     customerAddress: response.delivery_address,
-     customerCity: response.delivery_city,
-     products: response.order_items.map((item) => ({
-      id: item.id,
-      productId: String(item.product?.id),
-      quantity: item.quantity,
-      variants: item.variants ?? [],
-     })),
-     orderStatus: response.status,
-    };
-    form.setValue("products", values.products);
-    form.setValue("orderStatus", values.orderStatus);
-    setDefaultOrderValues(values);
-   })();
-  } catch (error) {
-   setIsEditOrderSheetOpen(false);
-   toast.error(error instanceof Error && "Failed to fetch order data");
-  }
- }, [editOrderId, form, setIsEditOrderSheetOpen]);
+  const fetchOrder = setTimeout(() => {
+   if (!editOrderId) return;
+   try {
+    (async () => {
+     const response = await getOrderById(editOrderId);
+     console.log("response", response);
+     const values = {
+      id: editOrderId || "",
+      customerName: response.customer.name,
+      customerPhone: String(response.customer.phone),
+      customerAddress: response.delivery_address,
+      customerCity: response.delivery_city,
+      products: response.order_items.map((item) => ({
+       id: item.id,
+       productId: String(item.product?.id),
+       quantity: item.quantity,
+       variants: item.variants ?? [],
+      })),
+      orderStatus: response.status,
+     };
+     form.setValue("products", values.products);
+     form.setValue("orderStatus", values.orderStatus);
+     setDefaultOrderValues(values);
+    })();
+   } catch (error) {
+    setIsEditOrderSheetOpen(false);
+    toast.error(error instanceof Error && "Failed to fetch order data");
+   }
+  }, 500);
+  return () => clearTimeout(fetchOrder);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+ }, [editOrderId]);
 
  useEffect(() => {
   setProductList(
@@ -95,14 +101,14 @@ const EditOrderForm = ({ products }: { products: ProductType[] }) => {
  }, [products]);
 
  const handleUpdateOrder = async (data: z.infer<typeof EditOrderSchema>) => {
+  form.trigger();
   try {
    toast.loading("Updating order...", { id: "update-order" });
    await updateOrder(data.id, {
     status: data.orderStatus,
     products: data.products,
    });
-   toast.dismiss("update-order");
-   toast.success("Order updated successfully");
+   toast.success("Order updated successfully", { id: "update-order" });
    setIsEditOrderSheetOpen(false);
   } catch (error) {
    toast.error(error instanceof Error && error.message);

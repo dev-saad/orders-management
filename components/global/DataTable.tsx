@@ -124,16 +124,20 @@ export function DataTable<TData extends { id: IdType }, TValue>({
          </TableRow>
         </ContextMenuTrigger>
         <ContextMenuContent>
-         <ContextMenuLabel>Actions</ContextMenuLabel>
-         {contextMenuItems?.map((item) => (
-          <ContextMenuItem
-           key={item.name}
-           onClick={() => item.action(row)}
-           variant={item.variant || "default"}>
-           {item.name}
-          </ContextMenuItem>
-         ))}
-         <ContextMenuSeparator />
+         {contextMenuItems && (
+          <>
+           <ContextMenuLabel>Actions</ContextMenuLabel>
+           {contextMenuItems?.map((item) => (
+            <ContextMenuItem
+             key={item.name}
+             onClick={() => item.action(row)}
+             variant={item.variant || "default"}>
+             {item.name}
+            </ContextMenuItem>
+           ))}
+           <ContextMenuSeparator />
+          </>
+         )}
          {/* <ContextMenuLabel>Copyable</ContextMenuLabel> */}
          <ContextMenuItem onClick={() => copyToClipboard(row.getValue("id"))}>
           Copy Id

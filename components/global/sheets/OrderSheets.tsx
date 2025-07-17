@@ -62,12 +62,6 @@ export const EditOrderSheet = ({ products }: { products: ProductType[] }) => {
    <CustomSheetContent>
     <CustomSheetHeader title="Edit order" description="Edit order details" />
     <EditOrderForm products={products} />
-    {/* <OrderInputs
-      customers={customers}
-      products={products}
-      type="sheet"
-      className="flex-1"
-     /> */}
    </CustomSheetContent>
   </Sheet>
  );

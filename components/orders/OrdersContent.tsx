@@ -96,7 +96,7 @@ const OrdersContent = ({ data }: { data: OrderType[] }) => {
      {
       name: "Edit",
       action: (row) => {
-       setEditOrderId!(row.getValue("id"));
+       setEditOrderId(row.getValue("id"));
        setIsEditOrderSheetOpen(true);
       },
      },

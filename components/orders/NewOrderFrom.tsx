@@ -86,6 +86,7 @@ const NewOrderFrom = ({
  }, [customers, products]);
 
  async function addNewOrder(data: z.infer<typeof NewOrderSchema>) {
+  // return console.log(data);
   toast.loading("Checking if the customer already exist in the customer list", {
    id: "customer-exist",
   });
@@ -128,7 +129,7 @@ const NewOrderFrom = ({
  }
 
  return (
-  <div className={cn("flex flex-col items-center @container", className)}>
+  <div className={cn("flex flex-col items-center", className)}>
    <CustomerDialog
     open={openCustomerDialog}
     setOpen={setOpenCustomerDialog}
@@ -146,7 +147,7 @@ const NewOrderFrom = ({
       <div className="grid grid-cols-1 @md:grid-cols-2 gap-5 w-full">
        <FormField
         control={form.control}
-        name="customerId"
+        name="customerName"
         render={({ field }) => {
          return (
           <div>
@@ -158,30 +159,20 @@ const NewOrderFrom = ({
             formType="form"
             field={field}
             button="Add new customer"
-            buttonAction={() => {
-             setOpenCustomerDialog(true);
-            }}
             triggerType="input"
+            formatLabel={(label) => label?.split(" | ")[0]}
             onSelect={(value) => {
              const selectedCustomer = customerList.find(
               (c) => c.value === value
              );
-             // setSearch(form.getValues().customerName);
              if (selectedCustomer) {
-              form.setValue("customerName", selectedCustomer?.name);
-              form.setValue(
-               "customerPhone",
-               selectedCustomer?.phone.toString()
-              );
-              form.setValue("customerAddress", selectedCustomer?.address);
-              form.setValue("customerCity", selectedCustomer?.city);
+              form.setValue("customerId", value);
+              form.setValue("customerName", selectedCustomer.name);
+              form.setValue("customerPhone", selectedCustomer.phone);
+              form.setValue("customerAddress", selectedCustomer.address);
+              form.setValue("customerCity", selectedCustomer.city);
              }
-            }}
-            value={form.watch("customerName")}
-            onChange={(e, setSearch) => {
-             form.setValue("customerName", e.target.value);
-             setSearch(form.watch("customerName"));
-             form.trigger("customerName");
+             console.log(value);
             }}
             aria-invalid={!!form.formState.errors.customerName?.message}
             required

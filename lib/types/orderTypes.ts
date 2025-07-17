@@ -43,6 +43,9 @@ export type OrderType = {
     id: string;
     name: string;
     selling_price: number;
+    buying_price: number;
+    packaging_cost: number;
+    extra_cost: number;
    };
    quantity: number;
   }

@@ -59,6 +59,10 @@ const Filters = ({
      scroll: false,
     }
    );
+  } else {
+   router.push(buildHref("dateRange", ""), {
+    scroll: false,
+   });
   }
  }, [dateRange, buildHref, router]);
 

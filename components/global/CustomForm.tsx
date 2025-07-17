@@ -20,7 +20,7 @@ const CustomForm = ({
  submitBtnName?: string;
 } & FormHTMLAttributes<HTMLFormElement>) => {
  return (
-  <form className={cn("flex flex-col", className)} {...props}>
+  <form className={cn("flex flex-col @container", className)} {...props}>
    <div className="p-4">{children}</div>
    {type === "sheet" ? (
     <CustomSheetFooter

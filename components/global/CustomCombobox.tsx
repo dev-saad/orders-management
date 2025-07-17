@@ -2,7 +2,7 @@
 
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
-import { Check, ChevronDown } from "lucide-react";
+import { CheckIcon, ChevronsUpDownIcon } from "lucide-react";
 import React, { InputHTMLAttributes, useState } from "react";
 import { ControllerRenderProps } from "react-hook-form";
 import { Button } from "../ui/button";
@@ -50,6 +50,7 @@ interface Props extends InputPropsWithoutOnSelect {
  ) => void;
  required?: boolean;
  className?: string;
+ formatLabel?: (label: string | undefined) => string | undefined;
 }
 
 const CustomCombobox = ({
@@ -59,20 +60,20 @@ const CustomCombobox = ({
  label,
  formType = "default",
  field,
- button,
- buttonAction,
  modal = false,
  triggerType,
  onSelect,
- onChange,
  required,
- className,
- ...props
+ formatLabel,
 }: Props) => {
  const [open, setOpen] = useState(false);
  const [search, setSearch] = useState("");
  const filteredItems = items?.filter((item) =>
-  item.label.toLowerCase().includes(search.toLowerCase())
+  item.label
+   .toLowerCase()
+   .includes(
+    triggerType === "input" ? field.value.toLowerCase() : search.toLowerCase()
+   )
  );
  const isMobile = useIsMobile();
  const Item =
@@ -87,29 +88,34 @@ const CustomCombobox = ({
     {label} {required && <span className="text-red-500">*</span>}
    </FLabel>
    <Popover open={open} onOpenChange={setOpen} modal={modal}>
-    <PopoverTrigger asChild className="w-full">
+    <PopoverTrigger
+     asChild
+     onClick={(e) => {
+      if (triggerType === "input") {
+       e.preventDefault();
+       setOpen(true);
+      }
+     }}>
      <Control>
       {triggerType === "input" ? (
        <Input
+        type="text"
+        autoComplete="none"
         role="combobox"
         aria-expanded={open}
-        className={cn(
-         "justify-between text-muted-foreground font-normal w-full",
-         !field.value && "text-muted-foreground",
-         className
-        )}
-        {...field}
-        value={search.split(" | ")[0]}
         onChange={(e) => {
-         field.onChange("");
-         setSearch(e.target.value);
-         if (onChange) return onChange(e, setSearch);
+         field.onChange(e.target.value);
         }}
+        value={
+         field.value
+          ? formatLabel
+            ? formatLabel(
+               filteredItems?.find((item) => item.value === field.value)?.label
+              )
+            : filteredItems?.find((item) => item.value === field.value)?.label
+          : ""
+        }
         placeholder={placeholder}
-        type="text"
-        autoComplete="nope"
-        aria-autocomplete="none"
-        {...props}
        />
       ) : (
        <Button
@@ -117,20 +123,21 @@ const CustomCombobox = ({
         role="combobox"
         aria-expanded={open}
         className={cn(
-         "justify-between text-muted-foreground font-normal w-full",
+         "w-full justify-between font-normal",
          !field.value && "text-muted-foreground"
-        )}
-        type="button">
-        {field.value
-         ? items?.find((item) => item.value === field.value)?.label
-         : placeholder}
-        <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+        )}>
+        <span className="line-clamp-1">
+         {field.value
+          ? filteredItems?.find((item) => item.value === field.value)?.label
+          : placeholder}
+        </span>
+        <ChevronsUpDownIcon />
        </Button>
       )}
      </Control>
     </PopoverTrigger>
     <PopoverContent
-     className="w-full max-w-sm"
+     className="w-full max-w-sm p-0"
      onOpenAutoFocus={(e) =>
       (triggerType === "input" || isMobile) && e.preventDefault()
      }>
@@ -143,46 +150,35 @@ const CustomCombobox = ({
        />
       )}
       <CommandList>
-       <CommandEmpty>No customer found</CommandEmpty>
+       <CommandEmpty>No data found.</CommandEmpty>
        <CommandGroup>
         {filteredItems?.map((item) => (
          <CommandItem
           key={item.value}
           value={item.value}
           onSelect={(currentValue) => {
-           if (triggerType === "input") setSearch(item.label);
-           if (currentValue === field.value) {
-            field.onChange("");
-           } else {
+           field.onChange(currentValue === field.value ? "" : currentValue);
+           if (triggerType === "input") {
             field.onChange(currentValue);
+           } else {
+            field.onChange(currentValue === field.value ? "" : currentValue);
            }
-           if (onSelect) {
-            onSelect(currentValue, item.label);
-           }
+           if (onSelect) onSelect(currentValue, item.label);
            setOpen(false);
-          }}
-          className="pl-4">
-          {item.label}
+          }}>
           {triggerType !== "input" && (
-           <Check
+           <CheckIcon
             className={cn(
-             "mr-2 h-4 w-4 ml-auto",
+             "mr-2 h-4 w-4",
              field.value === item.value ? "opacity-100" : "opacity-0"
             )}
            />
           )}
+          {item.label}
          </CommandItem>
         ))}
        </CommandGroup>
       </CommandList>
-      {button && (
-       <Button
-        className="w-full mt-2 sticky bottom-0"
-        variant="outline"
-        onClick={buttonAction}>
-        Add new customer
-       </Button>
-      )}
      </Command>
     </PopoverContent>
    </Popover>
