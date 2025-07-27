@@ -80,6 +80,7 @@ export function DataTable<TData extends { id: IdType }, TValue>({
    );
   }
  }, [rowSelection]);
+
  useEffect(() => {
   if (setTable) setTable(table);
  }, []);

@@ -1,6 +1,6 @@
 "use server";
-import OrdersContent from "@/components/orders/OrdersContent";
-import { getOrders } from "@/lib/supabase/actions/orders";
+import OrdersContent from "@/components/pages/orders/OrdersContent";
+import { getOrders } from "@/lib/supabase/actions/server/orders";
 
 const Home = async ({
  searchParams,
@@ -12,17 +12,13 @@ const Home = async ({
  }>;
 }) => {
  const { search, dateRange, status } = await searchParams;
- const parsedDateRange = dateRange && JSON.parse(dateRange);
+ const parsedDateRange = dateRange && JSON.parse(decodeURIComponent(dateRange));
  const orders = await getOrders({
   searchTerm: search,
   dateRange: parsedDateRange,
   status: status === "DEFAULT" ? "" : status,
  });
- return (
-  <div className="flex flex-col gap-7">
-   <OrdersContent data={orders} />
-  </div>
- );
+ return <OrdersContent data={orders} />;
 };
 
 export default Home;

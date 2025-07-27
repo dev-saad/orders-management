@@ -1,12 +1,15 @@
 import { statusOptions } from "@/lib/options";
-import { deleteOrders, updateOrder } from "@/lib/supabase/actions/orders";
+import {
+ deleteOrders,
+ updateOrder,
+} from "@/lib/supabase/actions/server/orders";
 import { OrderTableRow } from "@/lib/types/orderTypes";
 import { formatPrice } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import DeleteAlertDialog from "../global/DeleteAlertDialog";
-import InputWithLabel from "../global/InputWithLabel";
-import { Badge } from "../ui/badge";
+import DeleteAlertDialog from "../../global/DeleteAlertDialog";
+import InputWithLabel from "../../global/InputWithLabel";
+import { Badge } from "../../ui/badge";
 import {
  Card,
  CardAction,
@@ -15,8 +18,8 @@ import {
  CardFooter,
  CardHeader,
  CardTitle,
-} from "../ui/card";
-import { Separator } from "../ui/separator";
+} from "../../ui/card";
+import { Separator } from "../../ui/separator";
 
 const OrderCard = ({ data }: { data: OrderTableRow }) => {
  const router = useRouter();

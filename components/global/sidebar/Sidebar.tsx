@@ -16,6 +16,7 @@ import {
  LeafIcon,
  ScrollTextIcon,
  SquareChartGanttIcon,
+ UsersIcon,
 } from "lucide-react";
 import { NavMain } from "./NavMain";
 import { NavUser } from "./NavUser";
@@ -29,7 +30,7 @@ export function AppSidebar({ isSidebarOpen, ...props }: AppSidebarProps) {
   user: {
    name: "shadcn",
    email: "m@example.com",
-   avatar: "/avatars/shadcn.jpg",
+   avatar: "/avatar.png",
   },
   navMain: [
    {
@@ -46,6 +47,11 @@ export function AppSidebar({ isSidebarOpen, ...props }: AppSidebarProps) {
     title: "Products",
     url: "products",
     icon: SquareChartGanttIcon,
+   },
+   {
+    title: "Customers",
+    url: "customers",
+    icon: UsersIcon,
    },
   ],
   // navClouds: [

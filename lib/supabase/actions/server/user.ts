@@ -1,6 +1,6 @@
 "use server";
 
-import { createClient } from "../server";
+import { createClient } from "../../server";
 
 export async function getUser() {
  const supabase = await createClient();

@@ -1,4 +1,4 @@
-import { getUser } from "@/lib/supabase/actions/user";
+import { getUser } from "@/lib/supabase/actions/server/user";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { buttonVariants } from "../ui/button";

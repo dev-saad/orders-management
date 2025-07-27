@@ -22,4 +22,8 @@ export const pathsName = [
   path: securedPath + "/products",
   name: "Products",
  },
+ {
+  path: securedPath + "/customers",
+  name: "Customers",
+ },
 ];

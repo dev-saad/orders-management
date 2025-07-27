@@ -11,6 +11,14 @@ export function cn(...inputs: ClassValue[]) {
 //  currency: "BDT",
 // });
 
+export const returnBoolean = (val: string | null | undefined) => {
+ return val === "true" ? true : val === "false" ? false : false;
+};
+
+export const isOnlyNumbers = (str: string) => {
+ return /^\d+$/.test(str);
+};
+
 export const formatPrice = (price: string | number | unknown) => {
  const parsedPrice = parseFloat(String(price));
  const formattedPrice = new Intl.NumberFormat("bd-BD", {

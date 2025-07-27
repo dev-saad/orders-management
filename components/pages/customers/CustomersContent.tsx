@@ -1,0 +1,100 @@
+"use client";
+
+import { DataTable, DataTableHeader } from "@/components/global/DataTable";
+import DeleteAlertDialog from "@/components/global/DeleteAlertDialog";
+import Filters from "@/components/global/Filters";
+import { buttonVariants } from "@/components/ui/button";
+import { useBuildHref } from "@/hooks/useBuildHref";
+import { deleteCustomers } from "@/lib/supabase/actions/client/customers";
+import { customerColumns } from "@/lib/tables/customerTableCols";
+import { IdType } from "@/lib/types";
+import { CustomerType } from "@/lib/types/customerTypes";
+import { cn } from "@/lib/utils";
+import { PlusCircleIcon } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { toast } from "sonner";
+
+const CustomersContent = ({ data }: { data: CustomerType[] }) => {
+ const [selectedRows, setSelectedRows] = useState<IdType[]>([]);
+ const router = useRouter();
+ const buildHref = useBuildHref();
+ return (
+  <div>
+   <DataTableHeader>
+    <Filters
+     className="w-full"
+     searchPlaceholder="Search by customer details or id"
+    />
+    <div className="flex items-center gap-2 ml-auto">
+     <Link
+      href={buildHref("newCustomerSheet", "true")}
+      replace
+      className={cn(buttonVariants({}))}>
+      <PlusCircleIcon />
+      New customer
+     </Link>
+     {selectedRows.length > 0 && (
+      <DeleteAlertDialog
+       title="Are absolutely sure?"
+       subtitle="This action cannot be undone. This will permanently delete the selected customers."
+       onClick={async () => {
+        toast.loading("Deleting selected customers", {
+         id: "delete-customers",
+        });
+        try {
+         await deleteCustomers(selectedRows);
+         toast.success("Customers deleted successfully", {
+          id: "delete-customers",
+         });
+         setSelectedRows([]);
+        } catch (error) {
+         toast.error(error instanceof Error && error.message);
+        } finally {
+         router.refresh();
+        }
+       }}
+      />
+     )}
+    </div>
+   </DataTableHeader>
+   <DataTable
+    columns={customerColumns}
+    data={data}
+    setSelectedRows={setSelectedRows}
+    contextMenuItems={[
+     {
+      name: "Edit",
+      action: (row) => {
+       router.replace(
+        buildHref("editCustomerSheet", "true") + `&id=${row.getValue("id")}`
+       );
+      },
+     },
+     {
+      name: "Delete",
+      action: async (row) => {
+       try {
+        toast.loading("Deleting customer", { id: "delete-customer" });
+        await deleteCustomers([row.getValue("id")]);
+        toast.success("Customer deleted successfully", {
+         id: "delete-customer",
+        });
+       } catch (error) {
+        toast.error(error instanceof Error && error.message, {
+         id: "delete-customer",
+        });
+       } finally {
+        router.refresh();
+       }
+      },
+      variant: "destructive",
+     },
+    ]}
+   />
+  </div>
+ );
+};
+
+export default CustomersContent;

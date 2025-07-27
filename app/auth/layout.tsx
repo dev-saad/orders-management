@@ -1,5 +1,5 @@
 import { securedPath } from "@/lib/data";
-import { getUser } from "@/lib/supabase/actions/user";
+import { getUser } from "@/lib/supabase/actions/server/user";
 import { redirect } from "next/navigation";
 
 export default async function RootLayout({

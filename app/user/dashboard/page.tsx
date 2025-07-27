@@ -1,9 +1,9 @@
 "use server";
 
-import Cards from "@/components/dashboard/Cards";
-import H2 from "@/components/typography/H2";
-import { getCustomers } from "@/lib/supabase/actions/customers";
-import { getOrders } from "@/lib/supabase/actions/orders";
+import H2 from "@/components/global/typography/H2";
+import Overview from "@/components/pages/dashboard/Overview";
+import { getCustomers } from "@/lib/supabase/actions/server/customers";
+import { getOrders } from "@/lib/supabase/actions/server/orders";
 import { format } from "date-fns";
 
 const Home = async ({
@@ -14,19 +14,17 @@ const Home = async ({
   dateRange: string;
  }>;
 }) => {
- const { search, dateRange } = await searchParams;
- const parsedDateRange = dateRange && JSON.parse(dateRange);
+ const { search } = await searchParams;
  const orders = await getOrders({
   searchTerm: search,
-  dateRange: parsedDateRange,
  });
  const customers = await getCustomers();
  // const products = await getProducts({});
  return (
-  <div className="flex flex-col gap-7">
+  <>
    <H2>{format(new Date(), "LLLL")} overview</H2>
-   <Cards orders={orders} customers={customers} />
-  </div>
+   <Overview orders={orders} customers={customers} />
+  </>
  );
 };
 

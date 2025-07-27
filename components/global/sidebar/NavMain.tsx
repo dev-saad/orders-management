@@ -14,12 +14,12 @@ import {
  SidebarMenuButton,
  SidebarMenuItem,
 } from "@/components/ui/sidebar";
+import { useBuildHref } from "@/hooks/useBuildHref";
 import { securedPath } from "@/lib/data";
 import { cn } from "@/lib/utils";
-import { useGlobalStore } from "@/store/globalStore";
 import { CircleFadingPlusIcon, LucideIcon } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 
 export function NavMain({
  items,
@@ -30,12 +30,8 @@ export function NavMain({
   icon?: LucideIcon;
  }[];
 }) {
- const setIsNewOrderSheetOpen = useGlobalStore(
-  (state) => state.setIsNewOrderSheetOpen
- );
- const setIsNewProductSheetOpen = useGlobalStore(
-  (state) => state.setIsNewProductSheetOpen
- );
+ const router = useRouter();
+ const buildHref = useBuildHref();
  const pathname = usePathname();
  return (
   <SidebarGroup>
@@ -56,11 +52,17 @@ export function NavMain({
         </DropdownMenuTrigger>
        </SidebarMenuButton>
        <DropdownMenuContent className="w-56 rounded-lg">
-        <DropdownMenuItem onClick={() => setIsNewOrderSheetOpen(true)}>
+        <DropdownMenuItem
+         onClick={() => router.push(buildHref("newOrderSheet", true))}>
          New order
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => setIsNewProductSheetOpen(true)}>
+        <DropdownMenuItem
+         onClick={() => router.push(buildHref("newProductSheet", true))}>
          New product
+        </DropdownMenuItem>
+        <DropdownMenuItem
+         onClick={() => router.push(buildHref("newCustomerSheet", true))}>
+         New Customer
         </DropdownMenuItem>
        </DropdownMenuContent>
       </DropdownMenu>

@@ -1,29 +1,8 @@
-"use server";
-
 import { IdType } from "@/lib/types";
 import { ProductType } from "@/lib/types/productTypes";
-import { createClient } from "../server";
-
-export async function getProducts({ searchTerm = "", dateRange = "" }) {
- const supabase = await createClient();
- let query = supabase.from("products").select("*");
-
- query = query
-  .or(`name.ilike.%${searchTerm}%`)
-  .order("created_at", { ascending: false });
- // Conditionally add date filters
- if (!!dateRange) {
-  query = query.gte("created_at", dateRange[0]).lte("created_at", dateRange[1]);
- }
-
- const { data, error } = await query;
-
- if (error) throw error;
- return data;
-}
+import { supabase } from "../../client";
 
 export const getProductById = async (id: string) => {
- const supabase = await createClient();
  const { data, error } = await supabase
   .from("products")
   .select("*")
@@ -34,8 +13,7 @@ export const getProductById = async (id: string) => {
  return data;
 };
 
-export async function addProduct(product: ProductType) {
- const supabase = await createClient();
+export async function addProduct(product: Omit<ProductType, "profit">) {
  const { data, error } = await supabase
   .from("products")
   .upsert({
@@ -60,9 +38,8 @@ export async function addProduct(product: ProductType) {
 
 export const updateProduct = async (
  id: string,
- product: Omit<ProductType, "id">
+ product: Omit<ProductType, "id" | "profit">
 ) => {
- const supabase = await createClient();
  const { data, error } = await supabase
   .from("products")
   .update({
@@ -81,7 +58,6 @@ export const updateProduct = async (
 };
 
 export async function deleteProducts(ids: IdType[]) {
- const supabase = await createClient();
  const response = await supabase.from("products").delete().in("id", ids);
 
  if (response.error) throw new Error(response.error.message);

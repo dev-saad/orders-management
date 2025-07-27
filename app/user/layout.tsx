@@ -1,5 +1,9 @@
 import DashboardLayout from "@/components/global/DashboardLayout";
 import {
+ EditCustomerSheet,
+ NewCustomerSheet,
+} from "@/components/global/sheets/CustomerSheets";
+import {
  EditOrderSheet,
  NewOrderSheet,
 } from "@/components/global/sheets/OrderSheets";
@@ -7,8 +11,8 @@ import {
  EditProductSheet,
  NewProductSheet,
 } from "@/components/global/sheets/ProductSheets";
-import { getCustomers } from "@/lib/supabase/actions/customers";
-import { getProducts } from "@/lib/supabase/actions/products";
+import { getCustomers } from "@/lib/supabase/actions/server/customers";
+import { getProducts } from "@/lib/supabase/actions/server/products";
 import type { Metadata } from "next";
 
 const defaultUrl = process.env.VERCEL_URL
@@ -30,11 +34,13 @@ export default async function RootLayout({
  const products = await getProducts({});
  return (
   <DashboardLayout>
+   <EditCustomerSheet />
+   <NewCustomerSheet />
    <NewProductSheet />
    <NewOrderSheet customers={customers} products={products} />
    <EditProductSheet />
    <EditOrderSheet products={products} />
-   {children}
+   <div className="flex flex-col gap-7">{children}</div>
   </DashboardLayout>
  );
 }

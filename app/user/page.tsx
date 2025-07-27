@@ -1,11 +1,11 @@
-import { getUser } from "@/lib/supabase/actions/user";
+import { getUser } from "@/lib/supabase/actions/server/user";
 import { redirect } from "next/navigation";
 
-const page = async () => {
+const UserPage = async () => {
  const user = await getUser();
  if (user?.id) {
   redirect("/user/dashboard");
  }
 };
 
-export default page;
+export default UserPage;

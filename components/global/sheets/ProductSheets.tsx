@@ -1,20 +1,18 @@
 "use client";
 
-import EditProductFrom from "@/components/products/EditProductFrom";
-import NewProductFrom from "@/components/products/NewProductFrom";
+import EditProductForm from "@/components/pages/products/EditProductForm";
+import NewProductForm from "@/components/pages/products/NewProductForm";
 import { Sheet, SheetTrigger } from "@/components/ui/sheet";
-import { useGlobalStore } from "@/store/globalStore";
+import { useQueryState } from "@/hooks/useQueryState";
+import { useRemoveParam } from "@/hooks/useRemoveParam";
 import { CustomSheetContent, CustomSheetHeader } from "../CustomSheet";
 
 export const NewProductSheet = () => {
- const setIsNewProductSheetOpen = useGlobalStore(
-  (state) => state.setIsNewProductSheetOpen
- );
- const isNewProductSheetOpen = useGlobalStore(
-  (state) => state.isNewProductSheetOpen
- );
+ const [open, setOpen] = useQueryState("newProductSheet", {
+  defaultValue: false,
+ });
  return (
-  <Sheet open={isNewProductSheetOpen} onOpenChange={setIsNewProductSheetOpen}>
+  <Sheet open={open} onOpenChange={setOpen}>
    <SheetTrigger className="sr-only">New product</SheetTrigger>
    <CustomSheetContent>
     <CustomSheetHeader
@@ -22,28 +20,33 @@ export const NewProductSheet = () => {
      description="Add a new product here. Click submit to add product to products list or
       click cancel if you don't want to add the product"
     />
-    <NewProductFrom type="sheet" />
+    <NewProductForm type="sheet" />
    </CustomSheetContent>
   </Sheet>
  );
 };
 
 export const EditProductSheet = () => {
- const setIsEditProductSheetOpen = useGlobalStore(
-  (state) => state.setIsEditProductSheetOpen
- );
- const isEditProductSheetOpen = useGlobalStore(
-  (state) => state.isEditProductSheetOpen
- );
+ const [open, setOpen] = useQueryState<boolean>("editProductSheet");
+ const removeParam = useRemoveParam();
  return (
-  <Sheet open={isEditProductSheetOpen} onOpenChange={setIsEditProductSheetOpen}>
+  <Sheet
+   open={open}
+   onOpenChange={(isOpen) => {
+    if (open) {
+     setOpen(true);
+    }
+    if (!isOpen) {
+     removeParam(["id", "editProductSheet"]);
+    }
+   }}>
    <SheetTrigger className="sr-only">Edit product</SheetTrigger>
    <CustomSheetContent>
     <CustomSheetHeader
      title="Edit product"
      description="Edit product details here."
     />
-    <EditProductFrom type="sheet" />
+    <EditProductForm type="sheet" />
    </CustomSheetContent>
   </Sheet>
  );

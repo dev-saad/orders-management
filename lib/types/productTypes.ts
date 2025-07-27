@@ -4,6 +4,7 @@ export type ProductType = {
  buyingPrice: string;
  sellingPrice: string;
  packagingCost: string;
+ profit: string;
  extraCost?: string | undefined;
  variants?: { name: string; options: string[] }[];
 };

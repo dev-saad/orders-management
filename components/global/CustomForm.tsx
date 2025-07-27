@@ -20,8 +20,14 @@ const CustomForm = ({
  submitBtnName?: string;
 } & FormHTMLAttributes<HTMLFormElement>) => {
  return (
-  <form className={cn("flex flex-col @container", className)} {...props}>
-   <div className="p-4">{children}</div>
+  <form
+   className={cn(
+    "flex flex-col @container",
+    type === "sheet" && "gap-5 h-full w-full",
+    className
+   )}
+   {...props}>
+   <div className="p-4 grid grid-cols-1 @md:grid-cols-2 gap-5">{children}</div>
    {type === "sheet" ? (
     <CustomSheetFooter
      closeBtnAction={closeBtnAction}

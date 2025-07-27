@@ -2,11 +2,15 @@
 
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Area, AreaChart, CartesianGrid, XAxis } from "recharts";
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from "../ui/chart";
+import {
+ ChartContainer,
+ ChartTooltip,
+ ChartTooltipContent,
+} from "../../ui/chart";
 
 import { format } from "date-fns";
 import { ReactNode } from "react";
-import type { ChartConfig } from "../ui/chart";
+import type { ChartConfig } from "../../ui/chart";
 
 const Chart = ({
  chartData,

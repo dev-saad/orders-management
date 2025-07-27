@@ -1,5 +1,5 @@
-import ProductsContent from "@/components/products/ProductsContent";
-import { getProducts } from "@/lib/supabase/actions/products";
+import ProductsContent from "@/components/pages/products/ProductsContent";
+import { getProducts } from "@/lib/supabase/actions/server/products";
 
 const Products = async ({
  searchParams,
@@ -10,16 +10,12 @@ const Products = async ({
  }>;
 }) => {
  const { search, dateRange } = await searchParams;
- const parsedDateRange = dateRange && JSON.parse(dateRange);
+ const parsedDateRange = dateRange && JSON.parse(decodeURIComponent(dateRange));
  const products = await getProducts({
   searchTerm: search,
   dateRange: parsedDateRange,
  });
- return (
-  <div className="flex flex-col gap-7">
-   <ProductsContent data={products} />
-  </div>
- );
+ return <ProductsContent data={products} />;
 };
 
 export default Products;

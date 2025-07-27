@@ -6,17 +6,11 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ColumnDef } from "@tanstack/react-table";
 import { format } from "date-fns";
-import {
- ArrowDown01Icon,
- ArrowUp10Icon,
- ArrowUpDown,
- CalendarArrowDownIcon,
- CalendarArrowUpIcon,
-} from "lucide-react";
 import { statusOptions } from "../options";
-import { updateOrder } from "../supabase/actions/orders";
+import { updateOrder } from "../supabase/actions/server/orders";
 import { OrderItem, OrderTableRow } from "../types/orderTypes";
 import { formatPrice } from "../utils";
+import { defaultSort } from "./utils/sorts";
 
 export const orderColumns: ColumnDef<OrderTableRow>[] = [
  {
@@ -155,22 +149,19 @@ export const orderColumns: ColumnDef<OrderTableRow>[] = [
     <Button
      variant="ghost"
      className="hover:bg-accent/10 hover:text-accent"
-     onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>
+     onClick={() => defaultSort(column)}
+     sort={{
+      value: column.getIsSorted(),
+      iconType: "number",
+     }}>
      Total
-     {column.getIsSorted() === "asc" ? (
-      <ArrowDown01Icon />
-     ) : column.getIsSorted() === "desc" ? (
-      <ArrowUp10Icon />
-     ) : (
-      <ArrowUpDown />
-     )}
     </Button>
    );
   },
   cell: ({ row }) => {
-   const totalPrice = parseFloat(row.getValue("totalPrice"));
-
-   return <div className="font-medium">{formatPrice(totalPrice)}</div>;
+   return (
+    <div className="font-medium">{formatPrice(row.getValue("totalPrice"))}</div>
+   );
   },
  },
  {
@@ -180,15 +171,12 @@ export const orderColumns: ColumnDef<OrderTableRow>[] = [
     <Button
      variant="ghost"
      className="hover:bg-accent/10 hover:text-accent"
-     onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>
+     onClick={() => defaultSort(column)}
+     sort={{
+      value: column.getIsSorted(),
+      iconType: "date",
+     }}>
      Created At
-     {column.getIsSorted() === "asc" ? (
-      <CalendarArrowDownIcon />
-     ) : column.getIsSorted() === "desc" ? (
-      <CalendarArrowUpIcon />
-     ) : (
-      <ArrowUpDown />
-     )}
     </Button>
    );
   },

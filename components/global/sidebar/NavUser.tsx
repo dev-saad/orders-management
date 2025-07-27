@@ -17,7 +17,7 @@ import {
  useSidebar,
 } from "@/components/ui/sidebar";
 import { loginPath } from "@/lib/data";
-import { logout } from "@/lib/supabase/actions/user";
+import { logout } from "@/lib/supabase/actions/server/user";
 import {
  CreditCardIcon,
  EllipsisVerticalIcon,

@@ -1,22 +1,34 @@
 "use client";
 
+import {
+ Table,
+ TableBody,
+ TableCaption,
+ TableCell,
+ TableFooter,
+ TableHead,
+ TableHeader,
+ TableRow,
+} from "@/components/ui/table";
+import { getTopProducts } from "@/lib/actions/product";
+import { Status } from "@/lib/enums/orderEnums";
 import { CustomerType } from "@/lib/types/customerTypes";
 import { OrderType } from "@/lib/types/orderTypes";
 import { formatPrice } from "@/lib/utils";
 import { endOfMonth, format, isAfter, isBefore, startOfMonth } from "date-fns";
 import { groupBy } from "lodash"; // or write your own groupBy
-import H3 from "../typography/H3";
+import H3 from "../../global/typography/H3";
 import {
  Card,
  CardContent,
  CardDescription,
  CardHeader,
  CardTitle,
-} from "../ui/card";
-import { ChartConfig } from "../ui/chart";
+} from "../../ui/card";
+import { ChartConfig } from "../../ui/chart";
 import Chart from "./Chart";
 
-const Cards = ({
+const Overview = ({
  orders,
  customers,
 }: {
@@ -34,8 +46,12 @@ const Cards = ({
    );
   });
  };
- const currentMonthOrders = filterByCurrentMonth(orders);
+ const currentMonthOrders = filterByCurrentMonth(orders).filter(
+  (order) => order.status === Status.Delivered
+ );
  const currentMonthCustomers = filterByCurrentMonth(customers);
+ const topProducts = getTopProducts(currentMonthOrders);
+ console.log(currentMonthOrders);
 
  const groupedOrder = groupBy(currentMonthOrders, (order) =>
   format(order.created_at, "yyyy-MM-dd")
@@ -76,7 +92,6 @@ const Cards = ({
     return acc + orderProfit;
    }, 0),
   }));
- console.log("customer", groupedCustomer);
  const customerChartData = Object.entries(groupedCustomer)
   .sort(([a], [b]) => a.localeCompare(b))
   .map(([date, customers]) => ({
@@ -104,12 +119,16 @@ const Cards = ({
    label: "Sales",
    color: "var(--chart-1)",
   },
+  customerCount: {
+   label: "Customer",
+   color: "var(--chart-1)",
+  },
  } satisfies ChartConfig;
  return (
   <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
    <Card>
     <CardHeader>
-     <CardDescription>Total Orders</CardDescription>
+     <CardDescription>Completed Orders</CardDescription>
      <CardTitle>
       <H3>{currentMonthOrders.length}</H3>
      </CardTitle>
@@ -157,7 +176,7 @@ const Cards = ({
    </Card>
    <Card>
     <CardHeader>
-     <CardDescription>Total Customers</CardDescription>
+     <CardDescription>New Customers</CardDescription>
      <CardTitle>
       <H3>{currentMonthCustomers.length}</H3>
      </CardTitle>
@@ -171,8 +190,54 @@ const Cards = ({
      />
     </CardContent>
    </Card>
+   <Card className="sm:col-span-2">
+    <CardHeader>
+     <CardDescription>Top 5 products</CardDescription>
+    </CardHeader>
+    <CardContent>
+     <Table>
+      <TableCaption>
+       Top sold product in {format(new Date(), "LLLL")}
+      </TableCaption>
+      <TableHeader>
+       <TableRow>
+        <TableHead className="w-[100px]">Id</TableHead>
+        <TableHead>Name</TableHead>
+        <TableHead>Quantity</TableHead>
+        <TableHead className="text-right">Total</TableHead>
+       </TableRow>
+      </TableHeader>
+      <TableBody>
+       {topProducts.map((product) => (
+        <TableRow key={product.productId}>
+         <TableCell className="font-medium">
+          #{product.productId.slice(0, 3)}...{product.productId.slice(-3)}
+         </TableCell>
+         <TableCell>{product.name}</TableCell>
+         <TableCell>{product.totalQuantity}</TableCell>
+         <TableCell className="text-right">
+          {formatPrice(product.totalSold)}
+         </TableCell>
+        </TableRow>
+       ))}
+      </TableBody>
+      <TableFooter>
+       <TableRow>
+        <TableCell colSpan={3}>Total</TableCell>
+        <TableCell className="text-right">
+         {formatPrice(
+          topProducts.reduce((acc, product) => {
+           return acc + product.totalSold;
+          }, 0)
+         )}
+        </TableCell>
+       </TableRow>
+      </TableFooter>
+     </Table>
+    </CardContent>
+   </Card>
   </div>
  );
 };
 
-export default Cards;
+export default Overview;

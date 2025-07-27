@@ -1,5 +1,5 @@
 import { OrderTableRow } from "@/lib/types/orderTypes";
-import { Card, CardContent, CardDescription } from "../ui/card";
+import { Card, CardContent, CardDescription } from "../../ui/card";
 import OrderCard from "./OrderCard";
 
 const OrderCardsWrapper = ({ data }: { data: OrderTableRow[] }) => {

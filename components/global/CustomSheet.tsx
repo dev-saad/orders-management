@@ -1,7 +1,6 @@
 import { cn } from "@/lib/utils";
 import { XIcon } from "lucide-react";
 import { ReactNode } from "react";
-import H4 from "../typography/H4";
 import { Button, buttonVariants } from "../ui/button";
 import {
  SheetClose,
@@ -11,6 +10,7 @@ import {
  SheetHeader,
  SheetTitle,
 } from "../ui/sheet";
+import H4 from "./typography/H4";
 
 export const CustomSheetContent = ({ children }: { children: ReactNode }) => {
  return (

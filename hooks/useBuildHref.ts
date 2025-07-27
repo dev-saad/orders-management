@@ -6,10 +6,14 @@ export function useBuildHref() {
  const searchParams = useSearchParams();
 
  return useCallback(
-  (param: string, value: string | number, hash?: string | number): string => {
+  (
+   param: string,
+   value: string | number | boolean,
+   hash?: string | number
+  ): string => {
    const params = new URLSearchParams(searchParams.toString());
    params.set(param, value.toString());
-   if (value === "") {
+   if (value === "" || value === false) {
     params.delete(param);
    }
    let url = `?${params.toString()}`;

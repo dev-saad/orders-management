@@ -1,11 +1,13 @@
 "use client";
 
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ColumnDef } from "@tanstack/react-table";
 import { format } from "date-fns";
 import { ProductType } from "../types/productTypes";
 import { formatPrice } from "../utils";
+import { defaultSort } from "./utils/sorts";
 
 export const productColumns: ColumnDef<ProductType>[] = [
  {
@@ -118,22 +120,41 @@ export const productColumns: ColumnDef<ProductType>[] = [
   },
  },
  {
-  header: "Profit",
-  cell: ({ row }) => {
-   const buyingPrice = Number(row.getValue("buying_price"));
-   const sellingPrice = Number(row.getValue("selling_price"));
-   const packagingCost = Number(row.getValue("packaging_cost"));
-   const extraCost = Number(row.getValue("extra_cost"));
-   const totalCost = sellingPrice - (buyingPrice + packagingCost + extraCost);
-
-   return <div className="font-medium">{formatPrice(totalCost)}</div>;
+  accessorKey: "profit",
+  header: ({ column }) => {
+   return (
+    <Button
+     variant="ghost"
+     className="hover:bg-accent/10 hover:text-accent"
+     onClick={() => defaultSort(column)}
+     sort={{
+      value: column.getIsSorted(),
+      iconType: "number",
+     }}>
+     Profit
+    </Button>
+   );
   },
+  cell: ({ row }) => (
+   <div className="font-medium">{formatPrice(row.getValue("profit"))}</div>
+  ),
  },
  {
   accessorKey: "created_at",
-  header: "Created At",
-  cell: ({ row }) => (
-   <div>{format(new Date(row.getValue("created_at")), "PPpp")}</div>
-  ),
+  header: ({ column }) => {
+   return (
+    <Button
+     variant="ghost"
+     className="hover:bg-accent/10 hover:text-accent"
+     onClick={() => defaultSort(column)}
+     sort={{
+      value: column.getIsSorted(),
+      iconType: "date",
+     }}>
+     Created At
+    </Button>
+   );
+  },
+  cell: ({ row }) => <div>{format(row.getValue("created_at"), "PPpp")}</div>,
  },
 ];

@@ -1,30 +1,25 @@
 "use client";
 
-import { deleteOrders } from "@/lib/supabase/actions/orders";
+import { useBuildHref } from "@/hooks/useBuildHref";
+import { deleteOrders } from "@/lib/supabase/actions/client/orders";
 import { orderColumns } from "@/lib/tables/orderTableCols";
 import { IdType } from "@/lib/types";
 import { OrderType } from "@/lib/types/orderTypes";
-import { useGlobalStore } from "@/store/globalStore";
+import { cn } from "@/lib/utils";
 import { PlusCircleIcon } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
-import { DataTable, DataTableHeader } from "../global/DataTable";
-import DeleteAlertDialog from "../global/DeleteAlertDialog";
-import Filters from "../global/Filters";
-import { Button } from "../ui/button";
+import { DataTable, DataTableHeader } from "../../global/DataTable";
+import DeleteAlertDialog from "../../global/DeleteAlertDialog";
+import Filters from "../../global/Filters";
+import { buttonVariants } from "../../ui/button";
 
 const OrdersContent = ({ data }: { data: OrderType[] }) => {
  const router = useRouter();
  const [selectedRows, setSelectedRows] = useState<IdType[]>([]);
- const [activeDataTab, setActiveDataTab] = useState("table");
- const setIsNewOrderSheetOpen = useGlobalStore(
-  (state) => state.setIsNewOrderSheetOpen
- );
- const setIsEditOrderSheetOpen = useGlobalStore(
-  (state) => state.setIsEditOrderSheetOpen
- );
- const setEditOrderId = useGlobalStore((state) => state.setEditOrderId);
+ const buildHref = useBuildHref();
 
  const arrangedData = data.map((order) => {
   const products = order.order_items.map((item) => ({
@@ -48,26 +43,22 @@ const OrdersContent = ({ data }: { data: OrderType[] }) => {
    createdAt: order?.created_at,
   };
  });
- useEffect(() => {
-  setActiveDataTab(localStorage.getItem("orders-active-tab") || "table");
- }, []);
-
- useEffect(() => {
-  localStorage.setItem("orders-active-tab", activeDataTab);
- }, [activeDataTab]);
 
  return (
-  <div className="flex flex-col items-center">
+  <div>
    <DataTableHeader>
     <Filters
      className="w-full"
      searchPlaceholder="Search by customer details or id"
     />
     <div className="flex items-center gap-2 ml-auto">
-     <Button onClick={() => setIsNewOrderSheetOpen(true)}>
-      New order
+     <Link
+      href={buildHref("newOrderSheet", "true")}
+      replace
+      className={cn(buttonVariants({}))}>
       <PlusCircleIcon />
-     </Button>
+      New order
+     </Link>
      {selectedRows.length > 0 && (
       <DeleteAlertDialog
        title="Are absolutely sure?"
@@ -76,12 +67,14 @@ const OrdersContent = ({ data }: { data: OrderType[] }) => {
         toast.loading("Deleting selected orders", { id: "delete-orders" });
         try {
          await deleteOrders(selectedRows);
-         toast.success("Orders deleted successfully");
+         toast.success("Orders deleted successfully", { id: "delete-orders" });
+         setSelectedRows([]);
         } catch (error) {
-         toast.error(error instanceof Error && error.message);
+         toast.error(error instanceof Error && error.message, {
+          id: "delete-orders",
+         });
         } finally {
          router.refresh();
-         toast.dismiss("delete-orders");
         }
        }}
       />
@@ -96,8 +89,9 @@ const OrdersContent = ({ data }: { data: OrderType[] }) => {
      {
       name: "Edit",
       action: (row) => {
-       setEditOrderId(row.getValue("id"));
-       setIsEditOrderSheetOpen(true);
+       router.replace(
+        buildHref("editOrderSheet", "true") + `&id=${row.getValue("id")}`
+       );
       },
      },
      {

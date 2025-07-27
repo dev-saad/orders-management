@@ -3,7 +3,19 @@ import { cva, type VariantProps } from "class-variance-authority";
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
-import { Loader2 } from "lucide-react";
+import {
+ ArrowDown01Icon,
+ ArrowDownAzIcon,
+ ArrowUp01Icon,
+ ArrowUpAzIcon,
+ ArrowUpDown,
+ CalendarArrowDownIcon,
+ CalendarArrowUpIcon,
+ Loader2,
+ LucideIcon,
+ SortAscIcon,
+ SortDescIcon,
+} from "lucide-react";
 
 const buttonVariants = cva(
  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive",
@@ -42,6 +54,7 @@ function Button({
  variant,
  size,
  asChild = false,
+ sort,
  loading,
  children,
  ...props
@@ -49,8 +62,25 @@ function Button({
  VariantProps<typeof buttonVariants> & {
   asChild?: boolean;
   loading?: boolean;
+  sort?: { value: string | boolean; iconType: "string" | "number" | "date" };
  }) {
  const Comp = asChild ? Slot : "button";
+ const AscIcon: LucideIcon =
+  sort?.iconType === "number"
+   ? ArrowDown01Icon
+   : sort?.iconType === "date"
+   ? CalendarArrowDownIcon
+   : sort?.iconType === "string"
+   ? ArrowDownAzIcon
+   : SortDescIcon;
+ const DescIcon: LucideIcon =
+  sort?.iconType === "number"
+   ? ArrowUp01Icon
+   : sort?.iconType === "date"
+   ? CalendarArrowUpIcon
+   : sort?.iconType === "string"
+   ? ArrowUpAzIcon
+   : SortAscIcon;
 
  return (
   <Comp
@@ -60,6 +90,14 @@ function Button({
    {...props}>
    {loading && <Loader2 className="animate-spin" />}
    {children}
+   {sort &&
+    (sort.value === "asc" ? (
+     <AscIcon />
+    ) : sort.value === "desc" ? (
+     <DescIcon />
+    ) : (
+     <ArrowUpDown />
+    ))}
   </Comp>
  );
 }

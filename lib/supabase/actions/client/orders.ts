@@ -1,11 +1,35 @@
-"use server";
-
 import { Status } from "@/lib/enums/orderEnums";
 import { IdType } from "@/lib/types";
 import { OrderType } from "@/lib/types/orderTypes";
 import { ProductType } from "@/lib/types/productTypes";
 import { randomUUID } from "crypto";
-import { createClient } from "../server";
+import { supabase } from "../../client";
+
+export const getOrderById = async (id: string) => {
+ const { data, error } = await supabase
+  .from("orders")
+  .select(
+   `
+     id,
+     created_at,
+     status,
+     delivery_address,
+     delivery_city,
+     customer:customers!inner (id, name, phone, address, city),
+     order_items (
+       id,
+       quantity,
+       product:product_id (id, name, selling_price),
+       variants
+     )
+     `
+  )
+  .eq("id", id)
+  .single();
+
+ if (error) throw error;
+ return data as unknown as OrderType;
+};
 
 export async function createOrder({
  customerId,
@@ -24,7 +48,6 @@ export async function createOrder({
  deliveryAddress: string;
  deliveryCity: string;
 }) {
- const supabase = await createClient();
  const { data: order, error: orderError } = await supabase
   .from("orders")
   .insert({
@@ -54,87 +77,11 @@ export async function createOrder({
  return order;
 }
 
-export const getOrders = async ({
- searchTerm = "",
- dateRange = "",
- status = "",
-}) => {
- //  const date = new Date(),
- //   y = date.getFullYear(),
- //   m = date.getMonth();
- //  const firstDay = new Date(y, m, 1);
- //  const lastDay = new Date(y, m + 1, 0);
-
- const supabase = await createClient();
- let query = supabase.from("orders").select(
-  `
-   id,
-   created_at,
-   status,
-   delivery_address,
-   delivery_city,
-   customer:customers!inner (id, name, phone, address, city),
-   order_items (
-     id,
-     quantity,
-     product:product_id (id, name, selling_price, buying_price, packaging_cost, extra_cost),
-     variants
-   )
-   `
- );
-
- query = query
-  .or(
-   `name.ilike.%${searchTerm}%,city.ilike.%${searchTerm}%,address.ilike.%${searchTerm}%,phone.ilike.%${searchTerm}%`,
-   { referencedTable: "customers" }
-  )
-  .order("created_at", { ascending: false });
- // Conditionally add date filters
- if (!!dateRange) {
-  query = query.gte("created_at", dateRange[0]).lte("created_at", dateRange[1]);
- }
-
- if (!!status) {
-  query = query.eq("status", status);
- }
-
- const { data, error } = await query;
- if (error) throw error;
- return data as unknown as OrderType[];
-};
-
-export const getOrderById = async (id: string) => {
- const supabase = await createClient();
- const { data, error } = await supabase
-  .from("orders")
-  .select(
-   `
-     id,
-     created_at,
-     status,
-     delivery_address,
-     delivery_city,
-     customer:customers!inner (id, name, phone, address, city),
-     order_items (
-       id,
-       quantity,
-       product:product_id (id, name, selling_price),
-       variants
-     )
-     `
-  )
-  .eq("id", id)
-  .single();
-
- if (error) throw error;
- return data as unknown as OrderType;
-};
-
 export async function deleteOrders(ids: IdType[]) {
- const supabase = await createClient();
- const response = await supabase.from("orders").delete().in("id", ids);
+ const { data, error } = await supabase.from("orders").delete().in("id", ids);
 
- return response;
+ if (error) throw error;
+ return data;
 }
 
 export const updateOrder = async (
@@ -149,8 +96,6 @@ export const updateOrder = async (
   }[];
  }
 ) => {
- const supabase = await createClient();
-
  if (order.products) {
   const { error: deleteError } = await supabase
    .from("order_items")

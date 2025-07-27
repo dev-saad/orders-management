@@ -1,38 +1,37 @@
 "use client";
 
-import { deleteProducts } from "@/lib/supabase/actions/products";
+import { useBuildHref } from "@/hooks/useBuildHref";
+import { deleteProducts } from "@/lib/supabase/actions/client/products";
 import { productColumns } from "@/lib/tables/productTableCols";
 import { IdType } from "@/lib/types";
 import { ProductType } from "@/lib/types/productTypes";
-import { useGlobalStore } from "@/store/globalStore";
+import { cn } from "@/lib/utils";
 import { PlusCircle } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
-import { DataTable, DataTableHeader } from "../global/DataTable";
-import DeleteAlertDialog from "../global/DeleteAlertDialog";
-import Filters from "../global/Filters";
-import { Button } from "../ui/button";
+import { DataTable, DataTableHeader } from "../../global/DataTable";
+import DeleteAlertDialog from "../../global/DeleteAlertDialog";
+import Filters from "../../global/Filters";
+import { buttonVariants } from "../../ui/button";
 
 const ProductsContent = ({ data }: { data: ProductType[] }) => {
  const router = useRouter();
  const [selectedRows, setSelectedRows] = useState<IdType[]>([]);
- const setIsNewProductSheetOpen = useGlobalStore(
-  (state) => state.setIsNewProductSheetOpen
- );
- const setIsEditProductSheetOpen = useGlobalStore(
-  (state) => state.setIsEditProductSheetOpen
- );
- const setEditProductId = useGlobalStore((state) => state.setEditProductId);
+ const buildHref = useBuildHref();
  return (
-  <div className="flex flex-col items-center w-full">
+  <div>
    <DataTableHeader>
     <Filters className="w-full" searchPlaceholder="Search by product name" />
     <div className="flex items-center gap-2 ml-auto">
-     <Button onClick={() => setIsNewProductSheetOpen(true)}>
-      New product
+     <Link
+      href={buildHref("newProductSheet", "true")}
+      replace
+      className={cn(buttonVariants({}))}>
       <PlusCircle />
-     </Button>
+      New product
+     </Link>
      {selectedRows.length > 0 && (
       <DeleteAlertDialog
        title="Are absolutely sure?"
@@ -41,12 +40,16 @@ const ProductsContent = ({ data }: { data: ProductType[] }) => {
         toast.loading("Deleting selected products", { id: "delete-products" });
         try {
          await deleteProducts(selectedRows);
-         router.refresh();
-         toast.success("Products deleted successfully");
+         toast.success("Products deleted successfully", {
+          id: "delete-products",
+         });
+         setSelectedRows([]);
         } catch (error) {
-         toast.error(error instanceof Error && error.message);
+         toast.error(error instanceof Error && error.message, {
+          id: "delete-products",
+         });
         } finally {
-         toast.dismiss("delete-products");
+         router.refresh();
         }
        }}
       />
@@ -61,15 +64,16 @@ const ProductsContent = ({ data }: { data: ProductType[] }) => {
      {
       name: "Edit",
       action: (row) => {
-       setIsEditProductSheetOpen(true);
-       setEditProductId(row.getValue("id"));
+       router.replace(
+        buildHref("editProductSheet", "true") + `&id=${row.getValue("id")}`
+       );
       },
      },
      {
       name: "Delete",
       action: async (row) => {
        try {
-        toast.loading("Deleting product...", { id: "delete-product" });
+        toast.loading("Deleting product", { id: "delete-product" });
         await deleteProducts([row.getValue("id")]);
         toast.success("Product deleted successfully", { id: "delete-product" });
        } catch (error) {

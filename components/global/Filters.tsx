@@ -1,12 +1,9 @@
 "use client";
 
-import { useBuildHref } from "@/hooks/useBuildHref";
-import { useDebounce } from "@/hooks/useDebounce";
+import { useQueryState } from "@/hooks/useQueryState";
 import { cn } from "@/lib/utils";
-import { endOfDay, format, startOfDay } from "date-fns";
 import { SearchIcon } from "lucide-react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { ReactNode, useEffect, useState } from "react";
+import { ReactNode } from "react";
 import { DateRange } from "react-day-picker";
 import InputWithLabel from "./InputWithLabel";
 
@@ -19,52 +16,45 @@ const Filters = ({
  className?: string;
  searchPlaceholder?: string;
 }) => {
- const router = useRouter();
- const buildHref = useBuildHref();
- const searchParams = useSearchParams();
- const [dateRange, setDateRange] = useState<DateRange | undefined>();
- const [searchTerm, setSearchTerm] = useState("");
- const debounceInput = useDebounce(searchTerm);
+ const [dateRange, setDateRange] = useQueryState<DateRange | undefined>(
+  "dateRange"
+ );
+ const [searchTerm, setSearchTerm] = useQueryState<string>("search", {
+  defaultValue: "",
+  debounce: 300,
+ });
 
- useEffect(() => {
-  setSearchTerm(searchParams.get("search") || "");
-  const date = searchParams.get("dateRange");
-  if (date) {
-   const parsedDate = JSON.parse(date);
-   setDateRange({
-    from: parsedDate[0],
-    to: parsedDate[1],
-   });
-  }
- }, [searchParams]);
+ // useEffect(() => {
+ //  const date = searchParams.get("dateRange");
+ //  if (date) {
+ //   const parsedDate = JSON.parse(date);
+ //   setDateRange({
+ //    from: parsedDate[0],
+ //    to: parsedDate[1],
+ //   });
+ //  }
+ // }, [searchParams]);
 
- useEffect(() => {
-  router.push(buildHref("search", debounceInput), {
-   scroll: false,
-  });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
- }, [debounceInput]);
-
- useEffect(() => {
-  if (dateRange && dateRange.from && dateRange.to) {
-   router.push(
-    buildHref(
-     "dateRange",
-     `["${format(
-      startOfDay(dateRange.from),
-      "MM/dd/yyyy HH:mm:ss"
-     )}", "${format(endOfDay(dateRange.to), "MM/dd/yyyy HH:mm:ss")}"]`
-    ),
-    {
-     scroll: false,
-    }
-   );
-  } else {
-   router.push(buildHref("dateRange", ""), {
-    scroll: false,
-   });
-  }
- }, [dateRange, buildHref, router]);
+ // useEffect(() => {
+ //  if (dateRange && dateRange.from && dateRange.to) {
+ //   router.push(
+ //    buildHref(
+ //     "dateRange",
+ //     `["${format(
+ //      startOfDay(dateRange.from),
+ //      "MM/dd/yyyy HH:mm:ss"
+ //     )}", "${format(endOfDay(dateRange.to), "MM/dd/yyyy HH:mm:ss")}"]`
+ //    ),
+ //    {
+ //     scroll: false,
+ //    }
+ //   );
+ //  } else {
+ //   router.push(buildHref("dateRange", ""), {
+ //    scroll: false,
+ //   });
+ //  }
+ // }, [dateRange, buildHref, router]);
 
  return (
   <div
