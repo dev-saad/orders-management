@@ -5,7 +5,7 @@ import CustomForm from "@/components/global/CustomForm";
 import InputWithLabel from "@/components/global/InputWithLabel";
 import { Form, FormField } from "@/components/ui/form";
 import { useRemoveParam } from "@/hooks/useRemoveParam";
-import { cities } from "@/lib/data";
+import { cities } from "@/lib/config";
 import {
  EditCustomerSchema,
  NewCustomerSchema,

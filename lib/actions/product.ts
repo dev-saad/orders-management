@@ -1,16 +1,18 @@
 import { OrderType } from "../types/orderTypes";
 
-export function getTopProducts(orders: OrderType[]) {
- const productMap = new Map<
-  string,
-  {
-   name: string;
-   productId: string;
-   totalQuantity: number;
-   totalSold: number;
-   dates: string[];
-  }
- >();
+type TopProduct = {
+ name: string;
+ productId: string;
+ totalQuantity: number;
+ totalSold: number;
+ dates: string[];
+};
+
+export function getTopProducts(
+ orders: OrderType[],
+ limit: number = 5
+): TopProduct[] {
+ const productMap = new Map<string, TopProduct>();
 
  for (const order of orders) {
   for (const item of order.order_items) {
@@ -33,18 +35,7 @@ export function getTopProducts(orders: OrderType[]) {
   }
  }
 
- const sorted = [...productMap.values()].sort(
-  (a, b) => b.totalQuantity - a.totalQuantity
- );
-
- // Get top 5
- return sorted.slice(0, 5).map((p) => ({
-  name: p.name,
-  productId: p.productId,
-  totalQuantity: p.totalQuantity,
-  totalSold: p.totalSold,
-  latestSaleDate: p.dates.sort(
-   (a, b) => new Date(b).getTime() - new Date(a).getTime()
-  )[0],
- }));
+ return [...productMap.values()]
+  .sort((a, b) => b.totalSold - a.totalSold)
+  .slice(0, limit);
 }

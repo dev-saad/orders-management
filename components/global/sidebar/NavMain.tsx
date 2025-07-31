@@ -15,7 +15,7 @@ import {
  SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { useBuildHref } from "@/hooks/useBuildHref";
-import { securedPath } from "@/lib/data";
+import { securedPath } from "@/lib/config";
 import { cn } from "@/lib/utils";
 import { CircleFadingPlusIcon, LucideIcon } from "lucide-react";
 import Link from "next/link";

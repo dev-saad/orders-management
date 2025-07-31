@@ -16,15 +16,10 @@ import {
  SidebarMenuItem,
  useSidebar,
 } from "@/components/ui/sidebar";
-import { loginPath } from "@/lib/data";
+import { loginPath } from "@/lib/config";
 import { logout } from "@/lib/supabase/actions/server/user";
-import {
- CreditCardIcon,
- EllipsisVerticalIcon,
- LogOutIcon,
- MessageSquareDotIcon,
- User2,
-} from "lucide-react";
+import { EllipsisVerticalIcon, LogOutIcon, SparkleIcon } from "lucide-react";
+import Link from "next/link";
 import { redirect, useRouter } from "next/navigation";
 import { toast } from "sonner";
 
@@ -88,18 +83,24 @@ export function NavUser({
        </>
       )}
       <DropdownMenuGroup>
-       <DropdownMenuItem>
+       {/* <DropdownMenuItem>
         <User2 />
         Account
        </DropdownMenuItem>
        <DropdownMenuItem>
         <CreditCardIcon />
         Billing
+       </DropdownMenuItem> */}
+       <DropdownMenuItem asChild>
+        <Link href="subscription">
+         <SparkleIcon />
+         Subscription
+        </Link>
        </DropdownMenuItem>
-       <DropdownMenuItem>
+       {/* <DropdownMenuItem>
         <MessageSquareDotIcon />
         Notifications
-       </DropdownMenuItem>
+       </DropdownMenuItem> */}
       </DropdownMenuGroup>
       <DropdownMenuSeparator />
       <DropdownMenuItem

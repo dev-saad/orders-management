@@ -1,4 +1,4 @@
-import { securedPath } from "@/lib/data";
+import { securedPath } from "@/lib/config";
 import { getUser } from "@/lib/supabase/actions/server/user";
 import { redirect } from "next/navigation";
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { cities } from "@/lib/data";
+import { cities } from "@/lib/config";
 import { Status } from "@/lib/enums/orderEnums";
 import { statusOptions } from "@/lib/options";
 import { NewOrderSchema } from "@/lib/schemas/orderSchemas";

@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { loginPath } from "@/lib/data";
+import { loginPath } from "@/lib/config";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 

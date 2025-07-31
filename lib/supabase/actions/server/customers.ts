@@ -10,7 +10,9 @@ export const getCustomers = async ({
  searchTerm = "",
 } = {}) => {
  const supabase = await createClient();
- let query = supabase.from("customers").select("*");
+ let query = supabase
+  .from("customers")
+  .select("id, name, phone, address, city, created_at");
 
  if (searchTerm) {
   query = query.or(
@@ -101,7 +103,7 @@ export const getCustomerByPhone = async (phone: string) => {
 
  const { data, error } = await supabase
   .from("customers")
-  .select("*")
+  .select("id, name, phone, address, city, created_at")
   .eq("phone", phone)
   .single(); // returns single object instead of array
 
@@ -113,7 +115,7 @@ export const getCustomerById = async (id: string) => {
 
  const { data, error } = await supabase
   .from("customers")
-  .select("*")
+  .select("id, name, phone, address, city, created_at")
   .eq("id", id)
   .single(); // returns single object instead of array
 

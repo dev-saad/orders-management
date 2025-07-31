@@ -1,4 +1,4 @@
-import { cities } from "@/lib/data";
+import { cities } from "@/lib/config";
 import { addCustomer } from "@/lib/supabase/actions/server/customers";
 import { CustomerType } from "@/lib/types/customerTypes";
 import { zodResolver } from "@hookform/resolvers/zod";

@@ -1,6 +1,6 @@
 "use client";
 
-import { pathsName } from "@/lib/data";
+import { pathsName } from "@/lib/config";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Separator } from "../ui/separator";

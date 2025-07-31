@@ -2,7 +2,7 @@ import CustomCombobox from "@/components/global/CustomCombobox";
 import CustomForm from "@/components/global/CustomForm";
 import InputWithLabel from "@/components/global/InputWithLabel";
 import { Form, FormField } from "@/components/ui/form";
-import { cities } from "@/lib/data";
+import { cities } from "@/lib/config";
 import { NewCustomerSchema } from "@/lib/schemas/customerSchemas";
 import { addCustomer } from "@/lib/supabase/actions/client/customers";
 import { zodResolver } from "@hookform/resolvers/zod";

@@ -7,7 +7,7 @@ export const getCustomerById = async (id: string) => {
 
  const { data, error } = await supabase
   .from("customers")
-  .select("*")
+  .select("id, name, phone, address, city, created_at")
   .eq("id", id)
   .single(); // returns single object instead of array
 
