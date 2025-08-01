@@ -4,7 +4,6 @@ import EditProductForm from "@/components/pages/products/EditProductForm";
 import NewProductForm from "@/components/pages/products/NewProductForm";
 import { Sheet, SheetTrigger } from "@/components/ui/sheet";
 import { useQueryState } from "@/hooks/useQueryState";
-import { useRemoveParam } from "@/hooks/useRemoveParam";
 import { CustomSheetContent, CustomSheetHeader } from "../CustomSheet";
 
 export const NewProductSheet = () => {
@@ -27,19 +26,12 @@ export const NewProductSheet = () => {
 };
 
 export const EditProductSheet = () => {
- const [open, setOpen] = useQueryState<boolean>("editProductSheet");
- const removeParam = useRemoveParam();
+ const [open, setOpen] = useQueryState<boolean>("editProductSheet", {
+  defaultValue: false,
+  removeParam: ["id"],
+ });
  return (
-  <Sheet
-   open={open}
-   onOpenChange={(isOpen) => {
-    if (open) {
-     setOpen(true);
-    }
-    if (!isOpen) {
-     removeParam(["id", "editProductSheet"]);
-    }
-   }}>
+  <Sheet open={open} onOpenChange={setOpen}>
    <SheetTrigger className="sr-only">Edit product</SheetTrigger>
    <CustomSheetContent>
     <CustomSheetHeader

@@ -13,6 +13,7 @@ type QueryValue =
 type QueryParamOptions<T extends QueryValue> = {
  defaultValue?: T;
  debounce?: number;
+ removeParam?: string[];
 };
 
 function encodeValue(val: QueryValue): string | undefined {
@@ -80,6 +81,7 @@ export function useQueryState<T extends QueryValue>(
      encoded === encodedDefault
     ) {
      params.delete(key);
+     options?.removeParam?.forEach((param) => params.delete(param));
     } else {
      params.set(key, encoded);
     }
