@@ -27,7 +27,7 @@ const ProductsContent = ({ data }: { data: ProductType[] }) => {
     <div className="flex items-center gap-2 ml-auto">
      <Link
       href={buildHref("newProductSheet", "true")}
-      replace
+      prefetch
       className={cn(buttonVariants({}))}>
       <PlusCircle />
       New product
@@ -63,11 +63,8 @@ const ProductsContent = ({ data }: { data: ProductType[] }) => {
     contextMenuItems={[
      {
       name: "Edit",
-      action: (row) => {
-       router.replace(
-        buildHref("editProductSheet", "true") + `&id=${row.getValue("id")}`
-       );
-      },
+      link: (row) =>
+       buildHref("editProductSheet", "true") + `&id=${row.getValue("id")}`,
      },
      {
       name: "Delete",

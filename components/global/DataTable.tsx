@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/table";
 import { IdType } from "@/lib/types";
 import { cn, copyToClipboard } from "@/lib/utils";
+import Link from "next/link";
 import { ReactNode, useEffect, useState } from "react";
 import {
  ContextMenu,
@@ -39,7 +40,9 @@ interface DataTableProps<TData, TValue> {
  setTable?: (table: TableType<TData>) => void;
  contextMenuItems?: {
   name: string;
-  action: (row: Row<TData>) => Promise<void> | void;
+  action?: (row: Row<TData>) => Promise<void> | void;
+  hover?: (row: Row<TData>) => Promise<void> | void;
+  link?: (row: Row<TData>) => string;
   variant?: "default" | "destructive";
  }[];
 }
@@ -131,9 +134,17 @@ export function DataTable<TData extends { id: IdType }, TValue>({
            {contextMenuItems?.map((item) => (
             <ContextMenuItem
              key={item.name}
-             onClick={() => item.action(row)}
-             variant={item.variant || "default"}>
-             {item.name}
+             onClick={() => item.action && item.action(row)}
+             onMouseOver={() => item.hover && item.hover(row)}
+             variant={item.variant || "default"}
+             asChild={!!item.link}>
+             {item.link ? (
+              <Link href={item.link(row)} prefetch>
+               {item.name}
+              </Link>
+             ) : (
+              item.name
+             )}
             </ContextMenuItem>
            ))}
            <ContextMenuSeparator />

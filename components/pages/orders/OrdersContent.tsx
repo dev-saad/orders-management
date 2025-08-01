@@ -54,7 +54,7 @@ const OrdersContent = ({ data }: { data: OrderType[] }) => {
     <div className="flex items-center gap-2 ml-auto">
      <Link
       href={buildHref("newOrderSheet", "true")}
-      replace
+      prefetch
       className={cn(buttonVariants({}))}>
       <PlusCircleIcon />
       New order
@@ -88,11 +88,8 @@ const OrdersContent = ({ data }: { data: OrderType[] }) => {
     contextMenuItems={[
      {
       name: "Edit",
-      action: (row) => {
-       router.replace(
-        buildHref("editOrderSheet", "true") + `&id=${row.getValue("id")}`
-       );
-      },
+      link: (row) =>
+       buildHref("editOrderSheet", "true") + `&id=${row.getValue("id")}`,
      },
      {
       name: "Delete",
