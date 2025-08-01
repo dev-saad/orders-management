@@ -79,7 +79,7 @@ function Button({
   asChild?: boolean;
   loading?: boolean;
   sort?: { value: string | boolean; iconType: "string" | "number" | "date" };
-  Icon: LucideIcon;
+  Icon?: LucideIcon;
   iconPlacement?: "left" | "right";
  }) {
  const Comp = asChild ? Slot : "button";
