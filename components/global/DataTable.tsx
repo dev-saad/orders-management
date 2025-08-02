@@ -139,9 +139,7 @@ export function DataTable<TData extends { id: IdType }, TValue>({
              variant={item.variant || "default"}
              asChild={!!item.link}>
              {item.link ? (
-              <Link href={item.link(row)} prefetch>
-               {item.name}
-              </Link>
+              <Link href={item.link(row)}>{item.name}</Link>
              ) : (
               item.name
              )}

@@ -30,7 +30,6 @@ const CustomersContent = ({ data }: { data: CustomerType[] }) => {
     <div className="flex items-center gap-2 ml-auto">
      <Link
       href={buildHref("newCustomerSheet", "true")}
-      prefetch
       className={cn(buttonVariants({}))}>
       <PlusCircleIcon />
       New customer
