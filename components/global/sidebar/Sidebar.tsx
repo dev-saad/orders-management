@@ -15,10 +15,12 @@ import {
  CircleGaugeIcon,
  LeafIcon,
  ScrollTextIcon,
+ SparkleIcon,
  SquareChartGanttIcon,
  UsersIcon,
 } from "lucide-react";
 import { NavMain } from "./NavMain";
+import { NavSecondary } from "./NavSecondary";
 import { NavUser } from "./NavUser";
 
 type AppSidebarProps = {
@@ -102,23 +104,13 @@ export function AppSidebar({ isSidebarOpen, ...props }: AppSidebarProps) {
   //   ],
   //  },
   // ],
-  // navSecondary: [
-  //  {
-  //   title: "Settings",
-  //   url: "#",
-  //   icon: SettingsIcon,
-  //  },
-  //  {
-  //   title: "Get Help",
-  //   url: "#",
-  //   icon: HelpCircle,
-  //  },
-  //  {
-  //   title: "Search",
-  //   url: "#",
-  //   icon: SearchIcon,
-  //  },
-  // ],
+  navSecondary: [
+   {
+    title: "Subscription",
+    url: "subscription",
+    icon: SparkleIcon,
+   },
+  ],
   // documents: [
   //  {
   //   name: "Data Library",
@@ -155,8 +147,8 @@ export function AppSidebar({ isSidebarOpen, ...props }: AppSidebarProps) {
    </SidebarHeader>
    <SidebarContent>
     <NavMain items={sidebarMenus.navMain} />
-    {/* <NavDocuments items={data.documents} /> */}
-    {/* <NavSecondary items={data.navSecondary} className="mt-auto" /> */}
+    {/* <NavDocuments items={sidebarMenus.documents} /> */}
+    <NavSecondary items={sidebarMenus.navSecondary} className="mt-auto" />
    </SidebarContent>
    <SidebarFooter>
     <NavUser user={sidebarMenus.user} isSidebarOpen={isSidebarOpen} />

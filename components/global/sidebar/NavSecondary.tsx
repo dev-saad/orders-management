@@ -6,10 +6,9 @@ import {
  SidebarGroup,
  SidebarGroupContent,
  SidebarMenu,
- SidebarMenuButton,
- SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { LucideIcon } from "lucide-react";
+import MenuItem from "./MenuItem";
 
 export function NavSecondary({
  items,
@@ -26,14 +25,7 @@ export function NavSecondary({
    <SidebarGroupContent>
     <SidebarMenu>
      {items.map((item) => (
-      <SidebarMenuItem key={item.title}>
-       <SidebarMenuButton asChild>
-        <a href={item.url}>
-         <item.icon />
-         <span>{item.title}</span>
-        </a>
-       </SidebarMenuButton>
-      </SidebarMenuItem>
+      <MenuItem item={item} key={item.url} />
      ))}
     </SidebarMenu>
    </SidebarGroupContent>

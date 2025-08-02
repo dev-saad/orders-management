@@ -15,11 +15,10 @@ import {
  SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { useBuildHref } from "@/hooks/useBuildHref";
-import { securedPath } from "@/lib/config";
 import { cn } from "@/lib/utils";
 import { CircleFadingPlusIcon, LucideIcon } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import MenuItem from "./MenuItem";
 
 export function NavMain({
  items,
@@ -30,9 +29,7 @@ export function NavMain({
   icon?: LucideIcon;
  }[];
 }) {
- const router = useRouter();
  const buildHref = useBuildHref();
- const pathname = usePathname();
  return (
   <SidebarGroup>
    <SidebarGroupContent className="flex flex-col gap-2">
@@ -52,17 +49,20 @@ export function NavMain({
         </DropdownMenuTrigger>
        </SidebarMenuButton>
        <DropdownMenuContent className="w-56 rounded-lg">
-        <DropdownMenuItem
-         onClick={() => router.push(buildHref("newOrderSheet", true))}>
-         New order
+        <DropdownMenuItem asChild>
+         <Link prefetch href={buildHref("newOrderSheet", true)}>
+          New order
+         </Link>
         </DropdownMenuItem>
-        <DropdownMenuItem
-         onClick={() => router.push(buildHref("newProductSheet", true))}>
-         New product
+        <DropdownMenuItem asChild>
+         <Link prefetch href={buildHref("newProductSheet", true)}>
+          New product
+         </Link>
         </DropdownMenuItem>
-        <DropdownMenuItem
-         onClick={() => router.push(buildHref("newCustomerSheet", true))}>
-         New Customer
+        <DropdownMenuItem asChild>
+         <Link prefetch href={buildHref("newCustomerSheet", true)}>
+          New customer
+         </Link>
         </DropdownMenuItem>
        </DropdownMenuContent>
       </DropdownMenu>
@@ -70,20 +70,7 @@ export function NavMain({
     </SidebarMenu>
     <SidebarMenu>
      {items.map((item) => (
-      <SidebarMenuItem key={item.title}>
-       <SidebarMenuButton
-        tooltip={item.title}
-        className="duration-300"
-        variant={
-         pathname === `${securedPath}/${item.url}` ? "activeLink" : "default"
-        }
-        asChild>
-        <Link href={item.url}>
-         {item.icon && <item.icon />}
-         <span>{item.title}</span>
-        </Link>
-       </SidebarMenuButton>
-      </SidebarMenuItem>
+      <MenuItem item={item} key={item.url} />
      ))}
     </SidebarMenu>
    </SidebarGroupContent>

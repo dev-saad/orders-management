@@ -18,8 +18,7 @@ import {
 } from "@/components/ui/sidebar";
 import { loginPath } from "@/lib/config";
 import { logout } from "@/lib/supabase/actions/server/user";
-import { EllipsisVerticalIcon, LogOutIcon, SparkleIcon } from "lucide-react";
-import Link from "next/link";
+import { EllipsisVerticalIcon, LogOutIcon } from "lucide-react";
 import { redirect, useRouter } from "next/navigation";
 import { toast } from "sonner";
 
@@ -91,12 +90,6 @@ export function NavUser({
         <CreditCardIcon />
         Billing
        </DropdownMenuItem> */}
-       <DropdownMenuItem asChild>
-        <Link href="subscription">
-         <SparkleIcon />
-         Subscription
-        </Link>
-       </DropdownMenuItem>
        {/* <DropdownMenuItem>
         <MessageSquareDotIcon />
         Notifications
