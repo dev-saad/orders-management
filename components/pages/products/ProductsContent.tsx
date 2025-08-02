@@ -27,7 +27,7 @@ const ProductsContent = ({ data }: { data: ProductType[] }) => {
     <div className="flex items-center gap-2 ml-auto">
      <Link
       href={buildHref("newProductSheet", "true")}
-      prefetch
+      shallow
       className={cn(buttonVariants({}))}>
       <PlusCircle />
       New product
@@ -63,8 +63,13 @@ const ProductsContent = ({ data }: { data: ProductType[] }) => {
     contextMenuItems={[
      {
       name: "Edit",
-      link: (row) =>
-       buildHref("editProductSheet", "true") + `&id=${row.getValue("id")}`,
+      href: {
+       link: (row) =>
+        buildHref("editProductSheet", "true") + `&id=${row.getValue("id")}`,
+       shallow: true,
+       prefetch: true,
+       scroll: false,
+      },
      },
      {
       name: "Delete",

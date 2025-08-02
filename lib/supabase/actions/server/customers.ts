@@ -111,8 +111,6 @@ export const getCustomerByPhone = async (phone: string) => {
  return data;
 };
 export const getCustomerById = async (id: string) => {
- console.log("getCustomerById called with:", id);
-
  const { data, error } = await supabase
   .from("customers")
   .select("id, name, phone, address, city, created_at")

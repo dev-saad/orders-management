@@ -1,3 +1,5 @@
+// app/dashboard/layout.tsx (server component)
+import ClientLayout from "@/components/global/ClientLayout";
 import DashboardLayout from "@/components/global/DashboardLayout";
 import {
  EditCustomerSheet,
@@ -27,11 +29,12 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({
  children,
-}: Readonly<{
+}: {
  children: React.ReactNode;
-}>) {
+}) {
  const customers = await getCustomers();
  const products = await getProducts({});
+
  return (
   <DashboardLayout>
    <EditCustomerSheet />
@@ -40,7 +43,9 @@ export default async function RootLayout({
    <NewOrderSheet customers={customers} products={products} />
    <EditProductSheet />
    <EditOrderSheet products={products} />
-   <div className="flex flex-col gap-7">{children}</div>
+   <ClientLayout>
+    <div className="flex flex-col gap-7">{children}</div>
+   </ClientLayout>
   </DashboardLayout>
  );
 }

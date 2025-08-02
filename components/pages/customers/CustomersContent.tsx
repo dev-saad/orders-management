@@ -30,6 +30,7 @@ const CustomersContent = ({ data }: { data: CustomerType[] }) => {
     <div className="flex items-center gap-2 ml-auto">
      <Link
       href={buildHref("newCustomerSheet", "true")}
+      shallow
       className={cn(buttonVariants({}))}>
       <PlusCircleIcon />
       New customer
@@ -65,8 +66,13 @@ const CustomersContent = ({ data }: { data: CustomerType[] }) => {
     contextMenuItems={[
      {
       name: "Edit",
-      link: (row) =>
-       buildHref("editCustomerSheet", "true") + `&id=${row.getValue("id")}`,
+      href: {
+       link: (row) =>
+        buildHref("editCustomerSheet", "true") + `&id=${row.getValue("id")}`,
+       shallow: true,
+       prefetch: true,
+       scroll: false,
+      },
      },
      {
       name: "Delete",

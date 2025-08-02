@@ -3,8 +3,6 @@ import { CustomerType } from "@/lib/types/customerTypes";
 import { supabase } from "../../client";
 
 export const getCustomerById = async (id: string) => {
- console.log("getCustomerById called with:", id);
-
  const { data, error } = await supabase
   .from("customers")
   .select("id, name, phone, address, city, created_at")

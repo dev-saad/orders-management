@@ -42,7 +42,12 @@ interface DataTableProps<TData, TValue> {
   name: string;
   action?: (row: Row<TData>) => Promise<void> | void;
   hover?: (row: Row<TData>) => Promise<void> | void;
-  link?: (row: Row<TData>) => string;
+  href?: {
+   link: (row: Row<TData>) => string;
+   shallow?: boolean;
+   prefetch?: boolean;
+   scroll?: boolean;
+  };
   variant?: "default" | "destructive";
  }[];
 }
@@ -137,9 +142,15 @@ export function DataTable<TData extends { id: IdType }, TValue>({
              onClick={() => item.action && item.action(row)}
              onMouseOver={() => item.hover && item.hover(row)}
              variant={item.variant || "default"}
-             asChild={!!item.link}>
-             {item.link ? (
-              <Link href={item.link(row)}>{item.name}</Link>
+             asChild={!!item.href?.link}>
+             {item.href?.link ? (
+              <Link
+               href={item?.href?.link(row)}
+               prefetch={item.href.prefetch}
+               shallow={item.href.shallow}
+               scroll={item.href.scroll}>
+               {item.name}
+              </Link>
              ) : (
               item.name
              )}

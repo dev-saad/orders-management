@@ -54,6 +54,7 @@ const OrdersContent = ({ data }: { data: OrderType[] }) => {
     <div className="flex items-center gap-2 ml-auto">
      <Link
       href={buildHref("newOrderSheet", "true")}
+      shallow
       prefetch
       className={cn(buttonVariants({}))}>
       <PlusCircleIcon />
@@ -88,8 +89,13 @@ const OrdersContent = ({ data }: { data: OrderType[] }) => {
     contextMenuItems={[
      {
       name: "Edit",
-      link: (row) =>
-       buildHref("editOrderSheet", "true") + `&id=${row.getValue("id")}`,
+      href: {
+       link: (row) =>
+        buildHref("editOrderSheet", "true") + `&id=${row.getValue("id")}`,
+       shallow: true,
+       prefetch: true,
+       scroll: false,
+      },
      },
      {
       name: "Delete",

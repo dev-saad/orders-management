@@ -166,7 +166,6 @@ const NewOrderForm = ({
             form.setValue("customerAddress", selectedCustomer.address);
             form.setValue("customerCity", selectedCustomer.city);
            }
-           console.log(value);
           }}
           aria-invalid={!!form.formState.errors.customerName?.message}
           required

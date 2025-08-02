@@ -17,7 +17,10 @@ const Filters = ({
  searchPlaceholder?: string;
 }) => {
  const [dateRange, setDateRange] = useQueryState<DateRange | undefined>(
-  "dateRange"
+  "dateRange",
+  {
+   debounce: 100,
+  }
  );
  const [searchTerm, setSearchTerm] = useQueryState<string>("search", {
   defaultValue: "",

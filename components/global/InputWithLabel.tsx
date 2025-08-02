@@ -228,7 +228,7 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
        if (setValue) setValue(val);
        if (onSelectChange) onSelectChange(val);
        if (updateParam) {
-        router.push(buildHref(updateParam.paramName, val));
+        router.push(buildHref(updateParam.paramName, val), { scroll: false });
        }
       }}
       defaultValue={(inputProps.defaultValue as string) || ""}

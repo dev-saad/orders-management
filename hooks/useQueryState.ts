@@ -14,7 +14,6 @@ type QueryParamOptions<T extends QueryValue> = {
  defaultValue?: T;
  debounce?: number;
  removeParam?: string[];
- prefetchToggle?: boolean; // NEW
 };
 
 function encodeValue(val: QueryValue): string | undefined {
@@ -49,12 +48,12 @@ export function useQueryState<T extends QueryValue>(
  options?: QueryParamOptions<T>
 ) {
  const searchParams = useSearchParams();
- const router = useRouter();
  const debounceRef = useRef<NodeJS.Timeout | null>(null);
+ const router = useRouter();
 
  const currentValue: T = useMemo(() => {
   return decodeValue<T>(searchParams.get(key), options?.defaultValue);
- }, [searchParams, key]);
+ }, [searchParams, key, options?.defaultValue]);
 
  const [pendingValue, setPendingValue] = useState<T>(currentValue);
 
@@ -62,22 +61,10 @@ export function useQueryState<T extends QueryValue>(
   if (JSON.stringify(currentValue) !== JSON.stringify(pendingValue)) {
    setPendingValue(currentValue);
   }
- }, [currentValue]);
-
- // 🔁 Prefetch toggle param (only works for boolean values)
- useEffect(() => {
-  if (!options?.prefetchToggle || typeof currentValue !== "boolean") return;
-
-  const params = new URLSearchParams(searchParams);
-  params.set(key, String(!currentValue)); // toggle
-  const target = `?${params.toString()}`;
-  router.prefetch(target);
- }, [currentValue, key, searchParams, router, options?.prefetchToggle]);
+ }, [currentValue, pendingValue]);
 
  const setValue = useCallback(
   (val: T) => {
-   setPendingValue(val);
-
    const updateURL = () => {
     const params = new URLSearchParams(searchParams);
     const encoded = encodeValue(val);
@@ -94,7 +81,12 @@ export function useQueryState<T extends QueryValue>(
      params.set(key, encoded);
     }
 
-    router.replace(`?${params.toString()}`);
+    router.replace(`?${params.toString()}`, { scroll: false });
+    // if (options?.debounce) {
+    //  setPendingValue(val);
+    // } else {
+    //  window.history.replaceState(null, "", `?${params.toString()}`);
+    // }
    };
 
    if (options?.debounce) {
@@ -104,7 +96,7 @@ export function useQueryState<T extends QueryValue>(
     updateURL();
    }
   },
-  [key, searchParams, router, options]
+  [key, searchParams, options, router]
  );
 
  return [pendingValue, setValue] as const;
