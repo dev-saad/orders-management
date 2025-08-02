@@ -9,6 +9,7 @@ import { CustomSheetContent, CustomSheetHeader } from "../CustomSheet";
 export const NewCustomerSheet = () => {
  const [open, setOpen] = useQueryState("newCustomerSheet", {
   defaultValue: false,
+  prefetchToggle: true,
  });
  return (
   <Sheet open={open} onOpenChange={setOpen}>
