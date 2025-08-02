@@ -14,6 +14,7 @@ type QueryParamOptions<T extends QueryValue> = {
  defaultValue?: T;
  debounce?: number;
  removeParam?: string[];
+ prefetchToggle?: boolean; // NEW
 };
 
 function encodeValue(val: QueryValue): string | undefined {
@@ -53,18 +54,25 @@ export function useQueryState<T extends QueryValue>(
 
  const currentValue: T = useMemo(() => {
   return decodeValue<T>(searchParams.get(key), options?.defaultValue);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
  }, [searchParams, key]);
 
  const [pendingValue, setPendingValue] = useState<T>(currentValue);
 
- // sync back when URL changes (e.g. via back/forward)
  useEffect(() => {
   if (JSON.stringify(currentValue) !== JSON.stringify(pendingValue)) {
    setPendingValue(currentValue);
   }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
  }, [currentValue]);
+
+ // 🔁 Prefetch toggle param (only works for boolean values)
+ useEffect(() => {
+  if (!options?.prefetchToggle || typeof currentValue !== "boolean") return;
+
+  const params = new URLSearchParams(searchParams);
+  params.set(key, String(!currentValue)); // toggle
+  const target = `?${params.toString()}`;
+  router.prefetch(target);
+ }, [currentValue, key, searchParams, router, options?.prefetchToggle]);
 
  const setValue = useCallback(
   (val: T) => {
@@ -81,7 +89,7 @@ export function useQueryState<T extends QueryValue>(
      encoded === encodedDefault
     ) {
      params.delete(key);
-     options?.removeParam?.forEach((param) => params.delete(param));
+     options?.removeParam?.forEach((p) => params.delete(p));
     } else {
      params.set(key, encoded);
     }

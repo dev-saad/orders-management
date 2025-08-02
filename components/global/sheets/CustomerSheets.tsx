@@ -27,7 +27,6 @@ export const NewCustomerSheet = () => {
 export const EditCustomerSheet = () => {
  const [open, setOpen] = useQueryState<boolean>("editCustomerSheet", {
   defaultValue: false,
-  removeParam: ["id"],
  });
  return (
   <Sheet open={open} onOpenChange={setOpen}>
