@@ -15,7 +15,7 @@ export const NewOrderSheet = ({
  customers: CustomerType[];
  products: ProductType[];
 }) => {
- const [open, setOpen] = useQueryState("newOrderSheet", {
+ const [open, setOpen] = useQueryState<boolean>("newOrderSheet", {
   defaultValue: false,
  });
  return (
