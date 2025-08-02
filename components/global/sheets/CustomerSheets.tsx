@@ -29,6 +29,7 @@ export const EditCustomerSheet = () => {
  const [open, setOpen] = useQueryState<boolean>("editCustomerSheet", {
   defaultValue: false,
   prefetchToggle: true,
+  removeParam: ["id"],
  });
  return (
   <Sheet open={open} onOpenChange={setOpen}>
