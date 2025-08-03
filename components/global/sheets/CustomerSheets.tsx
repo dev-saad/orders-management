@@ -2,7 +2,7 @@
 
 import EditCustomerForm from "@/components/pages/customers/EditCustomerForm";
 import NewCustomerForm from "@/components/pages/customers/NewCustomerForm";
-import { Sheet, SheetTrigger } from "@/components/ui/sheet";
+import { Sheet } from "@/components/ui/sheet";
 import { useQueryState } from "@/hooks/useQueryState";
 import { CustomSheetContent, CustomSheetHeader } from "../CustomSheet";
 
@@ -11,8 +11,7 @@ export const NewCustomerSheet = () => {
   defaultValue: false,
  });
  return (
-  <Sheet open={open} onOpenChange={setOpen}>
-   <SheetTrigger className="sr-only">New customer</SheetTrigger>
+  <Sheet open={open} onOpenChange={setOpen} modal>
    <CustomSheetContent>
     <CustomSheetHeader
      title="Add new customer"
@@ -31,7 +30,6 @@ export const EditCustomerSheet = () => {
  });
  return (
   <Sheet open={open} onOpenChange={setOpen}>
-   <SheetTrigger className="sr-only">Edit customer</SheetTrigger>
    <CustomSheetContent>
     <CustomSheetHeader
      title="Edit customer"

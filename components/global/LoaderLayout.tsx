@@ -4,7 +4,7 @@ import { Loader } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useTransition } from "react";
 
-export default function ClientLayout({
+export default function LoaderLayout({
  children,
 }: {
  children: React.ReactNode;

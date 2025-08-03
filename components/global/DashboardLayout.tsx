@@ -1,13 +1,22 @@
 "use client";
-import React, { ReactNode, useState } from "react";
+import { useRouter } from "next/navigation";
+import React, { ReactNode, useEffect, useState } from "react";
 import { SidebarInset, SidebarProvider } from "../ui/sidebar";
 import { Toaster } from "../ui/sonner";
 import DashboardHeader from "./DashboardHeader";
 import Footer from "./Footer";
 import { AppSidebar } from "./sidebar/Sidebar";
 
-const DashboardLayout = ({ children }: { children: ReactNode }) => {
+const DashboardLayout = ({ children, ...props }: { children: ReactNode }) => {
  const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(true);
+ const router = useRouter();
+ useEffect(() => {
+  const scrollY = window.scrollY;
+
+  requestAnimationFrame(() => {
+   window.scrollTo(0, scrollY);
+  });
+ }, [router]);
  return (
   <SidebarProvider
    style={
@@ -16,7 +25,8 @@ const DashboardLayout = ({ children }: { children: ReactNode }) => {
     } as React.CSSProperties
    }
    open={isSidebarOpen}
-   onOpenChange={(open) => setIsSidebarOpen(open)}>
+   onOpenChange={(open) => setIsSidebarOpen(open)}
+   {...props}>
    <AppSidebar variant="inset" isSidebarOpen={isSidebarOpen} />
    <SidebarInset>
     <DashboardHeader />

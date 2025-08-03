@@ -81,12 +81,12 @@ export function useQueryState<T extends QueryValue>(
      params.set(key, encoded);
     }
 
-    router.replace(`?${params.toString()}`, { scroll: false });
-    // if (options?.debounce) {
-    //  setPendingValue(val);
-    // } else {
-    //  window.history.replaceState(null, "", `?${params.toString()}`);
-    // }
+    if (options?.debounce) {
+     router.push(`?${params.toString()}`, { scroll: false });
+     setPendingValue(val);
+    } else {
+     window.history.pushState(null, "", `?${params.toString()}`);
+    }
    };
 
    if (options?.debounce) {

@@ -31,6 +31,7 @@ const CustomersContent = ({ data }: { data: CustomerType[] }) => {
      <Link
       href={buildHref("newCustomerSheet", "true")}
       shallow
+      scroll={false}
       className={cn(buttonVariants({}))}>
       <PlusCircleIcon />
       New customer

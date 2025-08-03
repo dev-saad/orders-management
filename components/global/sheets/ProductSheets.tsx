@@ -2,7 +2,7 @@
 
 import EditProductForm from "@/components/pages/products/EditProductForm";
 import NewProductForm from "@/components/pages/products/NewProductForm";
-import { Sheet, SheetTrigger } from "@/components/ui/sheet";
+import { Sheet } from "@/components/ui/sheet";
 import { useQueryState } from "@/hooks/useQueryState";
 import { CustomSheetContent, CustomSheetHeader } from "../CustomSheet";
 
@@ -12,7 +12,6 @@ export const NewProductSheet = () => {
  });
  return (
   <Sheet open={open} onOpenChange={setOpen}>
-   <SheetTrigger className="sr-only">New product</SheetTrigger>
    <CustomSheetContent>
     <CustomSheetHeader
      title="Add new product"
@@ -32,7 +31,6 @@ export const EditProductSheet = () => {
  });
  return (
   <Sheet open={open} onOpenChange={setOpen}>
-   <SheetTrigger className="sr-only">Edit product</SheetTrigger>
    <CustomSheetContent>
     <CustomSheetHeader
      title="Edit product"
