@@ -16,7 +16,7 @@ import {
 } from "@/lib/supabase/actions/client/customers";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect } from "react";
+import { Suspense, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -77,73 +77,75 @@ const EditCustomerForm = () => {
   }
  };
  return (
-  <Form {...form}>
-   <CustomForm
-    onSubmit={form.handleSubmit(handleEditCustomer)}
-    className=""
-    autoComplete="off"
-    loading={form.formState.isSubmitting}
-    closeBtnAction={() => form.reset()}
-    type="sheet">
-    <FormField
-     control={form.control}
-     name="name"
-     render={({ field }) => (
-      <InputWithLabel
-       label="Name"
-       id="name"
-       field={field}
-       placeholder="Enter customer name"
-       formType="form"
-      />
-     )}
-    />
-    <FormField
-     control={form.control}
-     name="phone"
-     render={({ field }) => (
-      <InputWithLabel
-       label="Phone"
-       id="phone"
-       placeholder="Customer phone number"
-       field={field}
-       type="tel"
-       formType="form"
-       className="appearance-none"
-       required
-      />
-     )}
-    />
-    <FormField
-     control={form.control}
-     name="address"
-     render={({ field }) => (
-      <InputWithLabel
-       label="Address"
-       id="address"
-       field={field}
-       placeholder="Enter customer address"
-       formType="form"
-      />
-     )}
-    />
-    <FormField
-     control={form.control}
-     name="city"
-     render={({ field }) => (
-      <CustomCombobox
-       items={cities}
-       placeholder="Select customer city"
-       searchPlaceholder="Search city"
-       label="City"
-       formType="form"
-       field={field}
-       modal
-      />
-     )}
-    />
-   </CustomForm>
-  </Form>
+  <Suspense fallback={"loading...."}>
+   <Form {...form}>
+    <CustomForm
+     onSubmit={form.handleSubmit(handleEditCustomer)}
+     className=""
+     autoComplete="off"
+     loading={form.formState.isSubmitting}
+     closeBtnAction={() => form.reset()}
+     type="sheet">
+     <FormField
+      control={form.control}
+      name="name"
+      render={({ field }) => (
+       <InputWithLabel
+        label="Name"
+        id="name"
+        field={field}
+        placeholder="Enter customer name"
+        formType="form"
+       />
+      )}
+     />
+     <FormField
+      control={form.control}
+      name="phone"
+      render={({ field }) => (
+       <InputWithLabel
+        label="Phone"
+        id="phone"
+        placeholder="Customer phone number"
+        field={field}
+        type="tel"
+        formType="form"
+        className="appearance-none"
+        required
+       />
+      )}
+     />
+     <FormField
+      control={form.control}
+      name="address"
+      render={({ field }) => (
+       <InputWithLabel
+        label="Address"
+        id="address"
+        field={field}
+        placeholder="Enter customer address"
+        formType="form"
+       />
+      )}
+     />
+     <FormField
+      control={form.control}
+      name="city"
+      render={({ field }) => (
+       <CustomCombobox
+        items={cities}
+        placeholder="Select customer city"
+        searchPlaceholder="Search city"
+        label="City"
+        formType="form"
+        field={field}
+        modal
+       />
+      )}
+     />
+    </CustomForm>
+   </Form>
+  </Suspense>
  );
 };
 

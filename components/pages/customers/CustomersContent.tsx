@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import { PlusCircleIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Suspense, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 const CustomersContent = ({ data }: { data: CustomerType[] }) => {
@@ -21,84 +21,82 @@ const CustomersContent = ({ data }: { data: CustomerType[] }) => {
  const router = useRouter();
  const buildHref = useBuildHref();
  return (
-  <Suspense fallback="Loading...">
-   <div>
-    <DataTableHeader>
-     <Filters
-      className="w-full"
-      searchPlaceholder="Search by customer details or id"
-     />
-     <div className="flex items-center gap-2 ml-auto">
-      <Link
-       href={buildHref("newCustomerSheet", "true")}
-       shallow
-       scroll={false}
-       className={cn(buttonVariants({}))}>
-       <PlusCircleIcon />
-       New customer
-      </Link>
-      {selectedRows.length > 0 && (
-       <DeleteAlertDialog
-        title="Are absolutely sure?"
-        subtitle="This action cannot be undone. This will permanently delete the selected customers."
-        onClick={async () => {
-         toast.loading("Deleting selected customers", {
+  <div>
+   <DataTableHeader>
+    <Filters
+     className="w-full"
+     searchPlaceholder="Search by customer details or id"
+    />
+    <div className="flex items-center gap-2 ml-auto">
+     <Link
+      href={buildHref("newCustomerSheet", "true")}
+      shallow
+      scroll={false}
+      className={cn(buttonVariants({}))}>
+      <PlusCircleIcon />
+      New customer
+     </Link>
+     {selectedRows.length > 0 && (
+      <DeleteAlertDialog
+       title="Are absolutely sure?"
+       subtitle="This action cannot be undone. This will permanently delete the selected customers."
+       onClick={async () => {
+        toast.loading("Deleting selected customers", {
+         id: "delete-customers",
+        });
+        try {
+         await deleteCustomers(selectedRows);
+         toast.success("Customers deleted successfully", {
           id: "delete-customers",
          });
-         try {
-          await deleteCustomers(selectedRows);
-          toast.success("Customers deleted successfully", {
-           id: "delete-customers",
-          });
-          setSelectedRows([]);
-         } catch (error) {
-          toast.error(error instanceof Error && error.message);
-         } finally {
-          router.refresh();
-         }
-        }}
-       />
-      )}
-     </div>
-    </DataTableHeader>
-    <DataTable
-     columns={customerColumns}
-     data={data}
-     setSelectedRows={setSelectedRows}
-     contextMenuItems={[
-      {
-       name: "Edit",
-       href: {
-        link: (row) =>
-         buildHref("editCustomerSheet", "true") + `&id=${row.getValue("id")}`,
-        shallow: true,
-        prefetch: true,
-        scroll: false,
-       },
-      },
-      {
-       name: "Delete",
-       action: async (row) => {
-        try {
-         toast.loading("Deleting customer", { id: "delete-customer" });
-         await deleteCustomers([row.getValue("id")]);
-         toast.success("Customer deleted successfully", {
-          id: "delete-customer",
-         });
+         setSelectedRows([]);
         } catch (error) {
-         toast.error(error instanceof Error && error.message, {
-          id: "delete-customer",
-         });
+         toast.error(error instanceof Error && error.message);
         } finally {
          router.refresh();
         }
-       },
-       variant: "destructive",
+       }}
+      />
+     )}
+    </div>
+   </DataTableHeader>
+   <DataTable
+    columns={customerColumns}
+    data={data}
+    setSelectedRows={setSelectedRows}
+    contextMenuItems={[
+     {
+      name: "Edit",
+      href: {
+       link: (row) =>
+        buildHref("editCustomerSheet", "true") + `&id=${row.getValue("id")}`,
+       shallow: true,
+       prefetch: true,
+       scroll: false,
       },
-     ]}
-    />
-   </div>
-  </Suspense>
+     },
+     {
+      name: "Delete",
+      action: async (row) => {
+       try {
+        toast.loading("Deleting customer", { id: "delete-customer" });
+        await deleteCustomers([row.getValue("id")]);
+        toast.success("Customer deleted successfully", {
+         id: "delete-customer",
+        });
+       } catch (error) {
+        toast.error(error instanceof Error && error.message, {
+         id: "delete-customer",
+        });
+       } finally {
+        router.refresh();
+       }
+      },
+      variant: "destructive",
+     },
+    ]}
+   />
+  </div>
  );
 };
 
