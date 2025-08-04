@@ -22,7 +22,7 @@ export const Pricing = () => {
    />
 
    {/* Pricing Cards */}
-   <div className="grid w-full max-w-xl gap-6 grid-cols-1">
+   <div className="grid w-full max-w-4xl gap-6 grid-cols-1 sm:grid-cols-2">
     {TIERS.map((tier, i) => (
      <PricingCard key={i} tier={tier} paymentFrequency={selectedPaymentFreq} />
     ))}
