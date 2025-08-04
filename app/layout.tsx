@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ThemeProvider } from "next-themes";
 import { Geist } from "next/font/google";
+import { Suspense } from "react";
 import { Toaster } from "sonner";
 import "./globals.css";
 
@@ -33,8 +34,10 @@ export default function RootLayout({
      defaultTheme="system"
      enableSystem
      disableTransitionOnChange>
-     {children}
-     <Toaster richColors position="top-center" />
+     <Suspense>
+      {children}
+      <Toaster richColors position="top-center" />
+     </Suspense>
     </ThemeProvider>
    </body>
   </html>

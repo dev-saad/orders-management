@@ -87,10 +87,12 @@ export function DataTable<TData extends { id: IdType }, TValue>({
      .rows.map((row) => (row.original as { id?: string | number })?.id)
    );
   }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
  }, [rowSelection]);
 
  useEffect(() => {
   if (setTable) setTable(table);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
  }, []);
  return (
   <div
