@@ -4,15 +4,16 @@ import { cities } from "@/lib/config";
 import { Status } from "@/lib/enums/orderEnums";
 import { statusOptions } from "@/lib/options";
 import { NewOrderSchema } from "@/lib/schemas/orderSchemas";
+import { createOrder } from "@/lib/supabase/actions/client/orders";
 import {
  getCustomerIdByPhoneName,
  verifyAddCustomer,
 } from "@/lib/supabase/actions/server/customers";
-import { createOrder } from "@/lib/supabase/actions/server/orders";
 import { CustomerType } from "@/lib/types/customerTypes";
 import { ProductType } from "@/lib/types/productTypes";
 import { cn } from "@/lib/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { randomUUID } from "crypto";
 import { Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -169,13 +170,12 @@ const NewOrderForm = ({
           }}
           aria-invalid={!!form.formState.errors.customerName?.message}
           required
-          modal
          />
-         {form.formState.errors.customerName?.message && (
+         {/* {form.formState.errors.customerName?.message && (
           <div className="text-red-500 text-sm mt-2">
            {form.formState.errors.customerName?.message}
           </div>
-         )}
+         )} */}
         </div>
        );
       }}
@@ -314,6 +314,7 @@ const NewOrderForm = ({
           )}
          />
          {productVariants?.map((variant, variantIndex) => {
+          // Set the variant name in the form state
           form.setValue(
            `products.${index}.variants.${variantIndex}.name`,
            variant.name
@@ -322,7 +323,7 @@ const NewOrderForm = ({
            <FormField
             key={variant.name}
             control={form.control}
-            name={`products.${index}.variants.${variantIndex}.value`}
+            name={`products.${index}.variants.${variantIndex}.option_value`}
             render={({ field: variantField }) => (
              <InputWithLabel
               id={`variant${variant.name}`}
@@ -330,9 +331,17 @@ const NewOrderForm = ({
               type="select"
               field={variantField}
               options={variant.options.map((opt) => ({
-               label: opt,
-               value: opt,
+               label: opt.option_name, // <-- use option_name for label
+               value: opt.id ?? randomUUID(), // <-- use option_name for value
+               disabled: (Number(opt.in_stock) ?? 0) <= 0,
+               disabledText: "(Out of stock)",
               }))}
+              onSelectChange={(e) =>
+               form.setValue(
+                `products.${index}.variants.${variantIndex}.option_name`,
+                variant.options.find((opt) => opt.id === e)?.option_name
+               )
+              }
               required
              />
             )}

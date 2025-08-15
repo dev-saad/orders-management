@@ -14,7 +14,8 @@ const ProductsSchema = z
     .array(
      z.object({
       name: z.string().optional(),
-      value: z.string().optional(),
+      option_name: z.string().optional(),
+      option_value: z.string().optional(),
      })
     )
     .optional(), // { [variantName]: selectedOption }
@@ -37,11 +38,11 @@ const ProductsSchema = z
     if (
      !product.variants ||
      product.variants.length !== selectedProduct.variants.length ||
-     product.variants.some((v) => !v.value)
+     product.variants.some((v) => !v.option_value)
     ) {
      product.variants?.some(
       (v, vIndex) =>
-       !v.value &&
+       !v.option_value &&
        ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: `Please select a ${v.name?.toLowerCase() || "option"}.`,

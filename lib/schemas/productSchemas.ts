@@ -7,19 +7,26 @@ const VariantSchema = z.object({
   .min(1, "Variant name is required")
   .transform((name) => capitalize(name)),
  options: z.array(
-  z
-   .string()
-   .min(1, "Variant option is required")
-   .transform((option) => capitalize(option))
+  z.object({
+   id: z.string().uuid().optional(),
+   option_name: z
+    .string()
+    .min(1, "Variant option is required")
+    .transform((option) => capitalize(option)),
+   buying_price: z.string().min(1, "required"),
+   selling_price: z.string().min(1, "required"),
+   in_stock: z.string().optional(),
+  })
  ),
 });
 
 export const NewProductSchema = z.object({
  name: z.string().min(1, "Your product name is required"),
- buyingPrice: z.string().min(1, "Buying price is required"),
- sellingPrice: z.string().min(1, "Selling price is required"),
- packagingCost: z.string().min(1, "Packaging cost is required"),
- extraCost: z.string().optional(),
+ buying_price: z.string().min(1, "Buying price is required"),
+ selling_price: z.string().min(1, "Selling price is required"),
+ packaging_cost: z.string().min(1, "Packaging cost is required"),
+ extra_cost: z.string().optional(),
+ in_stock: z.string().optional(),
  variants: z
   .array(VariantSchema)
   .optional()

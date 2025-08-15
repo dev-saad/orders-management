@@ -5,7 +5,7 @@ export type OrderItem = {
  name: string;
  quantity: number;
  price: number;
- variants: { name: string; value: string }[];
+ variants: { name: string; option_name: string; option_value: string }[];
 };
 
 // Data table
@@ -38,7 +38,7 @@ export type OrderType = {
  order_items: [
   {
    id?: string; // For edit order, this will be the order item ID
-   variants: { name: string; value: string }[];
+   variants: { name: string; option_name: string; option_value: string }[];
    product: {
     id: string;
     name: string;

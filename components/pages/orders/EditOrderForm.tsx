@@ -9,6 +9,7 @@ import {
 import { ProductType } from "@/lib/types/productTypes";
 import { cn } from "@/lib/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { randomUUID } from "crypto";
 import { Trash2 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -239,6 +240,7 @@ const EditOrderForm = ({ products }: { products: ProductType[] }) => {
          )}
         />
         {productVariants?.map((variant, variantIndex) => {
+         // Set the variant name in the form state
          form.setValue(
           `products.${index}.variants.${variantIndex}.name`,
           variant.name
@@ -247,7 +249,7 @@ const EditOrderForm = ({ products }: { products: ProductType[] }) => {
           <FormField
            key={variant.name}
            control={form.control}
-           name={`products.${index}.variants.${variantIndex}.value`}
+           name={`products.${index}.variants.${variantIndex}.option_value`}
            render={({ field: variantField }) => (
             <InputWithLabel
              id={`variant${variant.name}`}
@@ -255,9 +257,17 @@ const EditOrderForm = ({ products }: { products: ProductType[] }) => {
              type="select"
              field={variantField}
              options={variant.options.map((opt) => ({
-              label: opt,
-              value: opt,
+              label: opt.option_name, // <-- use option_name for label
+              value: opt.id ?? randomUUID(), // <-- use option_name for value
+              disabled: (Number(opt.in_stock) ?? 0) <= 0,
+              disabledText: "(Out of stock)",
              }))}
+             onSelectChange={(e) =>
+              form.setValue(
+               `products.${index}.variants.${variantIndex}.option_name`,
+               variant.options.find((opt) => opt.id === e)?.option_name
+              )
+             }
              required
             />
            )}

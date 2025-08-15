@@ -48,6 +48,13 @@ export async function createOrder({
  deliveryAddress: string;
  deliveryCity: string;
 }) {
+ console.log("Creating order:", {
+  customerId,
+  products,
+  status,
+  deliveryAddress,
+  deliveryCity,
+ });
  const { data: order, error: orderError } = await supabase
   .from("orders")
   .insert({
@@ -74,7 +81,7 @@ export async function createOrder({
 
  if (itemsError) throw new Error(itemsError.message);
 
- return order;
+ //  return order;
 }
 
 export async function deleteOrders(ids: IdType[]) {
