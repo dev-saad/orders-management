@@ -1,6 +1,5 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ColumnDef } from "@tanstack/react-table";
@@ -52,30 +51,30 @@ export const productColumns: ColumnDef<ProductType>[] = [
   accessorKey: "name",
   header: "Product Name",
  },
- {
-  accessorKey: "variants",
-  header: "Variants",
-  cell: ({ row }) => {
-   const variants: ProductType["variants"] = row.getValue("variants");
-   return (
-    <div className="flex flex-col gap-1">
-     {(variants?.length ?? 0) > 0
-      ? (variants ?? []).map((variant) => (
-         <div key={variant.name}>
-          <Badge>{variant.name}</Badge> :{" "}
-          <Badge variant="outline">
-           {variant.options.map(
-            (option, index) =>
-             `${option}${index === variant.options?.length - 1 ? "" : ","} `
-           )}
-          </Badge>
-         </div>
-        ))
-      : "No variant"}
-    </div>
-   );
-  },
- },
+ //  {
+ //   accessorKey: "variants",
+ //   header: "Variants",
+ //   cell: ({ row }) => {
+ //    const variants: ProductType["variants"] = row.getValue("variants");
+ //    return (
+ //     <div className="flex flex-col gap-1">
+ //      {(variants?.length ?? 0) > 0
+ //       ? (variants ?? []).map((variant) => (
+ //          <div key={variant.name}>
+ //           <Badge>{variant.name}</Badge> :{" "}
+ //           <Badge variant="outline">
+ //            {variant.options.map(
+ //             (option, index) =>
+ //              `${option}${index === variant.options?.length - 1 ? "" : ","} `
+ //            )}
+ //           </Badge>
+ //          </div>
+ //         ))
+ //       : "No variant"}
+ //     </div>
+ //    );
+ //   },
+ //  },
  {
   accessorKey: "buying_price",
   header: "Buying price",

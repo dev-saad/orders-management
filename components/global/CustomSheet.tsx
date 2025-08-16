@@ -14,7 +14,7 @@ import H4 from "./typography/H4";
 
 export const CustomSheetContent = ({ children }: { children: ReactNode }) => {
  return (
-  <SheetContent className="overflow-y-auto w-full max-w-[350px] sm:max-w-[400px] md:max-w-[600px] [&_.sheet-body]:p-4">
+  <SheetContent className="overflow-y-auto w-full max-w-[350px] sm:max-w-[400px] md:max-w-[600px] lg:max-w-[1000px] [&_.sheet-body]:p-4">
    {children}
   </SheetContent>
  );
@@ -65,11 +65,11 @@ export const CustomSheetFooter = ({
     className
    )}>
    {children || (
-    <>
-     <Button type="submit" loading={loading}>
+    <div className="flex gap-2">
+     <Button type="submit" loading={loading} className="flex-1">
       {submitBtnName || "Create"}
      </Button>
-     <SheetClose asChild>
+     <SheetClose asChild className="flex-1">
       <Button
        variant="destructiveOutline"
        onClick={closeBtnAction}
@@ -77,7 +77,7 @@ export const CustomSheetFooter = ({
        Cancel
       </Button>
      </SheetClose>
-    </>
+    </div>
    )}
   </SheetFooter>
  );

@@ -15,6 +15,7 @@ const Products = async ({
   searchTerm: search,
   dateRange: parsedDateRange,
  });
+ console.log("Products fetched:", products);
  return <ProductsContent data={products} />;
 };
 

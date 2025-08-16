@@ -53,7 +53,13 @@ interface InputWithLabelProps extends InputHTMLAttributes<HTMLInputElement> {
  date?: DateRange | undefined;
  setDate?: (date: DateRange | undefined) => void;
  dateType?: "single" | "range" | "multiple";
- options?: { label: string; value: string; color?: string }[];
+ options?: {
+  label: string;
+  value: string;
+  color?: string;
+  disabled?: boolean;
+  disabledText?: string;
+ }[];
  optionStyle?: "badge";
  value?: string;
  //  defaultValue?: string;
@@ -63,6 +69,7 @@ interface InputWithLabelProps extends InputHTMLAttributes<HTMLInputElement> {
  onSelectChange?: (val: string) => void;
  updateParam?: { paramName: string };
  insiderLabel?: string;
+ onCheckedChange?: (checked: string | boolean) => void;
 }
 
 const InputWithLabel: FC<InputWithLabelProps> = ({
@@ -87,6 +94,7 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
  onSelectChange,
  updateParam,
  insiderLabel,
+ onCheckedChange,
  //  defaultValue,
  // dateType = "single",
  ...inputProps
@@ -154,7 +162,20 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
      </Control>
     ) : type === "checkbox" ? (
      <Control>
-      <Checkbox className="cursor-pointer" {...field} />
+      <Checkbox
+       className="cursor-pointer"
+       id={id}
+       checked={field ? field.value : inputProps.checked}
+       onCheckedChange={(checked) => {
+        if (field) {
+         field.onChange(checked);
+        }
+        if (onCheckedChange) {
+         onCheckedChange(checked);
+        }
+       }}
+       {...field}
+      />
      </Control>
     ) : type === "radio" ? (
      <Control>
@@ -250,12 +271,21 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
       <SelectContent>
        <SelectGroup>
         {insiderLabel && <SelectLabel>{insiderLabel}</SelectLabel>}
-        {options?.map(({ label, value, color }) => (
-         <SelectItem key={value} value={value}>
+        {options?.map(({ label, value, color, disabled, disabledText }) => (
+         <SelectItem
+          className="w-full"
+          key={value}
+          value={value}
+          disabled={disabled}>
           {optionStyle === "badge" ? (
            <Badge className={cn(color)}>{label}</Badge>
           ) : (
-           label
+           <div className="w-full flex justify-between items-center gap-2">
+            <span>{label}</span>
+            {disabled && disabledText && (
+             <span className="text-muted-foreground">{disabledText}</span>
+            )}
+           </div>
           )}
          </SelectItem>
         ))}
@@ -266,6 +296,7 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
      <Control>
       <Input
        type={type}
+       min={inputProps.min || 0}
        id={id}
        //  defaultValue={defaultValue || ""}
        placeholder={placeholder || ""}
