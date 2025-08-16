@@ -68,7 +68,7 @@ const OrderCard = ({ data }: { data: OrderTableRow }) => {
          <div className=" gap-1 inline-flex">
           {product.variants?.map((variant) => (
            <Badge key={variant.name}>
-            {variant.name}: {variant.value}
+            {variant.name}: {variant.option_name}
            </Badge>
           ))}
          </div>
