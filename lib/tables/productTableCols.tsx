@@ -76,6 +76,10 @@ export const productColumns: ColumnDef<ProductType>[] = [
  //   },
  //  },
  {
+  accessorKey: "in_stock",
+  header: "Stocks",
+ },
+ {
   accessorKey: "buying_price",
   header: "Buying price",
   cell: ({ row }) => {

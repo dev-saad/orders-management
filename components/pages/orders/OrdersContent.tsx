@@ -1,7 +1,7 @@
 "use client";
 
 import { useBuildHref } from "@/hooks/useBuildHref";
-import { deleteOrders } from "@/lib/supabase/actions/client/orders";
+import { deleteOrders } from "@/lib/supabase/actions/server/orders";
 import { orderColumns } from "@/lib/tables/orderTableCols";
 import { IdType } from "@/lib/types";
 import { OrderType } from "@/lib/types/orderTypes";
@@ -28,7 +28,6 @@ const OrdersContent = ({ data }: { data: OrderType[] }) => {
    price: item.product?.selling_price,
    variants: item.variants,
   }));
-
   const totalPrice = products.reduce((acc, p) => acc + p.quantity * p.price, 0);
 
   return {
@@ -107,14 +106,16 @@ const OrdersContent = ({ data }: { data: OrderType[] }) => {
          { id: "delete-customer" }
         );
         await deleteOrders([row.getValue("id")]).catch((error) => {
-         toast.error(error instanceof Error && error.message);
+         toast.error(error instanceof Error && error.message, {
+          id: "delete-customer",
+         });
         });
         router.refresh();
-        toast.dismiss("delete-customer");
         toast.success(
          `Order of customer "${row.getValue(
           "customerName"
-         )}" deleted successfully`
+         )}" deleted successfully`,
+         { id: "delete-customer" }
         );
        }
       },

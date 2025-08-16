@@ -4,11 +4,11 @@ import { cities } from "@/lib/config";
 import { Status } from "@/lib/enums/orderEnums";
 import { statusOptions } from "@/lib/options";
 import { NewOrderSchema } from "@/lib/schemas/orderSchemas";
-import { createOrder } from "@/lib/supabase/actions/client/orders";
 import {
  getCustomerIdByPhoneName,
  verifyAddCustomer,
 } from "@/lib/supabase/actions/server/customers";
+import { createOrder } from "@/lib/supabase/actions/server/orders";
 import { CustomerType } from "@/lib/types/customerTypes";
 import { ProductType } from "@/lib/types/productTypes";
 import { cn } from "@/lib/utils";

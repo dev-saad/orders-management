@@ -21,7 +21,7 @@ export const isOnlyNumbers = (str: string) => {
 
 export const formatPrice = (price: string | number | unknown) => {
  const parsedPrice = parseFloat(String(price));
- const formattedPrice = new Intl.NumberFormat("bd-BD", {
+ const formattedPrice = new Intl.NumberFormat("bn-BD", {
   style: "currency",
   currency: "BDT",
  }).format(parsedPrice);

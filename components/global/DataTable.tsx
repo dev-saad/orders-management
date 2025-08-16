@@ -7,6 +7,7 @@ import {
  getSortedRowModel,
  Row,
  SortingState,
+ TableMeta,
  Table as TableType,
  useReactTable,
 } from "@tanstack/react-table";
@@ -22,7 +23,8 @@ import {
 import { IdType } from "@/lib/types";
 import { cn, copyToClipboard } from "@/lib/utils";
 import Link from "next/link";
-import { ReactNode, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { ReactNode, startTransition, useEffect, useState } from "react";
 import {
  ContextMenu,
  ContextMenuContent,
@@ -50,6 +52,7 @@ interface DataTableProps<TData, TValue> {
   };
   variant?: "default" | "destructive";
  }[];
+ meta?: TableMeta<TData>;
 }
 
 export function DataTable<TData extends { id: IdType }, TValue>({
@@ -64,6 +67,8 @@ export function DataTable<TData extends { id: IdType }, TValue>({
  const [rowSelection, setRowSelection] = useState({});
  const [contextOpen, setContextOpen] = useState("");
  const [sorting, setSorting] = useState<SortingState>([]);
+ const router = useRouter();
+
  //  const [selectedRows, setSelectedRows] = useState<IdType[]>([]);
 
  const table = useReactTable({
@@ -78,6 +83,11 @@ export function DataTable<TData extends { id: IdType }, TValue>({
   },
   onSortingChange: setSorting,
   getSortedRowModel: getSortedRowModel(),
+  meta: {
+   updateTable: () => {
+    startTransition(() => router.refresh());
+   },
+  },
  });
  useEffect(() => {
   if (setSelectedRows) {

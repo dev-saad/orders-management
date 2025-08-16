@@ -5,7 +5,7 @@ import { EditOrderSchema } from "@/lib/schemas/orderSchemas";
 import {
  getOrderById,
  updateOrder,
-} from "@/lib/supabase/actions/client/orders";
+} from "@/lib/supabase/actions/server/orders";
 import { ProductType } from "@/lib/types/productTypes";
 import { cn } from "@/lib/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -46,6 +46,7 @@ const EditOrderForm = ({ products }: { products: ProductType[] }) => {
    products: [{ id: undefined, productId: "", quantity: 1, variants: [] }],
    orderStatus: Status.Processing,
   },
+  mode: "onChange",
  });
  const {
   fields: productFields,
@@ -131,7 +132,6 @@ const EditOrderForm = ({ products }: { products: ProductType[] }) => {
  }, [products]);
 
  const handleUpdateOrder = async (data: z.infer<typeof EditOrderSchema>) => {
-  form.trigger();
   try {
    toast.loading("Updating order...", { id: "update-order" });
    await updateOrder(data.id, {
@@ -140,10 +140,9 @@ const EditOrderForm = ({ products }: { products: ProductType[] }) => {
    });
    toast.success("Order updated successfully", { id: "update-order" });
    removeParam(["editOrderSheet", "id"]);
-  } catch (error) {
-   toast.error(error instanceof Error && error.message);
-  } finally {
    router.refresh();
+  } catch (error) {
+   toast.error(error instanceof Error && error.message, { id: "update-order" });
   }
  };
  return (

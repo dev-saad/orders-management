@@ -4,55 +4,7 @@ import { Status } from "@/lib/enums/orderEnums";
 import { IdType } from "@/lib/types";
 import { OrderType } from "@/lib/types/orderTypes";
 import { ProductType } from "@/lib/types/productTypes";
-import { randomUUID } from "crypto";
 import { createClient } from "../../server";
-
-export async function createOrder({
- customerId,
- products,
- status,
- deliveryAddress,
- deliveryCity,
-}: {
- customerId: string;
- products: {
-  productId: ProductType["id"];
-  quantity: number;
-  variants?: object;
- }[];
- status: Status;
- deliveryAddress: string;
- deliveryCity: string;
-}) {
- const supabase = await createClient();
- const { data: order, error: orderError } = await supabase
-  .from("orders")
-  .insert({
-   customer_id: customerId,
-   status,
-   delivery_city: deliveryCity,
-   delivery_address: deliveryAddress,
-  })
-  .select()
-  .single();
-
- if (orderError) throw new Error(orderError.message);
-
- const orderItems = products.map((p) => ({
-  order_id: order.id,
-  product_id: p.productId,
-  quantity: p.quantity,
-  variants: p.variants,
- }));
-
- const { error: itemsError } = await supabase
-  .from("order_items")
-  .insert(orderItems);
-
- if (itemsError) throw new Error(itemsError.message);
-
- return order;
-}
 
 export const getOrders = async ({
  searchTerm = "",
@@ -105,6 +57,7 @@ export const getOrders = async ({
 
 export const getOrderById = async (id: string) => {
  const supabase = await createClient();
+
  const { data, error } = await supabase
   .from("orders")
   .select(
@@ -130,8 +83,64 @@ export const getOrderById = async (id: string) => {
  return data as unknown as OrderType;
 };
 
+export async function createOrder({
+ customerId,
+ products,
+ status,
+ deliveryAddress,
+ deliveryCity,
+}: {
+ customerId: string;
+ products: {
+  productId: ProductType["id"];
+  quantity: number;
+  variants?: object;
+ }[];
+ status: Status;
+ deliveryAddress: string;
+ deliveryCity: string;
+}) {
+ const supabase = await createClient();
+
+ console.log("Creating order:", {
+  customerId,
+  products,
+  status,
+  deliveryAddress,
+  deliveryCity,
+ });
+ const { data: order, error: orderError } = await supabase
+  .from("orders")
+  .insert({
+   customer_id: customerId,
+   status,
+   delivery_city: deliveryCity,
+   delivery_address: deliveryAddress,
+  })
+  .select()
+  .single();
+
+ if (orderError) throw new Error(orderError.message);
+
+ const orderItems = products.map((p) => ({
+  order_id: order.id,
+  product_id: p.productId,
+  quantity: p.quantity,
+  variants: p.variants,
+ }));
+
+ const { error: itemsError } = await supabase
+  .from("order_items")
+  .insert(orderItems);
+
+ if (itemsError) throw new Error(itemsError.message);
+
+ //  return order;
+}
+
 export async function deleteOrders(ids: IdType[]) {
  const supabase = await createClient();
+
  const { data, error } = await supabase.from("orders").delete().in("id", ids);
 
  if (error) throw error;
@@ -158,8 +167,9 @@ export const updateOrder = async (
    .delete()
    .eq("order_id", id);
   if (deleteError) throw new Error(deleteError.message);
+
   const orderItems = order?.products?.map((p) => ({
-   id: p.id ?? randomUUID(),
+   id: p.id ?? crypto.randomUUID(),
    order_id: id,
    product_id: p.productId,
    quantity: p.quantity,

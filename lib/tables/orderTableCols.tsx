@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ColumnDef } from "@tanstack/react-table";
 import { format } from "date-fns";
+import { toast } from "sonner";
 import { statusOptions } from "../options";
 import { updateOrder } from "../supabase/actions/server/orders";
 import { OrderItem, OrderTableRow } from "../types/orderTypes";
@@ -77,7 +78,7 @@ export const orderColumns: ColumnDef<OrderTableRow>[] = [
     </div>
    );
   },
-  cell: ({ row }) => {
+  cell: ({ row, table }) => {
    return (
     <div>
      <InputWithLabel
@@ -86,11 +87,25 @@ export const orderColumns: ColumnDef<OrderTableRow>[] = [
       options={statusOptions}
       mainClass="w-[105px]"
       className="border-0 px-0 shadow-none !ring-0 dark:bg-transparent"
-      defaultValue={row.getValue("status")}
-      setValue={async (val) => {
-       await updateOrder(row.getValue("id"), {
-        status: val,
-       });
+      value={row.getValue("status")}
+      onSelectChange={async (val) => {
+       const id = row.getValue("id") as string;
+       try {
+        await updateOrder(id, { status: val });
+        // ✅ optimistic UI update
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (table.options.meta as any)?.updateTable();
+        toast.success("Order status updated successfully", {
+         id: "update-order-status",
+        });
+       } catch (error) {
+        toast.error(
+         error instanceof Error ? error.message : "Failed to update",
+         {
+          id: "update-order-status",
+         }
+        );
+       }
       }}
       btnSize="sm"
       optionStyle="badge"
@@ -128,7 +143,7 @@ export const orderColumns: ColumnDef<OrderTableRow>[] = [
         {product.name} × {product.quantity} @ {formatPrice(product.price)} ={" "}
         {formatPrice(product.quantity * product.price)}
        </Badge>{" "}
-       {product.variants && "|"}{" "}
+       {product?.variants?.length > 0 && "|"}{" "}
        <div className=" gap-1 inline-flex">
         {product.variants?.map((variant, index) => (
          <Badge key={index}>
