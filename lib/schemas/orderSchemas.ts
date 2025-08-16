@@ -16,40 +16,74 @@ const ProductsSchema = z
       name: z.string().optional(),
       option_name: z.string().optional(),
       option_value: z.string().optional(),
+      option_stock: z.number().optional(),
      })
     )
-    .optional(), // { [variantName]: selectedOption }
+    .optional(), // when product has no variant, this is undefined
   }),
   { message: "At least one product must be selected" }
  )
- .refine(
-  (products) => {
-   const ids = products.map((p) => p.productId);
-   return new Set(ids).size === ids.length;
-  },
-  { message: "You cannot select the same product more than once." }
- )
  .superRefine((products, ctx) => {
+  // 1) Require variant selection when variants exist
   products.forEach((product, idx) => {
-   const selectedProduct = products.find(
-    (p) => p.productId === product.productId
-   );
-   if (selectedProduct?.variants?.length) {
-    if (
-     !product.variants ||
-     product.variants.length !== selectedProduct.variants.length ||
-     product.variants.some((v) => !v.option_value)
-    ) {
-     product.variants?.some(
-      (v, vIndex) =>
-       !v.option_value &&
-       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: `Please select a ${v.name?.toLowerCase() || "option"}.`,
-        path: [idx, `variants[${vIndex}].value`],
-       })
-     );
+   if (product.variants?.length) {
+    product.variants.forEach((v, vIndex) => {
+     if (!v.option_value) {
+      ctx.addIssue({
+       code: z.ZodIssueCode.custom,
+       message: `Please select a ${v.name?.toLowerCase() || "option"}.`,
+       path: [idx, "variants", vIndex, "option_value"],
+      });
+     }
+    });
+   }
+  });
+
+  // 2) Duplicate rule
+  const seenNoVariant = new Map<string, number>(); // productId -> first idx
+  const seenWithVariant = new Map<string, Set<string>>(); // productId -> set of option_value UUIDs
+
+  products.forEach((product, idx) => {
+   const hasVariants = !!product.variants?.length;
+
+   if (!hasVariants) {
+    // No variants: disallow duplicate productId
+    const pid = product.productId;
+    if (seenNoVariant.has(pid)) {
+     ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "This product is already added.",
+      path: [idx, "productId"],
+     });
+    } else {
+     seenNoVariant.set(pid, idx);
     }
+    return;
+   }
+
+   // With variants (single group for ordering):
+   // use the first variant's option_value (UUID) as the uniqueness key
+   const firstOption = product.variants && product?.variants[0]?.option_value;
+   if (!firstOption) {
+    // selection error is handled above; skip duplicate check here
+    return;
+   }
+
+   const pid = product.productId;
+   let set = seenWithVariant.get(pid);
+   if (!set) {
+    set = new Set<string>();
+    seenWithVariant.set(pid, set);
+   }
+
+   if (set.has(firstOption)) {
+    ctx.addIssue({
+     code: z.ZodIssueCode.custom,
+     message: "This variant option is already added for this product.",
+     path: [idx, "variants", 0, "option_value"],
+    });
+   } else {
+    set.add(firstOption);
    }
   });
  });

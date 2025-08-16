@@ -30,6 +30,8 @@ interface Props extends InputPropsWithoutOnSelect {
      id?: string;
      value: string;
      label: string;
+     disabled?: boolean;
+     disabledText?: string;
     }[]
   | null
   | undefined;
@@ -128,7 +130,7 @@ const CustomCombobox = ({
      </Control>
     </PopoverTrigger>
     <PopoverContent
-     className="min-w-[200px] w-full max-w-sm p-0"
+     className="min-w-[250px] w-full max-w-sm p-0"
      onOpenAutoFocus={(e) =>
       (triggerType === "input" || isMobile) && e.preventDefault()
      }>
@@ -147,6 +149,7 @@ const CustomCombobox = ({
          <CommandItem
           key={item.value}
           value={item.value}
+          disabled={item.disabled}
           onSelect={(currentValue) => {
            field.onChange(currentValue === field.value ? "" : currentValue);
            if (triggerType === "input") {
@@ -157,15 +160,15 @@ const CustomCombobox = ({
            if (onSelect) onSelect(currentValue, item.label);
            setOpen(false);
           }}>
+          {item.label} {item.disabled && item.disabledText}
           {triggerType !== "input" && (
            <CheckIcon
             className={cn(
-             "mr-2 h-4 w-4",
+             "mr-2 h-4 w-4 ml-auto",
              field.value === item.value ? "opacity-100" : "opacity-0"
             )}
            />
           )}
-          {item.label}
          </CommandItem>
         ))}
        </CommandGroup>

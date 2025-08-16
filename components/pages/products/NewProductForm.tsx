@@ -39,6 +39,8 @@ const NewProductForm = ({
    selling_price: "",
    packaging_cost: "",
    extra_cost: "",
+   in_stock: "",
+   variants: [],
   },
  });
 
@@ -365,28 +367,30 @@ const NewProductForm = ({
       </CardFooter>
      </Card>
     ))}
-    <Button
-     className="mr-auto mt-auto"
-     type="button"
-     onClick={() => {
-      const productBuyingPrice = form.getValues().buying_price || "";
-      const productSellingPrice = form.getValues().selling_price || "";
-      appendVariant({
-       name: "",
-       options: [
-        {
-         option_name: "",
-         buying_price: productBuyingPrice,
-         selling_price: productSellingPrice,
-         in_stock: "",
-        },
-       ],
-      });
-     }}>
-     {(form.getValues()?.variants?.length ?? 0) > 0
-      ? "Add another variant"
-      : "Add a variant"}
-    </Button>
+    {variantFields.length <= 0 && (
+     <Button
+      className="mr-auto mt-auto"
+      type="button"
+      onClick={() => {
+       const productBuyingPrice = form.getValues().buying_price || "";
+       const productSellingPrice = form.getValues().selling_price || "";
+       appendVariant({
+        name: "",
+        options: [
+         {
+          option_name: "",
+          buying_price: productBuyingPrice,
+          selling_price: productSellingPrice,
+          in_stock: "",
+         },
+        ],
+       });
+      }}>
+      {(form.getValues()?.variants?.length ?? 0) > 0
+       ? "Add another variant"
+       : "Add a variant"}
+     </Button>
+    )}
    </CustomForm>
   </Form>
  );

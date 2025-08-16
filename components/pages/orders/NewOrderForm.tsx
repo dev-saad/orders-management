@@ -70,17 +70,43 @@ const NewOrderForm = ({
   name: "products",
  });
 
+ const productDisabledInfo = (p: ProductType) => {
+  // No variants → rely on product level stock
+  if (!p.variants?.length) {
+   const stock = Number(p.in_stock ?? 0);
+   return {
+    disabled: stock <= 0,
+    disabledText: stock <= 0 ? "(Out of stock)" : undefined,
+   };
+  }
+
+  // One variant group used for ordering → disable if all options are out of stock
+  const group = p.variants[0];
+  const anyInStock = group.options.some((opt) => Number(opt.in_stock ?? 0) > 0);
+  return {
+   disabled: !anyInStock,
+   disabledText: !anyInStock ? "(All opt out of stock)" : undefined,
+  };
+ };
+
  useEffect(() => {
   setProductList(
-   products.map((product) => ({
-    label: `${product.name}`, // Show both in dropdown
-    value: String(product.id),
-   }))
+   products.map((product) => {
+    const { disabled, disabledText } = productDisabledInfo(product);
+    return {
+     id: String(product.id),
+     value: String(product.id),
+     label: product.name,
+     disabled,
+     disabledText, // CustomCombobox / Select can show this beside the label
+    };
+   })
   );
+
   setCustomerList(
    customers.map((customer) => ({
     ...customer,
-    label: `${customer.name} | (${customer.phone})`, // Show both in dropdown
+    label: `${customer.name} | (${customer.phone})`,
     value: String(customer.id),
    }))
   );
@@ -97,16 +123,19 @@ const NewOrderForm = ({
    address: data.customerAddress,
    city: data.customerCity,
   });
-  toast.dismiss("customer-exist");
   if (!customer) {
-   toast.info("Customer already exist. Processing with the order listing");
+   toast.info("Customer already exist. Processing with the order listing", {
+    id: "customer-exist",
+   });
    const customerId = await getCustomerIdByPhoneName(
     data.customerName,
     data.customerPhone
    );
    form.setValue("customerId", customerId?.id);
   } else {
-   toast.success("New customer added in the customer list");
+   toast.success("New customer added in the customer list", {
+    id: "customer-exist",
+   });
    form.setValue("customerId", customer.id);
   }
   const order = {
@@ -119,13 +148,15 @@ const NewOrderForm = ({
   try {
    toast.loading("Adding order in the order book", { id: "add-order" });
    await createOrder(order);
-   toast.success("Order added to the order book successfully");
+   toast.success("Order added to the order book successfully", {
+    id: "add-order",
+   });
    router.refresh();
    form.reset();
   } catch (error) {
-   toast.error(error instanceof Error && error.message);
-  } finally {
-   toast.dismiss("add-order");
+   toast.error(error instanceof Error && error.message, {
+    id: "add-order",
+   });
   }
  }
 
@@ -254,6 +285,16 @@ const NewOrderForm = ({
       );
       const productVariants = selectedProduct?.variants;
       const gridCols = Math.min(productVariants?.length || 0, 2);
+      const selectedOptionId =
+       form.watch(`products.${index}.variants.0.option_value`) ?? "";
+
+      // compute the max stock for this line
+      const maxQty = !productVariants?.length
+       ? Number(selectedProduct?.in_stock ?? 0) // no variants
+       : Number(
+          productVariants[0]?.options.find((o) => o.id === selectedOptionId)
+           ?.in_stock ?? 0
+         );
       return (
        <Card key={field.id} className="@md:col-span-2">
         <CardContent
@@ -292,27 +333,45 @@ const NewOrderForm = ({
            </div>
           )}
          />
-         <FormField
-          control={form.control}
-          name={`products.${index}.quantity`}
-          render={({ field }) => (
-           <InputWithLabel
-            label="Quantity"
-            id={`quantity-${index}`}
-            type="number"
-            placeholder="Enter quantity"
-            min={1}
-            formType="form"
-            mainClass=""
-            field={{
-             ...field,
-             onChange: (e) =>
-              field.onChange(e.target.value === "" ? "" : +e.target.value),
-            }}
-            required
-           />
-          )}
-         />
+         <div className="relative">
+          <FormField
+           control={form.control}
+           name={`products.${index}.quantity`}
+           render={({ field }) => (
+            <InputWithLabel
+             label="Quantity"
+             id={`quantity-${index}`}
+             type="number"
+             placeholder="Enter quantity"
+             min={1}
+             // ← apply the dynamic max
+             max={maxQty}
+             formType="form"
+             field={{
+              ...field,
+              onChange: (e) => {
+               const raw = e.target.value;
+               if (raw === "") {
+                field.onChange(""); // allow clearing
+                return;
+               }
+               const n = Number(raw);
+               // clamp 1..maxQty
+               const clamped = !Number.isFinite(n)
+                ? 1
+                : Math.max(1, Math.min(n, maxQty));
+               field.onChange(clamped);
+              },
+             }}
+             required
+            />
+           )}
+          />
+          <span className="text-xs text-primary/60 absolute right-0 top-0">
+           in Stock: {maxQty}
+          </span>
+         </div>
+
          {productVariants?.map((variant, variantIndex) => {
           // Set the variant name in the form state
           form.setValue(
@@ -336,12 +395,17 @@ const NewOrderForm = ({
                disabled: (Number(opt.in_stock) ?? 0) <= 0,
                disabledText: "(Out of stock)",
               }))}
-              onSelectChange={(e) =>
+              onSelectChange={(e) => {
                form.setValue(
                 `products.${index}.variants.${variantIndex}.option_name`,
-                variant.options.find((opt) => opt.id === e)?.option_name
-               )
-              }
+                variant.options.find((opt) => opt.id === e)?.option_name || ""
+               );
+               form.setValue(
+                `products.${index}.variants.${variantIndex}.option_stock`,
+                Number(variant.options.find((opt) => opt.id === e)?.in_stock) ??
+                 0
+               );
+              }}
               required
              />
             )}
