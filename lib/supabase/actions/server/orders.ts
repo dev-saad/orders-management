@@ -26,6 +26,7 @@ export const getOrders = async ({
    delivery_address,
    delivery_city,
    customer:customers!inner (id, name, phone, address, city),
+   total,
    order_items (
      id,
      quantity,
@@ -67,6 +68,7 @@ export const getOrderById = async (id: string) => {
      status,
      delivery_address,
      delivery_city,
+     total,
      customer:customers!inner (id, name, phone, address, city),
      order_items (
        id,

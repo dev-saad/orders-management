@@ -28,7 +28,6 @@ const OrdersContent = ({ data }: { data: OrderType[] }) => {
    price: item.product?.selling_price,
    variants: item.variants,
   }));
-  const totalPrice = products.reduce((acc, p) => acc + p.quantity * p.price, 0);
 
   return {
    id: order?.id,
@@ -38,7 +37,7 @@ const OrdersContent = ({ data }: { data: OrderType[] }) => {
    city: order.delivery_city,
    address: order.delivery_address,
    products,
-   totalPrice,
+   totalPrice: Number(order.total) || 0,
    createdAt: order?.created_at,
   };
  });

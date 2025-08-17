@@ -1,5 +1,6 @@
 "use client";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ColumnDef } from "@tanstack/react-table";
@@ -51,40 +52,82 @@ export const productColumns: ColumnDef<ProductType>[] = [
   accessorKey: "name",
   header: "Product Name",
  },
- //  {
- //   accessorKey: "variants",
- //   header: "Variants",
- //   cell: ({ row }) => {
- //    const variants: ProductType["variants"] = row.getValue("variants");
- //    return (
- //     <div className="flex flex-col gap-1">
- //      {(variants?.length ?? 0) > 0
- //       ? (variants ?? []).map((variant) => (
- //          <div key={variant.name}>
- //           <Badge>{variant.name}</Badge> :{" "}
- //           <Badge variant="outline">
- //            {variant.options.map(
- //             (option, index) =>
- //              `${option}${index === variant.options?.length - 1 ? "" : ","} `
- //            )}
- //           </Badge>
- //          </div>
- //         ))
- //       : "No variant"}
- //     </div>
- //    );
- //   },
- //  },
+ {
+  accessorKey: "variants",
+  header: "Variants",
+  cell: ({ row }) => {
+   const variants: ProductType["variants"] = row.getValue("variants");
+   return (
+    <div className="flex flex-col gap-1">
+     {(variants?.length ?? 0) > 0
+      ? (variants ?? []).map((variant) => (
+         <div key={variant.name}>
+          <Badge>{variant.name}</Badge> :{" "}
+          <Badge variant="outline">
+           {variant.options.map(
+            (option, index) =>
+             `${option.option_name}${
+              index === variant.options?.length - 1 ? "" : ","
+             } `
+           )}
+          </Badge>
+         </div>
+        ))
+      : "No variant"}
+    </div>
+   );
+  },
+ },
  {
   accessorKey: "in_stock",
   header: "Stocks",
+  cell: ({ row }) => {
+   const variants: ProductType["variants"] = row.getValue("variants");
+   const inStocks: ProductType["in_stock"] = row.getValue("in_stock");
+   return (
+    <div className="flex flex-col gap-1">
+     {(variants?.length ?? 0) > 0 ? (
+      (variants ?? []).map((variant) => (
+       <div key={variant.name} className="flex gap-2 max-w-[140px] flex-wrap">
+        {variant.options.map((option, index) => (
+         <div key={index}>
+          <Badge>{option.option_name}</Badge>:{" "}
+          <Badge variant={"outline"}>{option.in_stock}</Badge>
+         </div>
+        ))}
+       </div>
+      ))
+     ) : (
+      <span>{inStocks}</span>
+     )}
+    </div>
+   );
+  },
  },
  {
   accessorKey: "buying_price",
   header: "Buying price",
   cell: ({ row }) => {
    const buyingPrice = row.getValue("buying_price");
-   return <div>{formatPrice(buyingPrice)}</div>;
+   const variants: ProductType["variants"] = row.getValue("variants");
+   return (
+    <div className="flex flex-col gap-1">
+     {(variants?.length ?? 0) > 0 ? (
+      (variants ?? []).map((variant) => (
+       <div key={variant.name} className="flex gap-2 max-w-[140px] flex-wrap">
+        {variant.options.map((option, index) => (
+         <div key={index}>
+          <Badge>{option.option_name}</Badge>:{" "}
+          <Badge variant={"outline"}>{formatPrice(option.buying_price)}</Badge>
+         </div>
+        ))}
+       </div>
+      ))
+     ) : (
+      <span>{formatPrice(buyingPrice)}</span>
+     )}
+    </div>
+   );
   },
  },
  {
@@ -110,8 +153,28 @@ export const productColumns: ColumnDef<ProductType>[] = [
    const packagingCost = Number(row.getValue("packaging_cost"));
    const extraCost = Number(row.getValue("extra_cost"));
    const totalCost = buyingPrice + packagingCost + extraCost;
+   const variants: ProductType["variants"] = row.getValue("variants");
 
-   return <div className="font-medium">{formatPrice(totalCost)}</div>;
+   return (
+    <div className="flex flex-col gap-1">
+     {(variants?.length ?? 0) > 0 ? (
+      (variants ?? []).map((variant) => (
+       <div key={variant.name} className="flex gap-2 max-w-[140px] flex-wrap">
+        {variant.options.map((option, index) => (
+         <div key={index}>
+          <Badge>{option.option_name}</Badge>:{" "}
+          <Badge variant={"outline"}>
+           {formatPrice(option.buying_price + packagingCost + extraCost)}
+          </Badge>
+         </div>
+        ))}
+       </div>
+      ))
+     ) : (
+      <span>{totalCost}</span>
+     )}
+    </div>
+   );
   },
  },
  {
@@ -119,7 +182,26 @@ export const productColumns: ColumnDef<ProductType>[] = [
   header: "Selling price",
   cell: ({ row }) => {
    const sellingPrice = row.getValue("selling_price");
-   return <div>{formatPrice(sellingPrice)}</div>;
+   const variants: ProductType["variants"] = row.getValue("variants");
+
+   return (
+    <div className="flex flex-col gap-1">
+     {(variants?.length ?? 0) > 0 ? (
+      (variants ?? []).map((variant) => (
+       <div key={variant.name} className="flex gap-2 max-w-[140px] flex-wrap">
+        {variant.options.map((option, index) => (
+         <div key={index}>
+          <Badge>{option.option_name}</Badge>:{" "}
+          <Badge variant={"outline"}>{formatPrice(option.selling_price)}</Badge>
+         </div>
+        ))}
+       </div>
+      ))
+     ) : (
+      <span>{formatPrice(sellingPrice)}</span>
+     )}
+    </div>
+   );
   },
  },
  {

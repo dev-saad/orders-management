@@ -28,6 +28,7 @@ export type OrderType = {
  delivery_address: string;
  delivery_city: string;
  created_at: string;
+ total: string;
  customer: {
   id: string;
   name: string;
