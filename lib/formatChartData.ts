@@ -1,37 +1,51 @@
 import { Dictionary } from "lodash";
-import { CustomerType } from "./types/customerTypes";
-import { OrderType } from "./types/orderTypes";
+import { Status } from "./enums/orderEnums";
+import { CustomersType } from "./types/customerTypes";
+import { OrdersType } from "./types/orderTypes";
 
-export const formatOrderChartData = (
- groupedOrders: Dictionary<OrderType[]>
-) => {
+export const formatOrderChartData = (groupedOrders: Dictionary<OrdersType>) => {
  return Object.entries(groupedOrders)
   .sort(([a], [b]) => a.localeCompare(b))
-  .map(([date, orders]) => ({
-   date,
-   orderCount: orders.length,
-   totalSales: orders.reduce((acc, order) => {
-    const orderTotal = order.order_items.reduce((sum, item) => {
-     return sum + item.product.selling_price * item.quantity;
-    }, 0);
-    return acc + orderTotal;
-   }, 0),
-   totalProfit: orders.reduce((acc, order) => {
-    const orderProfit = order.order_items.reduce((sum, item) => {
-     const profit =
-      item.product.selling_price -
-      item.product.buying_price -
-      item.product.packaging_cost -
-      item.product.extra_cost;
-     return sum + profit * item.quantity;
-    }, 0);
-    return acc + orderProfit;
-   }, 0),
-  }));
+  .map(([date, orders]) => {
+   const deliveredOrders = orders.filter(
+    (order) => order.status === Status.Delivered
+   );
+   const canceledOrders = orders.filter(
+    (order) => order.status === Status.Canceled
+   );
+   const returnedOrders = orders.filter(
+    (order) => order.status === Status.Returned
+   );
+   return {
+    date,
+    totalOrders: {
+     count: orders.length,
+     totalAmount: orders.reduce((acc, order) => acc + order.total, 0),
+    },
+    deliveredOrders: {
+     count: deliveredOrders.length,
+     totalAmount: deliveredOrders.reduce((acc, order) => acc + order.total, 0),
+    },
+    canceledOrders: {
+     count: canceledOrders.length,
+     totalAmount: canceledOrders.reduce((acc, order) => acc + order.total, 0),
+    },
+    returnedOrders: {
+     count: returnedOrders.length,
+     totalAmount: returnedOrders.reduce((acc, order) => acc + order.total, 0),
+    },
+    totalSales: deliveredOrders.reduce((acc, order) => {
+     return acc + order.total;
+    }, 0),
+    totalProfit: deliveredOrders.reduce((acc, order) => {
+     return acc + order.profit;
+    }, 0),
+   };
+  });
 };
 
-export const customerChartData = (
- groupedCustomers: Dictionary<CustomerType[]>
+export const formatCustomerChartData = (
+ groupedCustomers: Dictionary<CustomersType>
 ) => {
  return Object.entries(groupedCustomers)
   .sort(([a], [b]) => a.localeCompare(b))

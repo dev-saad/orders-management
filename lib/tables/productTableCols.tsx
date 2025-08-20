@@ -5,11 +5,12 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ColumnDef } from "@tanstack/react-table";
 import { format } from "date-fns";
-import { ProductType } from "../types/productTypes";
+import { Dot } from "lucide-react";
+import { ProductRow } from "../types/productTypes";
 import { formatPrice } from "../utils";
 import { defaultSort } from "./utils/sorts";
 
-export const productColumns: ColumnDef<ProductType>[] = [
+export const productColumns: ColumnDef<ProductRow, unknown>[] = [
  {
   id: "select",
   header: ({ table }) => (
@@ -39,7 +40,7 @@ export const productColumns: ColumnDef<ProductType>[] = [
   accessorKey: "id",
   header: "Product ID",
   cell: ({ row }) => {
-   const id: string = row.getValue("id");
+   const id: string = row.original.id;
    if (!id || id.length <= 6) return id;
    return (
     <span>
@@ -53,10 +54,64 @@ export const productColumns: ColumnDef<ProductType>[] = [
   header: "Product Name",
  },
  {
+  accessorKey: "selling_price",
+  header: "Selling price",
+  cell: ({ row }) => {
+   const sellingPrice = row.original.selling_price;
+   const variants = row.original.variants;
+
+   return (
+    <div className="flex flex-col gap-1">
+     {(variants?.length ?? 0) > 0 ? (
+      (variants ?? []).map((variant) => (
+       <div key={variant.name} className="flex gap-2 items-start flex-wrap">
+        {variant.options.map((option, index) => (
+         <div key={index} className="flex items-center">
+          <Badge>{option.option_name}</Badge>:{" "}
+          {formatPrice(option.selling_price)}
+          {variant.options?.length - 1 !== index && <Dot />}
+         </div>
+        ))}
+       </div>
+      ))
+     ) : (
+      <span>{formatPrice(sellingPrice)}</span>
+     )}
+    </div>
+   );
+  },
+ },
+ {
+  accessorKey: "in_stock",
+  header: "Stocks",
+  cell: ({ row }) => {
+   const variants = row.original.variants;
+   const inStocks = row.original.in_stock;
+   return (
+    <div className="flex flex-col gap-1">
+     {(variants?.length ?? 0) > 0 ? (
+      (variants ?? []).map((variant) => (
+       <div key={variant.name} className="flex gap-2 flex-wrap">
+        {variant.options.map((option, index) => (
+         <div key={index}>
+          <Badge>{option.option_name}</Badge>:{" "}
+          <Badge variant={"outline"}>{option.in_stock}</Badge>
+         </div>
+        ))}
+       </div>
+      ))
+     ) : (
+      <span>{inStocks}</span>
+     )}
+    </div>
+   );
+  },
+ },
+ {
   accessorKey: "variants",
   header: "Variants",
   cell: ({ row }) => {
-   const variants: ProductType["variants"] = row.getValue("variants");
+   const variants = row.original.variants;
    return (
     <div className="flex flex-col gap-1">
      {(variants?.length ?? 0) > 0
@@ -79,42 +134,16 @@ export const productColumns: ColumnDef<ProductType>[] = [
   },
  },
  {
-  accessorKey: "in_stock",
-  header: "Stocks",
-  cell: ({ row }) => {
-   const variants: ProductType["variants"] = row.getValue("variants");
-   const inStocks: ProductType["in_stock"] = row.getValue("in_stock");
-   return (
-    <div className="flex flex-col gap-1">
-     {(variants?.length ?? 0) > 0 ? (
-      (variants ?? []).map((variant) => (
-       <div key={variant.name} className="flex gap-2 max-w-[140px] flex-wrap">
-        {variant.options.map((option, index) => (
-         <div key={index}>
-          <Badge>{option.option_name}</Badge>:{" "}
-          <Badge variant={"outline"}>{option.in_stock}</Badge>
-         </div>
-        ))}
-       </div>
-      ))
-     ) : (
-      <span>{inStocks}</span>
-     )}
-    </div>
-   );
-  },
- },
- {
   accessorKey: "buying_price",
   header: "Buying price",
   cell: ({ row }) => {
-   const buyingPrice = row.getValue("buying_price");
-   const variants: ProductType["variants"] = row.getValue("variants");
+   const buyingPrice = row.original.buying_price;
+   const variants = row.original.variants;
    return (
     <div className="flex flex-col gap-1">
      {(variants?.length ?? 0) > 0 ? (
       (variants ?? []).map((variant) => (
-       <div key={variant.name} className="flex gap-2 max-w-[140px] flex-wrap">
+       <div key={variant.name} className="flex gap-2 flex-wrap">
         {variant.options.map((option, index) => (
          <div key={index}>
           <Badge>{option.option_name}</Badge>:{" "}
@@ -134,7 +163,7 @@ export const productColumns: ColumnDef<ProductType>[] = [
   accessorKey: "packaging_cost",
   header: "Packaging cost",
   cell: ({ row }) => {
-   const packagingCost = row.getValue("packaging_cost");
+   const packagingCost = row.original.packaging_cost;
    return <div>{formatPrice(packagingCost)}</div>;
   },
  },
@@ -142,63 +171,32 @@ export const productColumns: ColumnDef<ProductType>[] = [
   accessorKey: "extra_cost",
   header: "Extra cost",
   cell: ({ row }) => {
-   const extraCost = row.getValue("extra_cost");
+   const extraCost = row.original.extra_cost;
    return <div>{formatPrice(extraCost)}</div>;
   },
  },
  {
+  accessorKey: "total_cost",
   header: "Total cost",
   cell: ({ row }) => {
-   const buyingPrice = Number(row.getValue("buying_price"));
-   const packagingCost = Number(row.getValue("packaging_cost"));
-   const extraCost = Number(row.getValue("extra_cost"));
-   const totalCost = buyingPrice + packagingCost + extraCost;
-   const variants: ProductType["variants"] = row.getValue("variants");
+   const variants = row.original.variants;
+   const totalCost = row.original.total_cost;
 
    return (
     <div className="flex flex-col gap-1">
      {(variants?.length ?? 0) > 0 ? (
       (variants ?? []).map((variant) => (
-       <div key={variant.name} className="flex gap-2 max-w-[140px] flex-wrap">
+       <div key={variant.name} className="flex gap-2 flex-wrap">
         {variant.options.map((option, index) => (
          <div key={index}>
           <Badge>{option.option_name}</Badge>:{" "}
-          <Badge variant={"outline"}>
-           {formatPrice(option.buying_price + packagingCost + extraCost)}
-          </Badge>
+          <Badge variant={"outline"}>{formatPrice(option.total_cost)}</Badge>
          </div>
         ))}
        </div>
       ))
      ) : (
-      <span>{totalCost}</span>
-     )}
-    </div>
-   );
-  },
- },
- {
-  accessorKey: "selling_price",
-  header: "Selling price",
-  cell: ({ row }) => {
-   const sellingPrice = row.getValue("selling_price");
-   const variants: ProductType["variants"] = row.getValue("variants");
-
-   return (
-    <div className="flex flex-col gap-1">
-     {(variants?.length ?? 0) > 0 ? (
-      (variants ?? []).map((variant) => (
-       <div key={variant.name} className="flex gap-2 max-w-[140px] flex-wrap">
-        {variant.options.map((option, index) => (
-         <div key={index}>
-          <Badge>{option.option_name}</Badge>:{" "}
-          <Badge variant={"outline"}>{formatPrice(option.selling_price)}</Badge>
-         </div>
-        ))}
-       </div>
-      ))
-     ) : (
-      <span>{formatPrice(sellingPrice)}</span>
+      <span>{formatPrice(totalCost)}</span>
      )}
     </div>
    );
@@ -220,9 +218,29 @@ export const productColumns: ColumnDef<ProductType>[] = [
     </Button>
    );
   },
-  cell: ({ row }) => (
-   <div className="font-medium">{formatPrice(row.getValue("profit"))}</div>
-  ),
+  cell: ({ row }) => {
+   const variants = row.original.variants;
+   const profit = row.original.profit;
+
+   return (
+    <div className="flex flex-col gap-1">
+     {(variants?.length ?? 0) > 0 ? (
+      (variants ?? []).map((variant) => (
+       <div key={variant.name} className="flex gap-2 flex-wrap">
+        {variant.options.map((option, index) => (
+         <div key={index}>
+          <Badge>{option.option_name}</Badge>:{" "}
+          <Badge variant={"outline"}>{formatPrice(option.profit)}</Badge>
+         </div>
+        ))}
+       </div>
+      ))
+     ) : (
+      <span>{formatPrice(profit)}</span>
+     )}
+    </div>
+   );
+  },
  },
  {
   accessorKey: "created_at",
@@ -240,6 +258,6 @@ export const productColumns: ColumnDef<ProductType>[] = [
     </Button>
    );
   },
-  cell: ({ row }) => <div>{format(row.getValue("created_at"), "PPpp")}</div>,
+  cell: ({ row }) => <div>{format(row.original.created_at, "PPpp")}</div>,
  },
 ];

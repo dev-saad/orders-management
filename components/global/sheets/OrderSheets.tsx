@@ -4,16 +4,16 @@ import EditOrderForm from "@/components/pages/orders/EditOrderForm";
 import NewOrderForm from "@/components/pages/orders/NewOrderForm";
 import { Sheet } from "@/components/ui/sheet";
 import { useQueryState } from "@/hooks/useQueryState";
-import { CustomerType } from "@/lib/types/customerTypes";
-import { ProductType } from "@/lib/types/productTypes";
+import { CustomersType } from "@/lib/types/customerTypes";
+import { ProductsType } from "@/lib/types/productTypes";
 import { CustomSheetContent, CustomSheetHeader } from "../CustomSheet";
 
 export const NewOrderSheet = ({
  customers,
  products,
 }: {
- customers: CustomerType[];
- products: ProductType[];
+ customers: CustomersType;
+ products: ProductsType;
 }) => {
  const [open, setOpen] = useQueryState<boolean>("newOrderSheet", {
   defaultValue: false,
@@ -37,7 +37,7 @@ export const NewOrderSheet = ({
  );
 };
 
-export const EditOrderSheet = ({ products }: { products: ProductType[] }) => {
+export const EditOrderSheet = ({ products }: { products: ProductsType }) => {
  const [open, setOpen] = useQueryState<boolean>("editOrderSheet", {
   defaultValue: false,
   removeParam: ["id"],

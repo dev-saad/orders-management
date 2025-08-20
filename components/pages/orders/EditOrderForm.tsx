@@ -6,7 +6,8 @@ import {
  getOrderById,
  updateOrder,
 } from "@/lib/supabase/actions/server/orders";
-import { ProductType } from "@/lib/types/productTypes";
+import { OrderFormEdit } from "@/lib/types/orderTypes";
+import { ProductRow, ProductsType } from "@/lib/types/productTypes";
 import { cn } from "@/lib/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { randomUUID } from "crypto";
@@ -31,7 +32,7 @@ type EditOrderFormValues = z.infer<typeof EditOrderSchema> & {
  customerCity: string;
 };
 
-const EditOrderForm = ({ products }: { products: ProductType[] }) => {
+const EditOrderForm = ({ products }: { products: ProductsType }) => {
  const searchParams = useSearchParams();
  const [defaultOrderValues, setDefaultOrderValues] =
   useState<EditOrderFormValues | null>(null);
@@ -43,7 +44,9 @@ const EditOrderForm = ({ products }: { products: ProductType[] }) => {
   resolver: zodResolver(EditOrderSchema),
   defaultValues: {
    id: OrderId || "",
-   products: [{ id: undefined, productId: "", quantity: 1, variants: [] }],
+   products: [
+    { id: undefined, productId: "", quantity: 1, variants: undefined },
+   ],
    orderStatus: Status.Processing,
   },
   mode: "onChange",
@@ -83,9 +86,9 @@ const EditOrderForm = ({ products }: { products: ProductType[] }) => {
       })),
       orderStatus: response.status,
      };
-     form.setValue("products", values.products);
+     form.setValue("products", values.products as OrderFormEdit["products"]);
      form.setValue("orderStatus", values.orderStatus);
-     setDefaultOrderValues(values);
+     setDefaultOrderValues(values as EditOrderFormValues);
     });
    })();
   } catch (error) {
@@ -97,7 +100,7 @@ const EditOrderForm = ({ products }: { products: ProductType[] }) => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
  }, [OrderId]);
 
- const productDisabledInfo = (p: ProductType) => {
+ const productDisabledInfo = (p: ProductRow) => {
   // No variants → rely on product level stock
   if (!p.variants?.length) {
    const stock = Number(p.in_stock ?? 0);
@@ -318,11 +321,6 @@ const EditOrderForm = ({ products }: { products: ProductType[] }) => {
               form.setValue(
                `products.${index}.variants.${variantIndex}.option_name`,
                variant.options.find((opt) => opt.id === e)?.option_name || ""
-              );
-              form.setValue(
-               `products.${index}.variants.${variantIndex}.option_stock`,
-               Number(variant.options.find((opt) => opt.id === e)?.in_stock) ??
-                0
               );
              }}
              required

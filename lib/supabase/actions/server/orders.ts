@@ -1,37 +1,48 @@
 "use server";
 
 import { Status } from "@/lib/enums/orderEnums";
-import { IdType } from "@/lib/types";
-import { OrderType } from "@/lib/types/orderTypes";
+import { Json } from "@/lib/types/database";
+import { OrderRow } from "@/lib/types/orderTypes";
 import { ProductType } from "@/lib/types/productTypes";
 import { createClient } from "../../server";
 
 export const getOrders = async ({
  searchTerm = "",
  dateRange = { from: "", to: "" },
- status = "",
+ status,
+ page = 1,
+ pageSize = 40,
+}: {
+ status?: Status;
+ searchTerm?: string;
+ dateRange?: { from: string; to: string };
+ page?: number;
+ pageSize?: number;
 }) => {
- //  const date = new Date(),
- //   y = date.getFullYear(),
- //   m = date.getMonth();
- //  const firstDay = new Date(y, m, 1);
- //  const lastDay = new Date(y, m + 1, 0);
-
  const supabase = await createClient();
+
+ const noPaging = page <= 0 || pageSize <= 0; // 👈 special case: fetch all
+ const fromItem = (page - 1) * pageSize;
+ const toItem = fromItem + pageSize - 1;
+
  let query = supabase.from("orders").select(
   `
    id,
-   created_at,
-   status,
    delivery_address,
    delivery_city,
-   customer:customers!inner (id, name, phone, address, city),
+   status,
    total,
+   profit,
+   created_at,
+   customer:customers!inner (id, name, phone, address, city),
    order_items (
      id,
      quantity,
      product:product_id (id, name, selling_price, buying_price, packaging_cost, extra_cost),
-     variants
+     variants,
+     selling_price,
+     total,
+     profit
    )
    `
  );
@@ -43,17 +54,25 @@ export const getOrders = async ({
  // Conditionally add date filters
  if (dateRange.from && dateRange.to) {
   query = query
-   .gte("created_at", dateRange.from)
-   .lte("created_at", dateRange.to);
+   .gte("created_at", new Date(dateRange.from).toISOString())
+   .lte("created_at", new Date(dateRange.to).toISOString());
  }
 
  if (!!status) {
   query = query.eq("status", status);
  }
 
- const { data, error } = await query.order("created_at", { ascending: false });
+ if (!noPaging) {
+  query = query.range(fromItem, toItem);
+ }
+
+ const { data, count, error } = await query;
  if (error) throw error;
- return data as unknown as OrderType[];
+
+ const total = count ?? data?.length ?? 0;
+ const totalPages = noPaging ? 1 : Math.max(1, Math.ceil(total / pageSize));
+
+ return { rows: data ?? [], total, totalPages };
 };
 
 export const getOrderById = async (id: string) => {
@@ -82,7 +101,7 @@ export const getOrderById = async (id: string) => {
   .single();
 
  if (error) throw error;
- return data as unknown as OrderType;
+ return data;
 };
 
 export async function createOrder({
@@ -96,7 +115,7 @@ export async function createOrder({
  products: {
   productId: ProductType["id"];
   quantity: number;
-  variants?: object;
+  variants?: Json[];
  }[];
  status: Status;
  deliveryAddress: string;
@@ -140,7 +159,7 @@ export async function createOrder({
  //  return order;
 }
 
-export async function deleteOrders(ids: IdType[]) {
+export async function deleteOrders(ids: string[]) {
  const supabase = await createClient();
 
  const { data, error } = await supabase.from("orders").delete().in("id", ids);
@@ -152,12 +171,12 @@ export async function deleteOrders(ids: IdType[]) {
 export const updateOrder = async (
  id: string,
  order: {
-  status?: string;
+  status?: OrderRow["status"];
   products?: {
    id?: string | undefined;
    productId: string;
-   quantity: string | number;
-   variants?: object[];
+   quantity: number | undefined;
+   variants?: Json[];
   }[];
  }
 ) => {

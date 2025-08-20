@@ -1,10 +1,10 @@
 "use client";
 
+import CustomPagination from "@/components/global/CustomPagination";
 import { useBuildHref } from "@/hooks/useBuildHref";
 import { deleteOrders } from "@/lib/supabase/actions/server/orders";
 import { orderColumns } from "@/lib/tables/orderTableCols";
-import { IdType } from "@/lib/types";
-import { OrderType } from "@/lib/types/orderTypes";
+import { OrderRow, OrdersType } from "@/lib/types/orderTypes";
 import { cn } from "@/lib/utils";
 import { PlusCircleIcon } from "lucide-react";
 import Link from "next/link";
@@ -16,31 +16,16 @@ import DeleteAlertDialog from "../../global/DeleteAlertDialog";
 import Filters from "../../global/Filters";
 import { buttonVariants } from "../../ui/button";
 
-const OrdersContent = ({ data }: { data: OrderType[] }) => {
+const OrdersContent = ({
+ data,
+ totalPages,
+}: {
+ data: OrdersType;
+ totalPages: number;
+}) => {
  const router = useRouter();
- const [selectedRows, setSelectedRows] = useState<IdType[]>([]);
+ const [selectedRows, setSelectedRows] = useState<string[]>([]);
  const buildHref = useBuildHref();
-
- const arrangedData = data.map((order) => {
-  const products = order.order_items.map((item) => ({
-   name: item.product?.name,
-   quantity: item?.quantity,
-   price: item.product?.selling_price,
-   variants: item.variants,
-  }));
-
-  return {
-   id: order?.id,
-   status: order?.status,
-   customerName: order.customer?.name,
-   phone: String(order.customer?.phone),
-   city: order.delivery_city,
-   address: order.delivery_address,
-   products,
-   totalPrice: Number(order.total) || 0,
-   createdAt: order?.created_at,
-  };
- });
 
  return (
   <div>
@@ -80,10 +65,12 @@ const OrdersContent = ({ data }: { data: OrderType[] }) => {
      )}
     </div>
    </DataTableHeader>
-   <DataTable
-    data={arrangedData}
+   <DataTable<OrderRow, unknown>
+    data={data}
     columns={orderColumns}
     setSelectedRows={setSelectedRows}
+    variant="cards"
+    visibleCardCols={7}
     contextMenuItems={[
      {
       name: "Edit",
@@ -121,6 +108,7 @@ const OrdersContent = ({ data }: { data: OrderType[] }) => {
      },
     ]}
    />
+   <CustomPagination totalPages={totalPages} />
   </div>
  );
 };

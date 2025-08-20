@@ -16,7 +16,9 @@ const CustomersPage = async ({
   dateRange: parsedDateRange,
   searchTerm: search,
  });
- return <CustomersContent data={customers} />;
+ return (
+  <CustomersContent data={customers.rows} totalPages={customers.totalPages} />
+ );
 };
 
 export default CustomersPage;

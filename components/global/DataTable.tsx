@@ -12,6 +12,8 @@ import {
  useReactTable,
 } from "@tanstack/react-table";
 
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
  Table,
  TableBody,
@@ -20,11 +22,19 @@ import {
  TableHeader,
  TableRow,
 } from "@/components/ui/table";
-import { IdType } from "@/lib/types";
 import { cn, copyToClipboard } from "@/lib/utils";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ReactNode, startTransition, useEffect, useState } from "react";
+import {
+ Fragment,
+ ReactNode,
+ startTransition,
+ useEffect,
+ useMemo,
+ useState,
+} from "react";
+import { toast } from "sonner";
+import { Button } from "../ui/button";
 import {
  ContextMenu,
  ContextMenuContent,
@@ -33,12 +43,17 @@ import {
  ContextMenuSeparator,
  ContextMenuTrigger,
 } from "../ui/context-menu";
+import { Separator } from "../ui/separator";
+import { P } from "./typography/P";
+
+type Variant = "table" | "cards";
 
 interface DataTableProps<TData, TValue> {
  columns: ColumnDef<TData, TValue>[];
  data: TData[];
  className?: string;
- setSelectedRows?: (rows: IdType[]) => void;
+ variant?: Variant;
+ setSelectedRows?: (rows: string[]) => void;
  setTable?: (table: TableType<TData>) => void;
  contextMenuItems?: {
   name: string;
@@ -53,15 +68,20 @@ interface DataTableProps<TData, TValue> {
   variant?: "default" | "destructive";
  }[];
  meta?: TableMeta<TData>;
+ visibleCardCols?: number;
+ maxCardHeight?: string;
 }
 
-export function DataTable<TData extends { id: IdType }, TValue>({
+export function DataTable<TData, TValue>({
  columns,
  data,
  className,
+ variant = "table",
  setSelectedRows,
  setTable,
  contextMenuItems,
+ visibleCardCols = 3,
+ maxCardHeight,
  ...props
 }: DataTableProps<TData, TValue>) {
  const [rowSelection, setRowSelection] = useState({});
@@ -69,14 +89,34 @@ export function DataTable<TData extends { id: IdType }, TValue>({
  const [sorting, setSorting] = useState<SortingState>([]);
  const router = useRouter();
 
- //  const [selectedRows, setSelectedRows] = useState<IdType[]>([]);
+ // NEW: per-card expand state
+ const [expandedCards, setExpandedCards] = useState<Set<string>>(
+  () => new Set()
+ );
+ const toggleExpanded = (id: string) =>
+  setExpandedCards((prev) => {
+   const next = new Set(prev);
+   if (next.has(id)) {
+    next.delete(id);
+   } else {
+    next.add(id);
+   }
+   return next;
+  });
 
  const table = useReactTable({
   data,
   columns,
   getCoreRowModel: getCoreRowModel(),
   onRowSelectionChange: setRowSelection,
-  getRowId: (row) => String(row.id || null),
+  getRowId: (row) => {
+   const id = (row as { id?: string }).id;
+   if (!id) {
+    toast.error("Row is missing an id");
+    throw new Error("Row is missing an id");
+   }
+   return id;
+  },
   state: {
    rowSelection,
    sorting,
@@ -89,12 +129,13 @@ export function DataTable<TData extends { id: IdType }, TValue>({
    },
   },
  });
+
  useEffect(() => {
   if (setSelectedRows) {
    setSelectedRows(
     table
      .getSelectedRowModel()
-     .rows.map((row) => (row.original as { id?: string | number })?.id)
+     .rows.map((row) => (row.original as { id: string })?.id)
    );
   }
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -104,16 +145,30 @@ export function DataTable<TData extends { id: IdType }, TValue>({
   if (setTable) setTable(table);
   // eslint-disable-next-line react-hooks/exhaustive-deps
  }, []);
+
+ // Hide checkbox & id in card grid (id is used in the title)
+ const visibleColumnsForCards = useMemo(
+  () =>
+   table
+    .getVisibleFlatColumns()
+    .filter((c) => !["select", "id"].includes(c.id)),
+  [table]
+ );
+
  return (
   <div
-   className={cn("rounded-md border h-auto overflow-hidden w-full", className)}
+   className={cn(
+    "h-auto overflow-hidden w-full",
+    className,
+    variant === "table" && "rounded-md border"
+   )}
    {...props}>
-   <Table>
-    <TableHeader className="relative">
-     {table.getHeaderGroups().map((headerGroup) => (
-      <TableRow key={headerGroup.id}>
-       {headerGroup.headers.map((header) => {
-        return (
+   {variant === "table" ? (
+    <Table>
+     <TableHeader className="relative">
+      {table.getHeaderGroups().map((headerGroup) => (
+       <TableRow key={headerGroup.id}>
+        {headerGroup.headers.map((header) => (
          <TableHead
           key={header.id}
           className="text-accent bg-accent-foreground [&:has([role=checkbox])]:pr-2">
@@ -121,72 +176,229 @@ export function DataTable<TData extends { id: IdType }, TValue>({
            ? null
            : flexRender(header.column.columnDef.header, header.getContext())}
          </TableHead>
+        ))}
+       </TableRow>
+      ))}
+     </TableHeader>
+     <TableBody>
+      {table.getRowModel().rows?.length ? (
+       table.getRowModel().rows.map((row) => (
+        <ContextMenu
+         key={row.id}
+         onOpenChange={(value) => setContextOpen(value ? row.id : "")}>
+         <ContextMenuTrigger asChild>
+          <TableRow
+           data-state={
+            (row.getIsSelected() || contextOpen === row.id) && "selected"
+           }>
+           {row.getVisibleCells().map((cell) => (
+            <TableCell key={cell.id}>
+             {flexRender(cell.column.columnDef.cell, cell.getContext())}
+            </TableCell>
+           ))}
+          </TableRow>
+         </ContextMenuTrigger>
+         <ContextMenuContent>
+          {contextMenuItems && (
+           <>
+            <ContextMenuLabel>Actions</ContextMenuLabel>
+            {contextMenuItems?.map((item) => (
+             <ContextMenuItem
+              key={item.name}
+              onClick={() => item.action && item.action(row)}
+              onMouseOver={() => item.hover && item.hover(row)}
+              variant={item.variant || "default"}
+              asChild={!!item.href?.link}>
+              {item.href?.link ? (
+               <Link
+                href={item?.href?.link(row)}
+                prefetch={item.href.prefetch}
+                shallow={item.href.shallow}
+                scroll={item.href.scroll}>
+                {item.name}
+               </Link>
+              ) : (
+               item.name
+              )}
+             </ContextMenuItem>
+            ))}
+            <ContextMenuSeparator />
+           </>
+          )}
+          <ContextMenuItem onClick={() => copyToClipboard(row.getValue("id"))}>
+           Copy Id
+          </ContextMenuItem>
+         </ContextMenuContent>
+        </ContextMenu>
+       ))
+      ) : (
+       <TableRow>
+        <TableCell colSpan={columns.length} className="h-24 text-center">
+         No results.
+        </TableCell>
+       </TableRow>
+      )}
+     </TableBody>
+    </Table>
+   ) : (
+    <div>
+     {table.getRowModel().rows?.length ? (
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3">
+       {table.getRowModel().rows.map((row) => {
+        const isExpanded = expandedCards.has(row.id);
+        const colsForThisCard = isExpanded
+         ? visibleColumnsForCards
+         : visibleColumnsForCards.slice(0, visibleCardCols);
+
+        return (
+         <ContextMenu
+          key={row.id}
+          onOpenChange={(value) => setContextOpen(value ? row.id : "")}>
+          <div
+           className={cn(
+            "h-full flex flex-col",
+            !isExpanded && maxCardHeight ? maxCardHeight : "h-fit"
+           )}>
+           <ContextMenuTrigger asChild>
+            <Card
+             className={cn(
+              "transition-colors overflow-hidden flex-1 rounded-b-none",
+              row.getIsSelected() || contextOpen === row.id
+               ? "ring-2 ring-accent bg-accent"
+               : "hover:bg-primary-foreground"
+             )}>
+             <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2">
+              {/* Title: show ID nicely if present, else first visible cell */}
+              <CardTitle className="text-base font-semibold truncate max-w-[75%]">
+               {(() => {
+                const idCell = row
+                 .getAllCells()
+                 .find((c) => c.column.id === "id");
+                if (idCell) {
+                 const id = row.getValue<string>("id");
+                 if (!id) return "—";
+                 return id.length > 8
+                  ? `#${id.slice(0, 3)}…${id.slice(-3)}`
+                  : id;
+                }
+                const firstCell =
+                 row.getVisibleCells().find((c) => c.column.id !== "select") ??
+                 row.getVisibleCells()[0];
+                if (!firstCell) return "Row";
+                return flexRender(
+                 firstCell.column.columnDef.cell,
+                 firstCell.getContext()
+                );
+               })()}
+              </CardTitle>
+
+              {/* Selection */}
+              <Checkbox
+               checked={row.getIsSelected()}
+               onCheckedChange={(value) => row.toggleSelected(!!value)}
+               aria-label="Select card"
+              />
+             </CardHeader>
+
+             <CardContent>
+              <div className="flex flex-col gap-4" id={`row-${row.id}-details`}>
+               {colsForThisCard.map((col) => {
+                const cell = row
+                 .getVisibleCells()
+                 .find((c) => c.column.id === col.id);
+                if (!cell) return null;
+
+                const headerLabel =
+                 typeof col.columnDef.header === "string"
+                  ? col.columnDef.header
+                  : col.id
+                     .replace(/_/g, " ")
+                     .replace(/\b\w/g, (m) => m.toUpperCase());
+
+                const rendered = flexRender(
+                 cell.column.columnDef.cell,
+                 cell.getContext()
+                );
+
+                const isPrimitive =
+                 typeof rendered === "string" || typeof rendered === "number";
+
+                return (
+                 <Fragment key={col.id}>
+                  <div className="column min-w-0">
+                   <span className="block text-xs uppercase tracking-wide text-muted-foreground">
+                    {headerLabel}
+                   </span>
+
+                   {isPrimitive ? (
+                    <P className="mt-1 text-sm break-words">{rendered}</P>
+                   ) : (
+                    <div className="mt-1 text-sm break-words">{rendered}</div>
+                   )}
+                  </div>
+                  <Separator className="last:hidden" />
+                 </Fragment>
+                );
+               })}
+              </div>
+             </CardContent>
+            </Card>
+           </ContextMenuTrigger>
+
+           {/* Expand / Collapse */}
+           <Button
+            variant="outline"
+            className="border-t rounded-t-none mt-auto w-full"
+            onClick={() => toggleExpanded(row.id)}
+            aria-expanded={isExpanded}
+            aria-controls={`row-${row.id}-details`}>
+            {isExpanded ? "Collapse" : "Expand"}
+           </Button>
+          </div>
+
+          {/* Context menu (same behavior as in table) */}
+          <ContextMenuContent>
+           {contextMenuItems && (
+            <>
+             <ContextMenuLabel>Actions</ContextMenuLabel>
+             {contextMenuItems?.map((item) => (
+              <ContextMenuItem
+               key={item.name}
+               onClick={() => item.action && item.action(row)}
+               onMouseOver={() => item.hover && item.hover(row)}
+               variant={item.variant || "default"}
+               asChild={!!item.href?.link}>
+               {item.href?.link ? (
+                <Link
+                 href={item?.href?.link(row)}
+                 prefetch={item.href.prefetch}
+                 shallow={item.href.shallow}
+                 scroll={item.href.scroll}>
+                 {item.name}
+                </Link>
+               ) : (
+                item.name
+               )}
+              </ContextMenuItem>
+             ))}
+             <ContextMenuSeparator />
+            </>
+           )}
+           <ContextMenuItem onClick={() => copyToClipboard(row.getValue("id"))}>
+            Copy Id
+           </ContextMenuItem>
+          </ContextMenuContent>
+         </ContextMenu>
         );
        })}
-      </TableRow>
-     ))}
-    </TableHeader>
-    <TableBody>
-     {table.getRowModel().rows?.length ? (
-      table.getRowModel().rows.map((row) => (
-       <ContextMenu
-        key={row.id}
-        onOpenChange={(value) => setContextOpen(value ? row.id : "")}>
-        <ContextMenuTrigger asChild>
-         <TableRow
-          data-state={
-           (row.getIsSelected() || contextOpen === row.id) && "selected"
-          }>
-          {row.getVisibleCells().map((cell) => (
-           <TableCell key={cell.id}>
-            {flexRender(cell.column.columnDef.cell, cell.getContext())}
-           </TableCell>
-          ))}
-         </TableRow>
-        </ContextMenuTrigger>
-        <ContextMenuContent>
-         {contextMenuItems && (
-          <>
-           <ContextMenuLabel>Actions</ContextMenuLabel>
-           {contextMenuItems?.map((item) => (
-            <ContextMenuItem
-             key={item.name}
-             onClick={() => item.action && item.action(row)}
-             onMouseOver={() => item.hover && item.hover(row)}
-             variant={item.variant || "default"}
-             asChild={!!item.href?.link}>
-             {item.href?.link ? (
-              <Link
-               href={item?.href?.link(row)}
-               prefetch={item.href.prefetch}
-               shallow={item.href.shallow}
-               scroll={item.href.scroll}>
-               {item.name}
-              </Link>
-             ) : (
-              item.name
-             )}
-            </ContextMenuItem>
-           ))}
-           <ContextMenuSeparator />
-          </>
-         )}
-         {/* <ContextMenuLabel>Copyable</ContextMenuLabel> */}
-         <ContextMenuItem onClick={() => copyToClipboard(row.getValue("id"))}>
-          Copy Id
-         </ContextMenuItem>
-        </ContextMenuContent>
-       </ContextMenu>
-      ))
+      </div>
      ) : (
-      <TableRow>
-       <TableCell colSpan={columns.length} className="h-24 text-center">
-        No results.
-       </TableCell>
-      </TableRow>
+      <div className="h-24 grid place-items-center text-sm text-muted-foreground">
+       No results.
+      </div>
      )}
-    </TableBody>
-   </Table>
+    </div>
+   )}
   </div>
  );
 }

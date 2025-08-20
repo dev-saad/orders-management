@@ -1,14 +1,14 @@
 "use client";
 
+import CustomPagination from "@/components/global/CustomPagination";
 import { DataTable, DataTableHeader } from "@/components/global/DataTable";
 import DeleteAlertDialog from "@/components/global/DeleteAlertDialog";
 import Filters from "@/components/global/Filters";
 import { buttonVariants } from "@/components/ui/button";
 import { useBuildHref } from "@/hooks/useBuildHref";
-import { deleteCustomers } from "@/lib/supabase/actions/client/customers";
+import { deleteCustomers } from "@/lib/supabase/actions/server/customers";
 import { customerColumns } from "@/lib/tables/customerTableCols";
-import { IdType } from "@/lib/types";
-import { CustomerType } from "@/lib/types/customerTypes";
+import { CustomersType } from "@/lib/types/customerTypes";
 import { cn } from "@/lib/utils";
 import { PlusCircleIcon } from "lucide-react";
 import Link from "next/link";
@@ -16,8 +16,14 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
-const CustomersContent = ({ data }: { data: CustomerType[] }) => {
- const [selectedRows, setSelectedRows] = useState<IdType[]>([]);
+const CustomersContent = ({
+ data,
+ totalPages,
+}: {
+ data: CustomersType;
+ totalPages: number;
+}) => {
+ const [selectedRows, setSelectedRows] = useState<string[]>([]);
  const router = useRouter();
  const buildHref = useBuildHref();
  return (
@@ -96,6 +102,7 @@ const CustomersContent = ({ data }: { data: CustomerType[] }) => {
      },
     ]}
    />
+   <CustomPagination totalPages={totalPages} />
   </div>
  );
 };

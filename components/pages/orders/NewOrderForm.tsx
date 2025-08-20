@@ -9,8 +9,8 @@ import {
  verifyAddCustomer,
 } from "@/lib/supabase/actions/server/customers";
 import { createOrder } from "@/lib/supabase/actions/server/orders";
-import { CustomerType } from "@/lib/types/customerTypes";
-import { ProductType } from "@/lib/types/productTypes";
+import { CustomersType, CustomerType } from "@/lib/types/customerTypes";
+import { ProductRow, ProductsType } from "@/lib/types/productTypes";
 import { cn } from "@/lib/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { randomUUID } from "crypto";
@@ -35,8 +35,8 @@ const NewOrderForm = ({
  type = "default",
  className,
 }: {
- customers: CustomerType[];
- products: ProductType[];
+ customers: CustomersType;
+ products: ProductsType;
  type?: "sheet" | "default";
  className?: string;
 }) => {
@@ -70,7 +70,7 @@ const NewOrderForm = ({
   name: "products",
  });
 
- const productDisabledInfo = (p: ProductType) => {
+ const productDisabledInfo = (p: ProductRow) => {
   // No variants → rely on product level stock
   if (!p.variants?.length) {
    const stock = Number(p.in_stock ?? 0);
@@ -139,7 +139,7 @@ const NewOrderForm = ({
    form.setValue("customerId", customer.id);
   }
   const order = {
-   customerId: data.customerId || customer.id,
+   customerId: data.customerId || (customer ? customer.id : randomUUID()),
    products: data.products,
    status: data.orderStatus,
    deliveryAddress: data.customerAddress,
@@ -399,11 +399,6 @@ const NewOrderForm = ({
                form.setValue(
                 `products.${index}.variants.${variantIndex}.option_name`,
                 variant.options.find((opt) => opt.id === e)?.option_name || ""
-               );
-               form.setValue(
-                `products.${index}.variants.${variantIndex}.option_stock`,
-                Number(variant.options.find((opt) => opt.id === e)?.in_stock) ??
-                 0
                );
               }}
               required

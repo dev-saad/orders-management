@@ -6,8 +6,7 @@ import { NewProductSchema } from "@/lib/schemas/productSchemas";
 import {
  getProductById,
  updateProduct,
-} from "@/lib/supabase/actions/client/products";
-import { ProductVariantGroup, VariantOption } from "@/lib/types/productTypes";
+} from "@/lib/supabase/actions/server/products";
 import { cn } from "@/lib/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Banknote, Boxes, Trash2, XIcon } from "lucide-react";
@@ -97,7 +96,6 @@ const EditProductForm = ({
 
   (async () => {
    try {
-    console.log("data", await getProductById(productId));
     await getProductById(productId).then((product) => {
      form.setValue("name", product.name);
      form.setValue("buying_price", product.buying_price.toString());
@@ -107,9 +105,9 @@ const EditProductForm = ({
      form.setValue("in_stock", product.in_stock.toString());
      form.setValue(
       "variants",
-      product.variants.map((variant: ProductVariantGroup) => ({
+      product.variants.map((variant) => ({
        name: variant.name,
-       options: variant.options.map((option: VariantOption) => ({
+       options: variant.options.map((option) => ({
         id: option.id,
         option_name: option.option_name,
         buying_price: option.buying_price.toString(),

@@ -1,3 +1,7 @@
+import { z } from "zod";
+import { NewProductSchema } from "../schemas/productSchemas";
+import { getProducts } from "../supabase/actions/server/products";
+
 export type ProductType = {
  id: string;
  name: string;
@@ -5,13 +9,13 @@ export type ProductType = {
  selling_price?: string;
  packaging_cost: string;
  in_stock?: string;
- profit: string;
  extra_cost?: string | undefined;
+ profit: string;
  variants?: ProductVariantGroup[];
 };
 
 export type VariantOption = {
- id?: string;
+ id: string;
  option_name: string;
  buying_price: string;
  selling_price: string;
@@ -24,3 +28,8 @@ export type ProductVariantGroup = {
  name: string;
  options: VariantOption[];
 };
+
+export type ProductsType = Awaited<ReturnType<typeof getProducts>>["rows"];
+export type ProductRow = ProductsType[number];
+
+export type ProductFormInput = z.infer<typeof NewProductSchema>;

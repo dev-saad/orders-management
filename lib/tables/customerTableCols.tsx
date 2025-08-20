@@ -35,7 +35,7 @@ export const customerColumns: ColumnDef<CustomerType>[] = [
   accessorKey: "id",
   header: "Order ID",
   cell: ({ row }) => {
-   const id: string = row.getValue("id");
+   const id: string = row.original.id;
    if (!id || id.length <= 6) return id;
    return (
     <span>
@@ -76,6 +76,6 @@ export const customerColumns: ColumnDef<CustomerType>[] = [
     </Button>
    );
   },
-  cell: ({ row }) => <div>{format(row.getValue("created_at"), "PPpp")}</div>,
+  cell: ({ row }) => <div>{format(row.original.created_at, "PPpp")}</div>,
  },
 ];

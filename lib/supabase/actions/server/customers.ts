@@ -1,6 +1,5 @@
 "use server";
 
-import { IdType } from "@/lib/types";
 import { CustomerType } from "@/lib/types/customerTypes";
 import { supabase } from "../../client";
 import { createClient } from "../../server";
@@ -8,8 +7,15 @@ import { createClient } from "../../server";
 export const getCustomers = async ({
  dateRange = { from: "", to: "" },
  searchTerm = "",
+ page = 1,
+ pageSize = 40,
 } = {}) => {
  const supabase = await createClient();
+
+ const noPaging = page <= 0 || pageSize <= 0; // 👈 special case: fetch all
+ const fromItem = (page - 1) * pageSize;
+ const toItem = fromItem + pageSize - 1;
+
  let query = supabase
   .from("customers")
   .select("id, name, phone, address, city, created_at");
@@ -22,13 +28,22 @@ export const getCustomers = async ({
 
  if (dateRange.from && dateRange.to) {
   query = query
-   .gte("created_at", dateRange.from)
-   .lte("created_at", dateRange.to);
+   .gte("created_at", new Date(dateRange.from).toISOString())
+   .lte("created_at", new Date(dateRange.to).toISOString());
  }
 
- const { data, error } = await query.order("created_at", { ascending: true });
+ // only apply range when paging
+ if (!noPaging) {
+  query = query.range(fromItem, toItem);
+ }
+
+ const { data, count, error } = await query;
  if (error) throw error;
- return data;
+
+ const total = count ?? data?.length ?? 0;
+ const totalPages = noPaging ? 1 : Math.max(1, Math.ceil(total / pageSize));
+
+ return { rows: data ?? [], total, totalPages };
 };
 
 export async function getCustomerIdByPhoneName(name: string, phone: string) {
@@ -121,7 +136,7 @@ export const getCustomerById = async (id: string) => {
  return data;
 };
 
-export const deleteCustomers = async (ids: IdType[]) => {
+export const deleteCustomers = async (ids: string[]) => {
  const supabase = await createClient();
  const { data, error } = await supabase
   .from("customers")

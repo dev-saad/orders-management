@@ -11,7 +11,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { securedPath, signupPath } from "@/lib/config";
-import { createClient } from "@/lib/supabase/client";
+import { supabase } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -30,7 +30,6 @@ export function LoginForm({
  const handleLogin = async (e: React.FormEvent) => {
   if (isLoading) return;
   e.preventDefault();
-  const supabase = createClient();
   setIsLoading(true);
   setError(null);
 

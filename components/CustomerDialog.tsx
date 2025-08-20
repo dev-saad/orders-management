@@ -1,6 +1,6 @@
 import { cities } from "@/lib/config";
 import { addCustomer } from "@/lib/supabase/actions/server/customers";
-import { CustomerType } from "@/lib/types/customerTypes";
+import { CustomersType } from "@/lib/types/customerTypes";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -25,7 +25,7 @@ const CustomerDialog = ({
 }: {
  open: boolean;
  setOpen: (open: boolean) => void;
- customers: CustomerType[];
+ customers: CustomersType;
 }) => {
  const router = useRouter();
  const FormSchema = z.object({

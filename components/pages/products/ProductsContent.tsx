@@ -1,10 +1,10 @@
 "use client";
 
+import CustomPagination from "@/components/global/CustomPagination";
 import { useBuildHref } from "@/hooks/useBuildHref";
-import { deleteProducts } from "@/lib/supabase/actions/client/products";
+import { deleteProducts } from "@/lib/supabase/actions/server/products";
 import { productColumns } from "@/lib/tables/productTableCols";
-import { IdType } from "@/lib/types";
-import { ProductType } from "@/lib/types/productTypes";
+import { ProductRow, ProductsType } from "@/lib/types/productTypes";
 import { cn } from "@/lib/utils";
 import { PlusCircle } from "lucide-react";
 import Link from "next/link";
@@ -16,9 +16,15 @@ import DeleteAlertDialog from "../../global/DeleteAlertDialog";
 import Filters from "../../global/Filters";
 import { buttonVariants } from "../../ui/button";
 
-const ProductsContent = ({ data }: { data: ProductType[] }) => {
+const ProductsContent = ({
+ data,
+ totalPages,
+}: {
+ data: ProductsType;
+ totalPages: number;
+}) => {
  const router = useRouter();
- const [selectedRows, setSelectedRows] = useState<IdType[]>([]);
+ const [selectedRows, setSelectedRows] = useState<string[]>([]);
  const buildHref = useBuildHref();
  return (
   <div>
@@ -56,10 +62,12 @@ const ProductsContent = ({ data }: { data: ProductType[] }) => {
      )}
     </div>
    </DataTableHeader>
-   <DataTable
+   <DataTable<ProductRow, unknown>
     columns={productColumns}
     data={data}
     setSelectedRows={setSelectedRows}
+    variant="cards"
+    maxCardHeight="max-h-[400px]"
     contextMenuItems={[
      {
       name: "Edit",
@@ -90,6 +98,7 @@ const ProductsContent = ({ data }: { data: ProductType[] }) => {
      },
     ]}
    />
+   <CustomPagination totalPages={totalPages} />
   </div>
  );
 };

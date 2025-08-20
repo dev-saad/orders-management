@@ -1,8 +1,9 @@
 import { isValidPhoneNumber } from "react-phone-number-input";
 import { z } from "zod";
 import { Status } from "../enums/orderEnums";
+import { OrderRow } from "../types/orderTypes";
 
-const ProductsSchema = z
+export const ProductsSchema = z
  .array(
   z.object({
    id: z.string().optional(), // For edit order, this will be the order item ID
@@ -16,7 +17,6 @@ const ProductsSchema = z
       name: z.string().optional(),
       option_name: z.string().optional(),
       option_value: z.string().optional(),
-      option_stock: z.number().optional(),
      })
     )
     .optional(), // when product has no variant, this is undefined
@@ -108,6 +108,6 @@ export const NewOrderSchema = z.object({
 
 export const EditOrderSchema = z.object({
  id: z.string().min(1, "Order ID is required"),
- orderStatus: z.nativeEnum(Status),
+ orderStatus: z.string() as z.ZodType<OrderRow["status"]>,
  products: ProductsSchema,
 });

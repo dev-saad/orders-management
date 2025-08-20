@@ -3,10 +3,12 @@
 import { useBuildHref } from "@/hooks/useBuildHref";
 import { cn } from "@/lib/utils";
 import {
+ endOfDay,
  endOfMonth,
  endOfToday,
  endOfWeek,
  format,
+ startOfDay,
  startOfMonth,
  startOfToday,
  startOfWeek,
@@ -15,7 +17,7 @@ import {
 import { CalendarIcon, LucideIcon } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FC, InputHTMLAttributes } from "react";
-import { DateRange } from "react-day-picker";
+import { DateRange, isDateRange } from "react-day-picker";
 import { ControllerRenderProps } from "react-hook-form";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
@@ -214,7 +216,17 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
           mode="range"
           defaultMonth={date?.from}
           selected={date || field?.value}
-          onSelect={setDate || field?.onChange}
+          onSelect={(range?: DateRange) => {
+           const normalized: DateRange | undefined = range
+            ? {
+               from: range.from ? startOfDay(range.from) : undefined,
+               to: range.to ? endOfDay(range.to) : undefined,
+              }
+            : undefined;
+
+           // send to whichever handler you’re using
+           (setDate ?? field?.onChange)?.(normalized);
+          }}
           captionLayout="dropdown"
           numberOfMonths={numberOfMonth}
           className="p-0"
@@ -249,7 +261,13 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
        if (setValue) setValue(val);
        if (onSelectChange) onSelectChange(val);
        if (updateParam) {
-        router.push(buildHref(updateParam.paramName, val), { scroll: false });
+        router.push(
+         buildHref(
+          updateParam.paramName,
+          val === typeof isDateRange ? JSON.stringify(val) : val
+         ),
+         { scroll: false }
+        );
        }
       }}
       defaultValue={(inputProps.defaultValue as string) || ""}

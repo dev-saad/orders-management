@@ -1,15 +1,15 @@
-import { OrderType } from "../types/orderTypes";
+import { OrdersType } from "../types/orderTypes";
 
 type TopCustomer = {
  id: string;
  name: string;
- phone: number;
+ phone: string;
  totalOrders: number;
  totalSpent: number;
  orderDates: string[];
 };
 
-export function getTopCustomers(orders: OrderType[], topN = 5): TopCustomer[] {
+export function getTopCustomers(orders: OrdersType): TopCustomer[] {
  const customerMap = new Map<string, TopCustomer>();
 
  for (const order of orders) {
@@ -18,7 +18,7 @@ export function getTopCustomers(orders: OrderType[], topN = 5): TopCustomer[] {
   const { id, name, phone } = order.customer;
 
   const amount = order.order_items.reduce((sum, item) => {
-   return sum + item.quantity * item.product.selling_price;
+   return sum + item.total;
   }, 0);
 
   if (!customerMap.has(id)) {
@@ -38,7 +38,5 @@ export function getTopCustomers(orders: OrderType[], topN = 5): TopCustomer[] {
   }
  }
 
- return [...customerMap.values()]
-  .sort((a, b) => b.totalSpent - a.totalSpent)
-  .slice(0, topN);
+ return [...customerMap.values()].sort((a, b) => b.totalSpent - a.totalSpent);
 }

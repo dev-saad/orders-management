@@ -1,3 +1,15 @@
+import {
+ endOfMonth,
+ endOfToday,
+ endOfWeek,
+ endOfYesterday,
+ startOfMonth,
+ startOfToday,
+ startOfWeek,
+ startOfYesterday,
+ subMonths,
+ subWeeks,
+} from "date-fns";
 import { Status } from "./enums/orderEnums";
 
 export const statusOptions = [
@@ -20,5 +32,64 @@ export const statusOptions = [
   label: "Returned",
   value: Status.Returned,
   color: "bg-yellow-100 text-accent-foreground dark:text-primary-foreground",
+ },
+];
+
+export const dateRanges = [
+ {
+  label: "Today",
+  value: JSON.stringify({
+   from: startOfToday(),
+   to: endOfToday(),
+  }),
+ },
+ {
+  label: "Yesterday",
+  value: JSON.stringify({
+   from: startOfYesterday(),
+   to: endOfYesterday(),
+  }),
+ },
+ {
+  label: "This Week",
+  value: JSON.stringify({
+   from: startOfWeek(new Date(), { weekStartsOn: 6 }), // Monday
+   to: endOfWeek(new Date(), { weekStartsOn: 6 }),
+  }),
+ },
+ {
+  label: "Previous Week",
+  value: JSON.stringify({
+   from: startOfWeek(subWeeks(new Date(), 1), { weekStartsOn: 6 }),
+   to: endOfWeek(subWeeks(new Date(), 1), { weekStartsOn: 6 }),
+  }),
+ },
+ {
+  label: "This Month",
+  value: JSON.stringify({
+   from: startOfMonth(new Date()),
+   to: endOfToday(),
+  }),
+ },
+ {
+  label: "Last Month",
+  value: JSON.stringify({
+   from: startOfMonth(subMonths(new Date(), 1)),
+   to: endOfMonth(subMonths(new Date(), 1)),
+  }),
+ },
+ {
+  label: "Last 2 Months",
+  value: JSON.stringify({
+   from: startOfMonth(subMonths(new Date(), 2)),
+   to: endOfMonth(subMonths(new Date(), 1)),
+  }),
+ },
+ {
+  label: "Last 3 Months",
+  value: JSON.stringify({
+   from: startOfMonth(subMonths(new Date(), 3)),
+   to: endOfMonth(subMonths(new Date(), 1)),
+  }),
  },
 ];

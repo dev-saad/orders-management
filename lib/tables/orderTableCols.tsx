@@ -2,18 +2,20 @@
 
 import InputWithLabel from "@/components/global/InputWithLabel";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ColumnDef } from "@tanstack/react-table";
 import { format } from "date-fns";
+import Link from "next/link";
 import { toast } from "sonner";
+import { Status } from "../enums/orderEnums";
 import { statusOptions } from "../options";
 import { updateOrder } from "../supabase/actions/server/orders";
-import { OrderItem, OrderTableRow } from "../types/orderTypes";
-import { formatPrice } from "../utils";
+import { OrderRow } from "../types/orderTypes";
+import { cn, formatPrice } from "../utils";
 import { defaultSort } from "./utils/sorts";
 
-export const orderColumns: ColumnDef<OrderTableRow>[] = [
+export const orderColumns: ColumnDef<OrderRow, unknown>[] = [
  {
   id: "select",
   header: ({ table }) => (
@@ -43,7 +45,7 @@ export const orderColumns: ColumnDef<OrderTableRow>[] = [
   accessorKey: "id",
   header: "Order ID",
   cell: ({ row }) => {
-   const id: string = row.getValue("id");
+   const id: string = row.original.id;
    if (!id || id.length <= 6) return id;
    return (
     <span>
@@ -68,8 +70,8 @@ export const orderColumns: ColumnDef<OrderTableRow>[] = [
       btnSize="sm"
       options={[
        {
-        label: "Default",
-        value: "DEFAULT",
+        label: "None",
+        value: "NONE",
        },
        ...statusOptions,
       ]}
@@ -87,11 +89,11 @@ export const orderColumns: ColumnDef<OrderTableRow>[] = [
       options={statusOptions}
       mainClass="w-[105px]"
       className="border-0 px-0 shadow-none !ring-0 dark:bg-transparent"
-      value={row.getValue("status")}
+      value={row.original.status}
       onSelectChange={async (val) => {
-       const id = row.getValue("id") as string;
+       const id = row.original.id;
        try {
-        await updateOrder(id, { status: val });
+        await updateOrder(id, { status: val as Status });
         // ✅ optimistic UI update
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (table.options.meta as any)?.updateTable();
@@ -115,42 +117,53 @@ export const orderColumns: ColumnDef<OrderTableRow>[] = [
   },
  },
  {
-  accessorKey: "customerName",
+  accessorKey: "customer.name",
   header: "Customer",
  },
  {
-  accessorKey: "phone",
+  accessorKey: "customer.phone",
   header: "Phone",
+  cell: ({ row }) => {
+   const phone: OrderRow["customer"]["phone"] = row.original.customer.phone;
+   return (
+    <Link
+     href={`tel:${phone}`}
+     className={cn(buttonVariants({ variant: "link" }), "px-0")}
+     title={`Call ${phone}`}>
+     {phone}
+    </Link>
+   );
+  },
  },
  {
-  accessorKey: "city",
+  accessorKey: "delivery_city",
   header: "Delivery city",
  },
  {
-  accessorKey: "address",
+  accessorKey: "delivery_address",
   header: "Delivery address",
  },
  {
-  accessorKey: "products",
+  accessorKey: "order_items",
   header: "Products",
   cell: ({ row }) => {
-   const products = row.getValue("products") as OrderItem[];
+   const orderItems = row.original.order_items;
    return (
-    <ul className="text-sm list-disc ml-4 space-y-1">
-     {products.map((product, i) => (
+    <ul className="text-sm list-decimal ml-4 space-y-2">
+     {orderItems.map((item, i) => (
       <li key={i}>
-       <Badge variant="outline">
-        {product.name} × {product.quantity} @ {formatPrice(product.price)} ={" "}
-        {formatPrice(product.quantity * product.price)}
+       <Badge variant="outline" className="max-w-full py-2">
+        <span className="whitespace-normal">
+         {item?.product?.name}{" "}
+         {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          item.variants?.map((variant: any, index) => (
+           <span key={index}>({variant?.option_name})</span>
+          ))
+         }{" "}
+         × {item.quantity} = {formatPrice(item.total)}
+        </span>
        </Badge>{" "}
-       {product?.variants?.length > 0 && "|"}{" "}
-       <div className=" gap-1 inline-flex">
-        {product.variants?.map((variant, index) => (
-         <Badge key={index}>
-          {variant.name}: {variant.option_name}
-         </Badge>
-        ))}
-       </div>
       </li>
      ))}
     </ul>
@@ -158,7 +171,7 @@ export const orderColumns: ColumnDef<OrderTableRow>[] = [
   },
  },
  {
-  accessorKey: "totalPrice",
+  accessorKey: "total",
   header: ({ column }) => {
    return (
     <Button
@@ -174,13 +187,15 @@ export const orderColumns: ColumnDef<OrderTableRow>[] = [
    );
   },
   cell: ({ row }) => {
-   return (
-    <div className="font-medium">{formatPrice(row.getValue("totalPrice"))}</div>
-   );
+   return <div className="font-medium">{formatPrice(row.original.total)}</div>;
   },
  },
  {
-  accessorKey: "createdAt",
+  accessorKey: "profit",
+  header: "Profit",
+ },
+ {
+  accessorKey: "created_at",
   header: ({ column }) => {
    return (
     <Button
@@ -195,6 +210,6 @@ export const orderColumns: ColumnDef<OrderTableRow>[] = [
     </Button>
    );
   },
-  cell: ({ row }) => <div>{format(row.getValue("createdAt"), "PPpp")}</div>,
+  cell: ({ row }) => <div>{format(row.original.created_at, "PPpp")}</div>,
  },
 ];

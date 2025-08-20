@@ -53,6 +53,8 @@ interface Props extends InputPropsWithoutOnSelect {
  required?: boolean;
  className?: string;
  formatLabel?: (label: string | undefined) => string | undefined;
+ onOpenChange?: (open: boolean) => void;
+ onValueChange?: (value: string) => void;
 }
 
 const CustomCombobox = ({
@@ -66,6 +68,8 @@ const CustomCombobox = ({
  triggerType,
  onSelect,
  required,
+ onOpenChange,
+ onValueChange,
 }: Props) => {
  const [open, setOpen] = useState(false);
  const [search, setSearch] = useState("");
@@ -88,7 +92,15 @@ const CustomCombobox = ({
    <FLabel className="gap-1 w-fit">
     {label} {required && <span className="text-red-500">*</span>}
    </FLabel>
-   <Popover open={open} onOpenChange={setOpen} modal={modal}>
+   <Popover
+    open={open}
+    onOpenChange={(open) => {
+     setOpen(open);
+     if (onOpenChange) {
+      onOpenChange(open);
+     }
+    }}
+    modal={modal}>
     <PopoverTrigger
      asChild
      onClick={(e) => {
@@ -139,7 +151,12 @@ const CustomCombobox = ({
        <CommandInput
         placeholder={searchPlaceholder}
         value={search}
-        onValueChange={setSearch}
+        onValueChange={(value) => {
+         setSearch(value);
+         if (onValueChange) {
+          onValueChange(value);
+         }
+        }}
        />
       )}
       <CommandList>

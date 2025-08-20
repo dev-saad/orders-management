@@ -1,4 +1,4 @@
-import { OrderType } from "../types/orderTypes";
+import { OrdersType } from "../types/orderTypes";
 
 type TopProduct = {
  name: string;
@@ -8,15 +8,12 @@ type TopProduct = {
  dates: string[];
 };
 
-export function getTopProducts(
- orders: OrderType[],
- limit: number = 5
-): TopProduct[] {
+export function getTopProducts(orders: OrdersType): TopProduct[] {
  const productMap = new Map<string, TopProduct>();
 
  for (const order of orders) {
   for (const item of order.order_items) {
-   const id = item.product.id;
+   const id = item?.product?.id as string;
    if (!productMap.has(id)) {
     productMap.set(id, {
      name: "",
@@ -26,16 +23,18 @@ export function getTopProducts(
      dates: [],
     });
    }
-
-   const entry = productMap.get(id)!;
-   entry.totalQuantity += item.quantity;
-   entry.totalSold += item.product.selling_price * item.quantity;
-   entry.name = item.product.name;
-   entry.dates.push(order.created_at);
+   if (item.product) {
+    const entry = productMap.get(id)!;
+    entry.totalQuantity += item.quantity;
+    entry.totalSold += item.total;
+    entry.name =
+     item.product.name +
+     // @ts-expect-error variant have option_name
+     (item.variants?.map((variant) => ` (${variant?.option_name})`) ?? "");
+    entry.dates.push(order.created_at);
+   }
   }
  }
 
- return [...productMap.values()]
-  .sort((a, b) => b.totalSold - a.totalSold)
-  .slice(0, limit);
+ return [...productMap.values()].sort((a, b) => b.totalSold - a.totalSold);
 }

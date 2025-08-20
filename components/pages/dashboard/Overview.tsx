@@ -1,160 +1,85 @@
+// Overview.tsx
 "use client";
 
 import CopyElement from "@/components/global/CopyElement";
-import {
- Table,
- TableBody,
- TableCaption,
- TableCell,
- TableFooter,
- TableHead,
- TableHeader,
- TableRow,
-} from "@/components/ui/table";
-import { getTopCustomers } from "@/lib/actions/customer";
-import { handleGroupData } from "@/lib/actions/global";
-import { getTopProducts } from "@/lib/actions/product";
-import { Status } from "@/lib/enums/orderEnums";
-import { formatOrderChartData } from "@/lib/formatChartData";
-import { CustomerType } from "@/lib/types/customerTypes";
-import { OrderType } from "@/lib/types/orderTypes";
-import { formatPrice } from "@/lib/utils";
-import { format } from "date-fns";
-import H3 from "../../global/typography/H3";
+import H3 from "@/components/global/typography/H3";
 import {
  Card,
  CardContent,
  CardDescription,
  CardHeader,
  CardTitle,
-} from "../../ui/card";
-import { ChartConfig } from "../../ui/chart";
+} from "@/components/ui/card";
+import {
+ Table,
+ TableBody,
+ TableCell,
+ TableFooter,
+ TableHead,
+ TableHeader,
+ TableRow,
+} from "@/components/ui/table";
+import type { CustomerType } from "@/lib/types/customerTypes";
+import type { OrdersType } from "@/lib/types/orderTypes";
+import { formatPrice, makeSmartDateFormatter } from "@/lib/utils";
+import { DateRange } from "react-day-picker";
 import Chart from "./Chart";
+import { buildOverviewData } from "./data"; // 👈 import
 
 const Overview = ({
  orders,
  customers,
+ dateRange,
 }: {
- orders: OrderType[];
+ orders: OrdersType;
  customers: CustomerType[];
+ dateRange: DateRange;
 }) => {
- const { groupedData: groupedOrders, filteredData: filteredOrders } =
-  handleGroupData(orders.filter((order) => order.status === Status.Delivered));
- const { groupedData: groupedCustomers, filteredData: filteredCustomers } =
-  handleGroupData(customers);
+ const { chartConfig, overviewCards, overviewTables } = buildOverviewData(
+  orders,
+  customers
+ );
 
- const topProducts = getTopProducts(filteredOrders);
- const topCustomers = getTopCustomers(filteredOrders);
+ const topProducts = overviewTables.find((t) => t.id === "top-products")!.rows;
+ const topCustomers = overviewTables.find(
+  (t) => t.id === "top-customers"
+ )!.rows;
 
- // Formatting data for the chart
- const orderChartData = formatOrderChartData(groupedOrders);
- const customerChartData = Object.entries(groupedCustomers)
-  .sort(([a], [b]) => a.localeCompare(b))
-  .map(([date, customers]) => ({
-   date,
-   customerCount: customers.length,
-  }));
-
- const totalSales = orderChartData.reduce((acc, order) => {
-  return acc + order.totalSales;
- }, 0);
- const totalProfit = orderChartData.reduce((acc, order) => {
-  return acc + order.totalProfit;
- }, 0);
-
- const chartConfig = {
-  orderCount: {
-   label: "Order",
-   color: "var(--chart-1)",
-  },
-  totalProfit: {
-   label: "Profit",
-   color: "var(--chart-1)",
-  },
-  totalSales: {
-   label: "Sales",
-   color: "var(--chart-1)",
-  },
-  customerCount: {
-   label: "Customer",
-   color: "var(--chart-1)",
-  },
- } satisfies ChartConfig;
  return (
-  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-   <Card>
+  <div className="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-6 gap-4">
+   {overviewCards.map((card) => (
+    <Card key={card.id} className="2xl:col-span-2 pb-2">
+     <CardHeader>
+      <CardDescription>{card.title}</CardDescription>
+      <CardTitle>
+       <H3>{card.stat}</H3>
+      </CardTitle>
+      {"sub" in card && card.sub ? (
+       <CardDescription className="text-primary text-base">
+        {card.sub.label}: <span className="font-bold">{card.sub.value}</span>
+       </CardDescription>
+      ) : null}
+     </CardHeader>
+     <CardContent className="px-2">
+      <Chart
+       chartConfig={chartConfig}
+       chartData={card.chartData}
+       dataKeys={[...card.dataKeys]}
+       dateFormatter={makeSmartDateFormatter(dateRange)}
+      />
+     </CardContent>
+    </Card>
+   ))}
+
+   <Card className="lg:col-span-2 2xl:col-span-3">
     <CardHeader>
-     <CardDescription>Completed Orders</CardDescription>
-     <CardTitle>
-      <H3>{filteredOrders.length}</H3>
-     </CardTitle>
-    </CardHeader>
-    <CardContent>
-     <Chart
-      chartConfig={chartConfig}
-      chartData={orderChartData}
-      dataKeys={[{ key: "orderCount" }]}
-      dateFormatter={(value) => format(value, "dd")}
-     />
-    </CardContent>
-   </Card>
-   <Card>
-    <CardHeader>
-     <CardDescription>Total Sales</CardDescription>
-     <CardTitle>
-      <H3>{formatPrice(totalSales)}</H3>
-     </CardTitle>
-    </CardHeader>
-    <CardContent>
-     <Chart
-      chartConfig={chartConfig}
-      chartData={orderChartData}
-      dataKeys={[{ key: "totalSales" }]}
-      dateFormatter={(value) => format(value, "dd")}
-     />
-    </CardContent>
-   </Card>
-   <Card>
-    <CardHeader>
-     <CardDescription>Total Profit</CardDescription>
-     <CardTitle>
-      <H3>{formatPrice(totalProfit)}</H3>
-     </CardTitle>
-    </CardHeader>
-    <CardContent>
-     <Chart
-      chartConfig={chartConfig}
-      chartData={orderChartData}
-      dataKeys={[{ key: "totalProfit" }]}
-      dateFormatter={(value) => format(value, "dd")}
-     />
-    </CardContent>
-   </Card>
-   <Card>
-    <CardHeader>
-     <CardDescription>New Customers</CardDescription>
-     <CardTitle>
-      <H3>{filteredCustomers.length}</H3>
-     </CardTitle>
-    </CardHeader>
-    <CardContent>
-     <Chart
-      chartConfig={chartConfig}
-      chartData={customerChartData}
-      dataKeys={[{ key: "customerCount" }]}
-      dateFormatter={(value) => format(value, "dd")}
-     />
-    </CardContent>
-   </Card>
-   <Card className="sm:col-span-2">
-    <CardHeader>
-     <CardDescription>Top 5 products</CardDescription>
+     <CardDescription>Sold products</CardDescription>
     </CardHeader>
     <CardContent>
      <Table>
-      <TableCaption>
+      {/* <TableCaption>
        Top sold product in {format(new Date(), "LLLL")}
-      </TableCaption>
+      </TableCaption> */}
       <TableHeader>
        <TableRow>
         <TableHead className="w-[100px]">Id</TableHead>
@@ -164,17 +89,17 @@ const Overview = ({
        </TableRow>
       </TableHeader>
       <TableBody>
-       {topProducts.map((product) => (
-        <TableRow key={product.productId} className="group">
+       {topProducts.map((p) => (
+        <TableRow key={p.productId} className="group">
          <TableCell className="font-medium">
-          <CopyElement copy={product.productId}>
-           #{product.productId.slice(0, 3)}...{product.productId.slice(-3)}
+          <CopyElement copy={p.productId}>
+           #{p.productId.slice(0, 3)}...{p.productId.slice(-3)}
           </CopyElement>
          </TableCell>
-         <TableCell>{product.name}</TableCell>
-         <TableCell>{product.totalQuantity}</TableCell>
+         <TableCell>{p.name}</TableCell>
+         <TableCell>{p.totalQuantity}</TableCell>
          <TableCell className="text-right">
-          {formatPrice(product.totalSold)}
+          {formatPrice(p.totalSold)}
          </TableCell>
         </TableRow>
        ))}
@@ -183,24 +108,21 @@ const Overview = ({
        <TableRow>
         <TableCell colSpan={3}>Total</TableCell>
         <TableCell className="text-right">
-         {formatPrice(
-          topProducts.reduce((acc, product) => {
-           return acc + product.totalSold;
-          }, 0)
-         )}
+         {formatPrice(topProducts.reduce((acc, p) => acc + p.totalSold, 0))}
         </TableCell>
        </TableRow>
       </TableFooter>
      </Table>
     </CardContent>
    </Card>
-   <Card className="sm:col-span-2">
+
+   <Card className="col-span-2 2xl:col-span-3">
     <CardHeader>
-     <CardDescription>Top 5 customers</CardDescription>
+     <CardDescription>Customer served</CardDescription>
     </CardHeader>
     <CardContent>
      <Table>
-      <TableCaption>Top customers in {format(new Date(), "LLLL")}</TableCaption>
+      {/* <TableCaption>Top customers in {format(new Date(), "LLLL")}</TableCaption> */}
       <TableHeader>
        <TableRow>
         <TableHead className="w-[100px]">Id</TableHead>
@@ -211,34 +133,22 @@ const Overview = ({
        </TableRow>
       </TableHeader>
       <TableBody>
-       {topCustomers.map((customer) => (
-        <TableRow key={customer.id} className="group">
+       {topCustomers.map((c) => (
+        <TableRow key={c.id} className="group">
          <TableCell className="font-medium">
-          <CopyElement copy={customer.id}>
-           #{customer.id.slice(0, 3)}...{customer.id.slice(-3)}
+          <CopyElement copy={c.id}>
+           #{c.id.slice(0, 3)}...{c.id.slice(-3)}
           </CopyElement>
          </TableCell>
-         <TableCell>{customer.name}</TableCell>
-         <TableCell>{customer.phone}</TableCell>
-         <TableCell>{customer.totalOrders}</TableCell>
+         <TableCell>{c.name}</TableCell>
+         <TableCell>{c.phone}</TableCell>
+         <TableCell>{c.totalOrders}</TableCell>
          <TableCell className="text-right">
-          {formatPrice(customer.totalSpent)}
+          {formatPrice(c.totalSpent)}
          </TableCell>
         </TableRow>
        ))}
       </TableBody>
-      <TableFooter>
-       <TableRow>
-        <TableCell colSpan={4}>Total</TableCell>
-        <TableCell className="text-right">
-         {formatPrice(
-          topCustomers.reduce((acc, customer) => {
-           return acc + customer.totalSpent;
-          }, 0)
-         )}
-        </TableCell>
-       </TableRow>
-      </TableFooter>
      </Table>
     </CardContent>
    </Card>

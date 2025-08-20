@@ -13,7 +13,7 @@ import {
 import {
  getCustomerById,
  updateCustomer,
-} from "@/lib/supabase/actions/client/customers";
+} from "@/lib/supabase/actions/server/customers";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect } from "react";

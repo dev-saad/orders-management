@@ -2,7 +2,7 @@
 
 import { Separator } from "@/components/ui/separator";
 import { NewProductSchema } from "@/lib/schemas/productSchemas";
-import { addProduct } from "@/lib/supabase/actions/client/products";
+import { addProduct } from "@/lib/supabase/actions/server/products";
 import { cn } from "@/lib/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Banknote, Boxes, Trash2, XIcon } from "lucide-react";
@@ -83,13 +83,13 @@ const NewProductForm = ({
   control: form.control,
   name: "variants",
  });
+
  const addNewProduct = async (product: z.infer<typeof NewProductSchema>) => {
   toast.loading(`Adding product "${product.name}"`, {
    id: "add-product",
   });
   try {
    await addProduct({
-    id: "",
     ...product,
     in_stock: !(variantFields.length > 0) ? product.in_stock : "0",
    });
@@ -315,6 +315,7 @@ const NewProductForm = ({
               ? variantOptions?.filter((_, idx) => idx !== optionIndex)
               : variantOptions) || [
               {
+               id: "",
                option_name: "",
                buying_price: "",
                selling_price: "",
@@ -343,6 +344,7 @@ const NewProductForm = ({
           options: [
            ...(variantOptions || []),
            {
+            id: crypto.randomUUID(),
             option_name: "",
             buying_price: productBuyingPrice,
             selling_price: productSellingPrice,
@@ -378,6 +380,7 @@ const NewProductForm = ({
         name: "",
         options: [
          {
+          id: crypto.randomUUID(),
           option_name: "",
           buying_price: productBuyingPrice,
           selling_price: productSellingPrice,

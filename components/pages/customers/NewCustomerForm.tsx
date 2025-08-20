@@ -4,7 +4,7 @@ import InputWithLabel from "@/components/global/InputWithLabel";
 import { Form, FormField } from "@/components/ui/form";
 import { cities } from "@/lib/config";
 import { NewCustomerSchema } from "@/lib/schemas/customerSchemas";
-import { addCustomer } from "@/lib/supabase/actions/client/customers";
+import { addCustomer } from "@/lib/supabase/actions/server/customers";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
