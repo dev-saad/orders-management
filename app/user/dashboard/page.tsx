@@ -1,12 +1,10 @@
 "use server";
 
 import InputWithLabel from "@/components/global/InputWithLabel";
-import H2 from "@/components/global/typography/H2";
 import Overview from "@/components/pages/dashboard/Overview";
 import { dateRanges } from "@/lib/options";
 import { getCustomers } from "@/lib/supabase/actions/server/customers";
 import { getOrders } from "@/lib/supabase/actions/server/orders";
-import { DateTitleMaker } from "@/lib/utils";
 import { endOfToday, startOfToday } from "date-fns";
 import { redirect } from "next/navigation";
 
@@ -36,7 +34,7 @@ const Home = async ({
  return (
   <>
    <div className="flex justify-between items-center">
-    <H2>{DateTitleMaker(parsedDateRange)}</H2>
+    {/* <H2>{DateTitleMaker(parsedDateRange)}</H2> */}
     <InputWithLabel
      type="select"
      id="filter_by_date"

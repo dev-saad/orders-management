@@ -68,7 +68,7 @@ export const dateRanges = [
   label: "This Month",
   value: JSON.stringify({
    from: startOfMonth(new Date()),
-   to: endOfToday(),
+   to: endOfMonth(new Date()),
   }),
  },
  {
