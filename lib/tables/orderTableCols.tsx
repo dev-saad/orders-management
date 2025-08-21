@@ -8,9 +8,8 @@ import { ColumnDef } from "@tanstack/react-table";
 import { format } from "date-fns";
 import Link from "next/link";
 import { toast } from "sonner";
-import { Status } from "../enums/orderEnums";
 import { statusOptions } from "../options";
-import { updateOrder } from "../supabase/actions/server/orders";
+import { updateOrderStatus } from "../supabase/actions/server/orders";
 import { OrderRow } from "../types/orderTypes";
 import { cn, formatPrice } from "../utils";
 import { defaultSort } from "./utils/sorts";
@@ -97,7 +96,7 @@ export const orderColumns: ColumnDef<OrderRow, unknown>[] = [
       onSelectChange={async (val) => {
        const id = row.original.id;
        try {
-        await updateOrder(id, { status: val as Status });
+        await updateOrderStatus(id, val as OrderRow["status"]);
         // ✅ optimistic UI update
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (table.options.meta as any)?.updateTable();

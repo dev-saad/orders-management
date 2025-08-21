@@ -201,6 +201,7 @@ export const updateOrder = async (
   .select();
 
  if (error) throw new Error(error.message);
+
  if (order.products) {
   const { error: deleteError } = await supabase
    .from("order_items")
@@ -222,6 +223,25 @@ export const updateOrder = async (
 
   if (itemsError) throw new Error(itemsError.message);
  }
+
+ return data;
+};
+
+export const updateOrderStatus = async (
+ id: string,
+ status: OrderRow["status"]
+) => {
+ const supabase = await createClient();
+
+ const { data, error } = await supabase
+  .from("orders")
+  .update({
+   status,
+  })
+  .eq("id", id)
+  .select();
+
+ if (error) throw new Error(error.message);
 
  return data;
 };
