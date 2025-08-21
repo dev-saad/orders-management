@@ -25,9 +25,12 @@ export const getOrders = async ({
  const fromItem = (page - 1) * pageSize;
  const toItem = fromItem + pageSize - 1;
 
- let query = supabase.from("orders").select(
-  `
+ let query = supabase
+  .from("orders")
+  .select(
+   `
    id,
+   invoice,
    delivery_address,
    delivery_city,
    status,
@@ -45,7 +48,8 @@ export const getOrders = async ({
      profit
    )
    `
- );
+  )
+  .order("invoice", { ascending: false });
 
  query = query.or(
   `name.ilike.%${searchTerm}%,city.ilike.%${searchTerm}%,address.ilike.%${searchTerm}%,phone.ilike.%${searchTerm}%`,
@@ -117,7 +121,7 @@ export async function createOrder({
   quantity: number;
   variants?: Json[];
  }[];
- status: Status;
+ status: OrderRow["status"];
  deliveryAddress: string;
  deliveryCity: string;
 }) {
@@ -172,6 +176,9 @@ export const updateOrder = async (
  id: string,
  order: {
   status?: OrderRow["status"];
+  deliveryAddress: string;
+  deliveryCity: string;
+  customerId: string;
   products?: {
    id?: string | undefined;
    productId: string;
@@ -182,6 +189,18 @@ export const updateOrder = async (
 ) => {
  const supabase = await createClient();
 
+ const { data, error } = await supabase
+  .from("orders")
+  .update({
+   customer_id: order.customerId,
+   delivery_address: order.deliveryAddress,
+   delivery_city: order.deliveryCity,
+   status: order.status,
+  })
+  .eq("id", id)
+  .select();
+
+ if (error) throw new Error(error.message);
  if (order.products) {
   const { error: deleteError } = await supabase
    .from("order_items")
@@ -203,15 +222,6 @@ export const updateOrder = async (
 
   if (itemsError) throw new Error(itemsError.message);
  }
- if (order.status) {
-  const { data, error } = await supabase
-   .from("orders")
-   .update({
-    status: order.status,
-   })
-   .eq("id", id)
-   .select();
-  if (error) throw new Error(error.message);
-  return data;
- }
+
+ return data;
 };

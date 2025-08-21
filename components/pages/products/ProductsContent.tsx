@@ -68,6 +68,8 @@ const ProductsContent = ({
     setSelectedRows={setSelectedRows}
     variant="cards"
     maxCardHeight="max-h-[400px]"
+    cardHeaderAccessor="product_code"
+    hiddenColumns={["product_code"]}
     contextMenuItems={[
      {
       name: "Edit",

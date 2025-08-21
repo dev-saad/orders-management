@@ -50,7 +50,7 @@ export type Database = {
           created_at: string
           id: string
           order_id: string | null
-          product_id: string | null
+          product_id: string
           profit: number
           quantity: number
           selling_price: number | null
@@ -62,7 +62,7 @@ export type Database = {
           created_at?: string
           id?: string
           order_id?: string | null
-          product_id?: string | null
+          product_id: string
           profit?: number
           quantity?: number
           selling_price?: number | null
@@ -74,7 +74,7 @@ export type Database = {
           created_at?: string
           id?: string
           order_id?: string | null
-          product_id?: string | null
+          product_id?: string
           profit?: number
           quantity?: number
           selling_price?: number | null
@@ -106,6 +106,7 @@ export type Database = {
           delivery_address: string
           delivery_city: string
           id: string
+          invoice: string | null
           profit: number
           status: Database["public"]["Enums"]["status"]
           total: number
@@ -117,6 +118,7 @@ export type Database = {
           delivery_address?: string
           delivery_city?: string
           id?: string
+          invoice?: string | null
           profit?: number
           status?: Database["public"]["Enums"]["status"]
           total?: number
@@ -128,6 +130,7 @@ export type Database = {
           delivery_address?: string
           delivery_city?: string
           id?: string
+          invoice?: string | null
           profit?: number
           status?: Database["public"]["Enums"]["status"]
           total?: number
@@ -208,6 +211,7 @@ export type Database = {
           in_stock: number
           name: string
           packaging_cost: number
+          product_code: string | null
           profit: number
           selling_price: number
           total_cost: number
@@ -221,6 +225,7 @@ export type Database = {
           in_stock?: number
           name: string
           packaging_cost: number
+          product_code?: string | null
           profit?: number
           selling_price: number
           total_cost?: number
@@ -234,6 +239,7 @@ export type Database = {
           in_stock?: number
           name?: string
           packaging_cost?: number
+          product_code?: string | null
           profit?: number
           selling_price?: number
           total_cost?: number

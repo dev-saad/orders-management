@@ -14,7 +14,7 @@ const GlobalSheets = async () => {
    <NewProductSheet />
    <NewOrderSheet customers={customers.rows} products={products.rows} />
    <EditProductSheet />
-   <EditOrderSheet products={products.rows} />
+   <EditOrderSheet products={products.rows} customers={customers.rows} />
   </>
  );
 };

@@ -37,7 +37,13 @@ export const NewOrderSheet = ({
  );
 };
 
-export const EditOrderSheet = ({ products }: { products: ProductsType }) => {
+export const EditOrderSheet = ({
+ products,
+ customers,
+}: {
+ products: ProductsType;
+ customers: CustomersType;
+}) => {
  const [open, setOpen] = useQueryState<boolean>("editOrderSheet", {
   defaultValue: false,
   removeParam: ["id"],
@@ -46,7 +52,7 @@ export const EditOrderSheet = ({ products }: { products: ProductsType }) => {
   <Sheet open={open} onOpenChange={setOpen}>
    <CustomSheetContent>
     <CustomSheetHeader title="Edit order" description="Edit order details" />
-    <EditOrderForm products={products} />
+    <EditOrderForm products={products} customers={customers} />
    </CustomSheetContent>
   </Sheet>
  );

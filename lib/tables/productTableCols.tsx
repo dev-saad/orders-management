@@ -50,6 +50,23 @@ export const productColumns: ColumnDef<ProductRow, unknown>[] = [
   },
  },
  {
+  accessorKey: "id",
+  header: "Product ID",
+  cell: ({ row }) => {
+   const id: string = row.original.id;
+   if (!id || id.length <= 6) return id;
+   return (
+    <span>
+     {id.slice(0, 3)}...{id.slice(-3)}
+    </span>
+   );
+  },
+ },
+ {
+  accessorKey: "product_code",
+  header: "Product code",
+ },
+ {
   accessorKey: "name",
   header: "Product Name",
  },

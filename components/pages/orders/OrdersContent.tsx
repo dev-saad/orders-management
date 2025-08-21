@@ -71,6 +71,8 @@ const OrdersContent = ({
     setSelectedRows={setSelectedRows}
     variant="cards"
     visibleCardCols={7}
+    cardHeaderAccessor="invoice"
+    hiddenColumns={["invoice"]}
     contextMenuItems={[
      {
       name: "Edit",

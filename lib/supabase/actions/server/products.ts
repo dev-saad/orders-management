@@ -38,7 +38,7 @@ export async function getProducts({
    { count: "exact" }
   )
   .ilike("name", `%${searchTerm}%`)
-  .order("created_at", { ascending: false });
+  .order("product_code", { ascending: true });
 
  // date filters
  if (dateRange.from && dateRange.to) {

@@ -1,6 +1,5 @@
 import { isValidPhoneNumber } from "react-phone-number-input";
 import { z } from "zod";
-import { Status } from "../enums/orderEnums";
 import { OrderRow } from "../types/orderTypes";
 
 export const ProductsSchema = z
@@ -20,6 +19,7 @@ export const ProductsSchema = z
      })
     )
     .optional(), // when product has no variant, this is undefined
+   totalAmount: z.number().optional(),
   }),
   { message: "At least one product must be selected" }
  )
@@ -88,7 +88,19 @@ export const ProductsSchema = z
   });
  });
 
-export const NewOrderSchema = z.object({
+/**
+ * A unified schema describing both new and existing orders.
+ * It contains all the fields necessary to create a new order
+ * as well as update an existing one.
+ *
+ * - `id` is optional because a new order won't have an ID until persisted.
+ * - `customerId` is optional for the same reason.
+ * - Customer details (name, phone, address, city) are always required to
+ *   ensure the order remains well defined regardless of whether it's new or existing.
+ * - `orderStatus` uses the type of OrderRow["status"] to remain type safe.
+ */
+export const OrderSchema = z.object({
+ id: z.string().optional(),
  products: ProductsSchema,
  customerId: z.string().optional(),
  customerName: z
@@ -103,11 +115,12 @@ export const NewOrderSchema = z.object({
  customerCity: z
   .string({ message: "Customer City is required" })
   .min(1, "Customer City is required"),
- orderStatus: z.nativeEnum(Status),
+ orderStatus: z.string() as z.ZodType<OrderRow["status"]>,
 });
 
-export const EditOrderSchema = z.object({
- id: z.string().min(1, "Order ID is required"),
- orderStatus: z.string() as z.ZodType<OrderRow["status"]>,
- products: ProductsSchema,
-});
+// Re-export aliases for backwards compatibility. Both the new order
+// form and the edit order form rely on these names. Assigning them to
+// the unified `OrderSchema` means both forms validate against the same
+// structure while keeping existing imports intact.
+export const NewOrderSchema = OrderSchema;
+export const EditOrderSchema = OrderSchema;

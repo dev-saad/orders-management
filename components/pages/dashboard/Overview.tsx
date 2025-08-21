@@ -73,14 +73,14 @@ const Overview = ({
 
    <Card className="lg:col-span-2 2xl:col-span-3">
     <CardHeader>
-     <CardDescription>Sold products</CardDescription>
+     <CardDescription>Products sold</CardDescription>
     </CardHeader>
-    <CardContent>
+    <CardContent className="max-h-[80vh] relative overflow-auto">
      <Table>
       {/* <TableCaption>
        Top sold product in {format(new Date(), "LLLL")}
       </TableCaption> */}
-      <TableHeader>
+      <TableHeader className="sticky top-0 bg-secondary">
        <TableRow>
         <TableHead className="w-[100px]">Id</TableHead>
         <TableHead>Name</TableHead>
@@ -104,9 +104,12 @@ const Overview = ({
         </TableRow>
        ))}
       </TableBody>
-      <TableFooter>
+      <TableFooter className="sticky bottom-0 bg-secondary">
        <TableRow>
-        <TableCell colSpan={3}>Total</TableCell>
+        <TableCell colSpan={2}>Total</TableCell>
+        <TableCell>
+         {topProducts.reduce((acc, p) => acc + p.totalQuantity, 0)}
+        </TableCell>
         <TableCell className="text-right">
          {formatPrice(topProducts.reduce((acc, p) => acc + p.totalSold, 0))}
         </TableCell>
@@ -120,10 +123,10 @@ const Overview = ({
     <CardHeader>
      <CardDescription>Customer served</CardDescription>
     </CardHeader>
-    <CardContent>
+    <CardContent className="max-h-[80vh] relative overflow-auto">
      <Table>
       {/* <TableCaption>Top customers in {format(new Date(), "LLLL")}</TableCaption> */}
-      <TableHeader>
+      <TableHeader className="sticky top-0 bg-secondary">
        <TableRow>
         <TableHead className="w-[100px]">Id</TableHead>
         <TableHead>Name</TableHead>
@@ -132,7 +135,7 @@ const Overview = ({
         <TableHead className="text-right">Amount</TableHead>
        </TableRow>
       </TableHeader>
-      <TableBody>
+      <TableBody className="">
        {topCustomers.map((c) => (
         <TableRow key={c.id} className="group">
          <TableCell className="font-medium">
@@ -149,6 +152,17 @@ const Overview = ({
         </TableRow>
        ))}
       </TableBody>
+      <TableFooter className="sticky bottom-0 bg-secondary">
+       <TableRow>
+        <TableCell colSpan={3}>Total</TableCell>
+        <TableCell>
+         {topCustomers.reduce((acc, p) => acc + p.totalOrders, 0)}
+        </TableCell>
+        <TableCell className="text-right">
+         {formatPrice(topCustomers.reduce((acc, p) => acc + p.totalSpent, 0))}
+        </TableCell>
+       </TableRow>
+      </TableFooter>
      </Table>
     </CardContent>
    </Card>

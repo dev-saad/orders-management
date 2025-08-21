@@ -10,6 +10,7 @@ import {
  TableMeta,
  Table as TableType,
  useReactTable,
+ VisibilityState,
 } from "@tanstack/react-table";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -70,6 +71,10 @@ interface DataTableProps<TData, TValue> {
  meta?: TableMeta<TData>;
  visibleCardCols?: number;
  maxCardHeight?: string;
+ hiddenColumns?: string[];
+
+ // NEW: choose which column id/accessorKey to display in card header
+ cardHeaderAccessor?: string; // defaults to "id"
 }
 
 export function DataTable<TData, TValue>({
@@ -82,14 +87,20 @@ export function DataTable<TData, TValue>({
  contextMenuItems,
  visibleCardCols = 3,
  maxCardHeight,
+ hiddenColumns,
+ // NEW:
+ cardHeaderAccessor = "id",
  ...props
 }: DataTableProps<TData, TValue>) {
  const [rowSelection, setRowSelection] = useState({});
  const [contextOpen, setContextOpen] = useState("");
  const [sorting, setSorting] = useState<SortingState>([]);
  const router = useRouter();
+ const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(() =>
+  Object.fromEntries((hiddenColumns ?? []).map((id) => [id, false]))
+ );
 
- // NEW: per-card expand state
+ // per-card expand state
  const [expandedCards, setExpandedCards] = useState<Set<string>>(
   () => new Set()
  );
@@ -120,6 +131,7 @@ export function DataTable<TData, TValue>({
   state: {
    rowSelection,
    sorting,
+   columnVisibility,
   },
   onSortingChange: setSorting,
   getSortedRowModel: getSortedRowModel(),
@@ -143,10 +155,11 @@ export function DataTable<TData, TValue>({
 
  useEffect(() => {
   if (setTable) setTable(table);
+  setColumnVisibility((v) => ({ ...v }));
   // eslint-disable-next-line react-hooks/exhaustive-deps
  }, []);
 
- // Hide checkbox & id in card grid (id is used in the title)
+ // Hide checkbox & id in card grid (id is used in title by default)
  const visibleColumnsForCards = useMemo(
   () =>
    table
@@ -268,27 +281,44 @@ export function DataTable<TData, TValue>({
                : "hover:bg-primary-foreground"
              )}>
              <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2">
-              {/* Title: show ID nicely if present, else first visible cell */}
+              {/* Card Title from configurable accessor (default: id) */}
               <CardTitle className="text-base font-semibold truncate max-w-[75%]">
                {(() => {
-                const idCell = row
-                 .getAllCells()
-                 .find((c) => c.column.id === "id");
-                if (idCell) {
-                 const id = row.getValue<string>("id");
-                 if (!id) return "—";
-                 return id.length > 8
-                  ? `#${id.slice(0, 3)}…${id.slice(-3)}`
-                  : id;
+                const key = cardHeaderAccessor || "id";
+                let val: unknown;
+
+                try {
+                 // Will work even if the column is hidden, as long as it exists in the table
+                 val = row.getValue(key as string);
+                } catch {
+                 val = undefined;
                 }
-                const firstCell =
-                 row.getVisibleCells().find((c) => c.column.id !== "select") ??
-                 row.getVisibleCells()[0];
-                if (!firstCell) return "Row";
-                return flexRender(
-                 firstCell.column.columnDef.cell,
-                 firstCell.getContext()
-                );
+
+                if (val == null || val === "") {
+                 // Fallback to first visible cell
+                 const firstCell =
+                  row.getVisibleCells().find((c) => c.column.id !== "select") ??
+                  row.getVisibleCells()[0];
+                 if (!firstCell) return "Row";
+                 return flexRender(
+                  firstCell.column.columnDef.cell,
+                  firstCell.getContext()
+                 );
+                }
+
+                // Nice short form for IDs
+                if (
+                 typeof val === "string" &&
+                 (key === "id" || key.toLowerCase().includes("id"))
+                ) {
+                 return val.length > 8
+                  ? `#${val.slice(0, 3)}…${val.slice(-3)}`
+                  : val;
+                }
+
+                return typeof val === "string" || typeof val === "number"
+                 ? val
+                 : String(val);
                })()}
               </CardTitle>
 
@@ -393,7 +423,7 @@ export function DataTable<TData, TValue>({
        })}
       </div>
      ) : (
-      <div className="h-24 grid place-items-center text-sm text-muted-foreground">
+      <div className="h-24 grid place-items-center text-sm text-muted-foreground min-h-[60dvh]">
        No results.
       </div>
      )}

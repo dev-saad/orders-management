@@ -55,6 +55,10 @@ export const orderColumns: ColumnDef<OrderRow, unknown>[] = [
   },
  },
  {
+  accessorKey: "invoice",
+  header: "Invoice",
+ },
+ {
   accessorKey: "status",
   header: ({}) => {
    return (
