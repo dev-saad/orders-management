@@ -17,12 +17,9 @@ import { Separator } from "@/components/ui/separator";
 import Img from "@/components/global/Image";
 import OrderTableView from "@/components/pages/orders/OrderTableView";
 
-export default async function InvoicePage({
- params,
-}: {
- params: { id: string };
-}) {
- const order = await getOrderById(params.id);
+const InvoicePage = async ({ params }: { params: Promise<{ id: string }> }) => {
+ const { id } = await params;
+ const order = await getOrderById(id);
  const printDate = format(new Date(order.created_at), "PPP");
 
  return (
@@ -132,4 +129,6 @@ export default async function InvoicePage({
    </div>
   </div>
  );
-}
+};
+
+export default InvoicePage;

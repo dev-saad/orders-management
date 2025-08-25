@@ -15,9 +15,9 @@ export function NavSecondary({
  ...props
 }: {
  items: {
-  title: string;
-  url: string;
-  icon: LucideIcon;
+  name: string;
+  path: string;
+  icon?: LucideIcon;
  }[];
 } & React.ComponentPropsWithoutRef<typeof SidebarGroup>) {
  return (
@@ -25,7 +25,7 @@ export function NavSecondary({
    <SidebarGroupContent>
     <SidebarMenu>
      {items.map((item) => (
-      <MenuItem item={item} key={item.url} />
+      <MenuItem item={item} key={item.path} />
      ))}
     </SidebarMenu>
    </SidebarGroupContent>
