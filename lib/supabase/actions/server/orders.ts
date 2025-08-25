@@ -4,8 +4,34 @@ import { Status } from "@/lib/enums/orderEnums";
 import { Json } from "@/lib/types/database";
 import { OrderRow } from "@/lib/types/orderTypes";
 import { ProductType } from "@/lib/types/productTypes";
+import { customFormatChecker, ORDER_INVOICE_RE } from "@/lib/utils";
 import { createClient } from "../../server";
 
+const ordersData = `
+  id,
+  invoice,
+  delivery_address,
+  delivery_city,
+  status,
+  total,
+  profit,
+  created_at,
+  delivery_charge,
+  discount,
+  subtotal,
+  paid,
+  due,
+  customer:customers!inner (id, name, phone, address, city),
+  order_items (
+    id,
+    quantity,
+    product:product_id (id, product_code, name, selling_price, buying_price, packaging_cost, extra_cost),
+    variants,
+    selling_price,
+    total,
+    profit
+  )
+  `;
 export const getOrders = async ({
  searchTerm = "",
  dateRange = { from: "", to: "" },
@@ -27,34 +53,18 @@ export const getOrders = async ({
 
  let query = supabase
   .from("orders")
-  .select(
-   `
-   id,
-   invoice,
-   delivery_address,
-   delivery_city,
-   status,
-   total,
-   profit,
-   created_at,
-   customer:customers!inner (id, name, phone, address, city),
-   order_items (
-     id,
-     quantity,
-     product:product_id (id, name, selling_price, buying_price, packaging_cost, extra_cost),
-     variants,
-     selling_price,
-     total,
-     profit
-   )
-   `
-  )
+  .select(ordersData)
   .order("invoice", { ascending: false });
 
- query = query.or(
-  `name.ilike.%${searchTerm}%,city.ilike.%${searchTerm}%,address.ilike.%${searchTerm}%,phone.ilike.%${searchTerm}%`,
-  { referencedTable: "customers" }
- );
+ if (customFormatChecker(ORDER_INVOICE_RE, searchTerm)) {
+  query = query.eq("invoice", searchTerm.toUpperCase());
+ } else {
+  query = query.or(
+   `name.ilike.%${searchTerm}%,city.ilike.%${searchTerm}%,address.ilike.%${searchTerm}%,phone.ilike.%${searchTerm}%`,
+   { referencedTable: "customers" }
+  );
+ }
+
  // Conditionally add date filters
  if (dateRange.from && dateRange.to) {
   query = query
@@ -84,23 +94,7 @@ export const getOrderById = async (id: string) => {
 
  const { data, error } = await supabase
   .from("orders")
-  .select(
-   `
-     id,
-     created_at,
-     status,
-     delivery_address,
-     delivery_city,
-     total,
-     customer:customers!inner (id, name, phone, address, city),
-     order_items (
-       id,
-       quantity,
-       product:product_id (id, name, selling_price),
-       variants
-     )
-     `
-  )
+  .select(ordersData)
   .eq("id", id)
   .single();
 
@@ -226,6 +220,79 @@ export const updateOrder = async (
 
  return data;
 };
+
+export async function upsertOrder({
+ id, // optional: if provided -> update, else -> insert
+ customerId,
+ products,
+ status,
+ deliveryAddress,
+ deliveryCity,
+ deliveryCharge,
+ discount,
+ paid,
+}: {
+ id?: string;
+ customerId: string;
+ products: {
+  id?: string | undefined; // order_item id (optional)
+  productId: ProductType["id"];
+  quantity: number;
+  variants?: Json[]; // as in your current code
+ }[];
+ status: OrderRow["status"];
+ deliveryAddress: string;
+ deliveryCity: string;
+ deliveryCharge: number;
+ discount: number;
+ paid: number;
+}) {
+ const supabase = await createClient();
+
+ const orderPayload = {
+  ...(id ? { id } : null),
+  customer_id: customerId,
+  status,
+  delivery_city: deliveryCity,
+  delivery_address: deliveryAddress,
+  delivery_charge: deliveryCharge,
+  discount,
+  paid,
+ };
+
+ // Insert or update the order row, returning the row (with id)
+ const { data: order, error: orderError } = await supabase
+  .from("orders")
+  .upsert(orderPayload) // upsert by primary key id
+  .select()
+  .single();
+
+ if (orderError) throw new Error(orderError.message);
+
+ // Rebuild items exactly like your update path (delete then (up)insert)
+ // Safe on insert (no rows to delete), correct on update.
+ const { error: deleteError } = await supabase
+  .from("order_items")
+  .delete()
+  .eq("order_id", order.id);
+ if (deleteError) throw new Error(deleteError.message);
+
+ const orderItems = products.map((p) => ({
+  id: p.id ?? crypto.randomUUID(), // keep same behavior as your update()
+  order_id: order.id,
+  product_id: p.productId,
+  quantity: p.quantity,
+  variants: p.variants,
+ }));
+
+ const { error: itemsError } = await supabase
+  .from("order_items")
+  .upsert(orderItems);
+
+ if (itemsError) throw new Error(itemsError.message);
+
+ return order; // consistent return
+}
 
 export const updateOrderStatus = async (
  id: string,

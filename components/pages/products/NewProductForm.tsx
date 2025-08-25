@@ -35,11 +35,11 @@ const NewProductForm = ({
   resolver: zodResolver(NewProductSchema),
   defaultValues: {
    name: "",
-   buying_price: "",
-   selling_price: "",
-   packaging_cost: "",
-   extra_cost: "",
-   in_stock: "",
+   buying_price: NaN,
+   selling_price: NaN,
+   packaging_cost: NaN,
+   extra_cost: NaN,
+   in_stock: NaN,
    variants: [],
   },
  });
@@ -56,12 +56,12 @@ const NewProductForm = ({
    const updatedOptions = variant.options.map((option) => ({
     ...option,
     buying_price:
-     option.buying_price === "" ||
+     option.buying_price === 0 ||
      String(option.buying_price) === String(prevBuyingPrice.current)
       ? productBuyingPrice
       : option.buying_price,
     selling_price:
-     option.selling_price === "" ||
+     option.selling_price === 0 ||
      String(option.selling_price) === String(prevSellingPrice.current)
       ? productSellingPrice
       : option.selling_price,
@@ -91,7 +91,7 @@ const NewProductForm = ({
   try {
    await addProduct({
     ...product,
-    in_stock: !(variantFields.length > 0) ? product.in_stock : "0",
+    in_stock: !(variantFields.length > 0) ? product.in_stock : 0,
    });
    router.refresh();
    toast.success(`Product "${product.name}" added successfully`, {
@@ -317,9 +317,9 @@ const NewProductForm = ({
               {
                id: "",
                option_name: "",
-               buying_price: "",
-               selling_price: "",
-               in_stock: "",
+               buying_price: NaN,
+               selling_price: NaN,
+               in_stock: NaN,
               },
              ],
             });
@@ -334,8 +334,8 @@ const NewProductForm = ({
         variant="shine"
         type="button"
         onClick={() => {
-         const productBuyingPrice = form.getValues().buying_price || "";
-         const productSellingPrice = form.getValues().selling_price || "";
+         const productBuyingPrice = form.getValues().buying_price || NaN;
+         const productSellingPrice = form.getValues().selling_price || NaN;
          const variantName = form.getValues()?.variants?.[variantIndex].name;
          const variantOptions =
           form.getValues()?.variants?.[variantIndex].options;
@@ -348,7 +348,7 @@ const NewProductForm = ({
             option_name: "",
             buying_price: productBuyingPrice,
             selling_price: productSellingPrice,
-            in_stock: "",
+            in_stock: NaN,
            },
           ],
          });
@@ -374,8 +374,8 @@ const NewProductForm = ({
       className="mr-auto mt-auto"
       type="button"
       onClick={() => {
-       const productBuyingPrice = form.getValues().buying_price || "";
-       const productSellingPrice = form.getValues().selling_price || "";
+       const productBuyingPrice = form.getValues().buying_price || NaN;
+       const productSellingPrice = form.getValues().selling_price || NaN;
        appendVariant({
         name: "",
         options: [
@@ -384,7 +384,7 @@ const NewProductForm = ({
           option_name: "",
           buying_price: productBuyingPrice,
           selling_price: productSellingPrice,
-          in_stock: "",
+          in_stock: NaN,
          },
         ],
        });

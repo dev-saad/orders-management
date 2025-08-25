@@ -131,7 +131,7 @@ export const orderColumns: ColumnDef<OrderRow, unknown>[] = [
    return (
     <Link
      href={`tel:${phone}`}
-     className={cn(buttonVariants({ variant: "link" }), "px-0")}
+     className={cn(buttonVariants({ variant: "link" }), "p-0 h-fit")}
      title={`Call ${phone}`}>
      {phone}
     </Link>
@@ -145,6 +145,78 @@ export const orderColumns: ColumnDef<OrderRow, unknown>[] = [
  {
   accessorKey: "delivery_address",
   header: "Delivery address",
+ },
+ {
+  accessorKey: "total",
+  header: ({ column }) => {
+   return (
+    <Button
+     variant="ghost"
+     className="hover:bg-accent/10 hover:text-accent"
+     onClick={() => defaultSort(column)}
+     sort={{
+      value: column.getIsSorted(),
+      iconType: "number",
+     }}>
+     Total
+    </Button>
+   );
+  },
+  cell: ({ row }) => {
+   return (
+    <span className="font-medium">{formatPrice(row.original.total)}</span>
+   );
+  },
+ },
+ {
+  accessorKey: "paid",
+  header: "Paid",
+  cell: ({ row }) => {
+   return <span className="font-medium">{formatPrice(row.original.paid)}</span>;
+  },
+ },
+ {
+  accessorKey: "due",
+  header: "Due",
+  cell: ({ row }) => {
+   return <span className="font-medium">{formatPrice(row.original.due)}</span>;
+  },
+ },
+ {
+  accessorKey: "subtotal",
+  header: "Subtotal",
+  cell: ({ row }) => {
+   return (
+    <span className="font-medium">{formatPrice(row.original.subtotal)}</span>
+   );
+  },
+ },
+ {
+  accessorKey: "delivery_charge",
+  header: "Delivery charge",
+  cell: ({ row }) => {
+   return (
+    <span className="font-medium">
+     {formatPrice(row.original.delivery_charge)}
+    </span>
+   );
+  },
+ },
+ {
+  accessorKey: "discount",
+  header: "Discount",
+  cell: ({ row }) => {
+   return (
+    <span className="font-medium">{formatPrice(row.original.discount)}</span>
+   );
+  },
+ },
+ {
+  accessorKey: "profit",
+  header: "Profit",
+  cell: ({ row }) => {
+   return <span>{formatPrice(row.original.profit)}</span>;
+  },
  },
  {
   accessorKey: "order_items",
@@ -172,30 +244,6 @@ export const orderColumns: ColumnDef<OrderRow, unknown>[] = [
     </ul>
    );
   },
- },
- {
-  accessorKey: "total",
-  header: ({ column }) => {
-   return (
-    <Button
-     variant="ghost"
-     className="hover:bg-accent/10 hover:text-accent"
-     onClick={() => defaultSort(column)}
-     sort={{
-      value: column.getIsSorted(),
-      iconType: "number",
-     }}>
-     Total
-    </Button>
-   );
-  },
-  cell: ({ row }) => {
-   return <div className="font-medium">{formatPrice(row.original.total)}</div>;
-  },
- },
- {
-  accessorKey: "profit",
-  header: "Profit",
  },
  {
   accessorKey: "created_at",

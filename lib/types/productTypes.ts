@@ -15,18 +15,23 @@ export type ProductType = {
 };
 
 export type VariantOption = {
- id: string;
+ name: string;
  option_name: string;
- buying_price: string;
- selling_price: string;
+ option_value: string;
  // buying_price_delta?: string;
  // selling_price_delta?: string;
- in_stock?: string;
 };
 
 export type ProductVariantGroup = {
  name: string;
  options: VariantOption[];
+};
+
+export type ProductOptionType = {
+ label: string;
+ value: string;
+ disabled?: boolean;
+ disabledText?: string;
 };
 
 export type ProductsType = Awaited<ReturnType<typeof getProducts>>["rows"];

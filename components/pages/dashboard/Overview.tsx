@@ -92,9 +92,7 @@ const Overview = ({
        {topProducts.map((p) => (
         <TableRow key={p.productId} className="group">
          <TableCell className="font-medium">
-          <CopyElement copy={p.productId}>
-           #{p.productId.slice(0, 3)}...{p.productId.slice(-3)}
-          </CopyElement>
+          <CopyElement copy={p.productId}>#{p.productCode}</CopyElement>
          </TableCell>
          <TableCell>{p.name}</TableCell>
          <TableCell>{p.totalQuantity}</TableCell>
@@ -119,7 +117,7 @@ const Overview = ({
     </CardContent>
    </Card>
 
-   <Card className="col-span-2 2xl:col-span-3">
+   <Card className="lg:col-span-2 2xl:col-span-3">
     <CardHeader>
      <CardDescription>Customer served</CardDescription>
     </CardHeader>

@@ -1,5 +1,4 @@
 import { SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
-import { securedPath } from "@/lib/config";
 import { LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -8,24 +7,22 @@ const MenuItem = ({
  item,
 }: {
  item: {
-  title: string;
-  url: string;
+  name: string;
+  path: string;
   icon?: LucideIcon;
  };
 }) => {
  const pathname = usePathname();
  return (
-  <SidebarMenuItem key={item.title}>
+  <SidebarMenuItem key={item.name}>
    <SidebarMenuButton
-    tooltip={item.title}
+    tooltip={item.name}
     className="duration-300"
-    variant={
-     pathname === `${securedPath}/${item.url}` ? "activeLink" : "default"
-    }
+    variant={pathname === `${item.path}` ? "activeLink" : "default"}
     asChild>
-    <Link href={item.url}>
+    <Link href={item.path}>
      {item.icon && <item.icon />}
-     <span>{item.title}</span>
+     <span>{item.name}</span>
     </Link>
    </SidebarMenuButton>
   </SidebarMenuItem>

@@ -102,37 +102,52 @@ export type Database = {
       orders: {
         Row: {
           created_at: string
-          customer_id: string | null
+          customer_id: string
           delivery_address: string
+          delivery_charge: number
           delivery_city: string
+          discount: number
+          due: number
           id: string
           invoice: string | null
+          paid: number
           profit: number
           status: Database["public"]["Enums"]["status"]
+          subtotal: number
           total: number
           user_id: string
         }
         Insert: {
           created_at?: string
-          customer_id?: string | null
+          customer_id: string
           delivery_address?: string
+          delivery_charge?: number
           delivery_city?: string
+          discount?: number
+          due?: number
           id?: string
           invoice?: string | null
+          paid?: number
           profit?: number
           status?: Database["public"]["Enums"]["status"]
+          subtotal?: number
           total?: number
           user_id?: string
         }
         Update: {
           created_at?: string
-          customer_id?: string | null
+          customer_id?: string
           delivery_address?: string
+          delivery_charge?: number
           delivery_city?: string
+          discount?: number
+          due?: number
           id?: string
           invoice?: string | null
+          paid?: number
           profit?: number
           status?: Database["public"]["Enums"]["status"]
+          subtotal?: number
           total?: number
           user_id?: string
         }
@@ -149,7 +164,7 @@ export type Database = {
       product_variants: {
         Row: {
           buying_price: number
-          buying_price_delta: number
+          buying_price_delta: number | null
           created_at: string
           id: string
           in_stock: number
@@ -158,13 +173,13 @@ export type Database = {
           product_id: string
           profit: number
           selling_price: number
-          selling_price_delta: number
+          selling_price_delta: number | null
           total_cost: number
           user_id: string | null
         }
         Insert: {
           buying_price?: number
-          buying_price_delta?: number
+          buying_price_delta?: number | null
           created_at?: string
           id?: string
           in_stock?: number
@@ -173,13 +188,13 @@ export type Database = {
           product_id: string
           profit?: number
           selling_price?: number
-          selling_price_delta?: number
+          selling_price_delta?: number | null
           total_cost?: number
           user_id?: string | null
         }
         Update: {
           buying_price?: number
-          buying_price_delta?: number
+          buying_price_delta?: number | null
           created_at?: string
           id?: string
           in_stock?: number
@@ -188,7 +203,7 @@ export type Database = {
           product_id?: string
           profit?: number
           selling_price?: number
-          selling_price_delta?: number
+          selling_price_delta?: number | null
           total_cost?: number
           user_id?: string | null
         }
@@ -300,8 +315,16 @@ export type Database = {
         Args: { p_order_id: string }
         Returns: undefined
       }
+      recompute_order_subtotal: {
+        Args: { p_order_id: string }
+        Returns: undefined
+      }
       recompute_order_total: {
         Args: { p_order_id: string }
+        Returns: undefined
+      }
+      reset_product_code_seq_to: {
+        Args: { p_next: number }
         Returns: undefined
       }
       set_limit: {
@@ -315,6 +338,10 @@ export type Database = {
       show_trgm: {
         Args: { "": string }
         Returns: string[]
+      }
+      sync_product_code_seq: {
+        Args: Record<PropertyKey, never>
+        Returns: number
       }
       variant_choice_arr_to_jsonb_arr_strict: {
         Args: { vc: Database["public"]["CompositeTypes"]["variant_choice"][] }

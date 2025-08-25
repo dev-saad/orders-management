@@ -1,8 +1,10 @@
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ColumnDef } from "@tanstack/react-table";
 import { format } from "date-fns";
+import Link from "next/link";
 import { CustomerType } from "../types/customerTypes";
+import { cn } from "../utils";
 import { defaultSort } from "./utils/sorts";
 
 export const customerColumns: ColumnDef<CustomerType>[] = [
@@ -51,6 +53,17 @@ export const customerColumns: ColumnDef<CustomerType>[] = [
  {
   accessorKey: "phone",
   header: "Phone",
+  cell: ({ row }) => {
+   const phone: string = row.original.phone;
+   return (
+    <Link
+     href={`tel:${phone}`}
+     className={cn(buttonVariants({ variant: "link" }), "p-0 h-fit")}
+     title={`Call ${phone}`}>
+     {phone}
+    </Link>
+   );
+  },
  },
  {
   accessorKey: "address",

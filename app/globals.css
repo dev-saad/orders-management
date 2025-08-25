@@ -123,6 +123,46 @@
  --sidebar-ring: oklch(0.556 0 0);
 }
 
+@media print {
+ @page {
+  size: A4;
+  margin: 14mm;
+ }
+ /* Remove app chrome in print */
+ .print\:hidden {
+  display: none !important;
+ }
+ /* Make background white on print pages */
+ html,
+ body {
+  background: #fff !important;
+ }
+ /* Remove shadows/borders for clean paper */
+ .print\:shadow-none {
+  box-shadow: none !important;
+ }
+ .print\:p-0 {
+  padding: 0 !important;
+ }
+ .print\:rounded-none {
+  border-radius: 0 !important;
+ }
+ /* Hide everything by default */
+ body * {
+  visibility: hidden !important;
+ }
+ /* Only show the invoice block */
+ #invoice-root,
+ #invoice-root * {
+  visibility: visible !important;
+ }
+ #invoice-root {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+ }
+}
+
 @layer base {
  * {
   @apply border-border;

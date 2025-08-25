@@ -43,10 +43,10 @@ const EditProductForm = ({
   resolver: zodResolver(NewProductSchema),
   defaultValues: {
    name: "",
-   buying_price: "",
-   selling_price: "",
-   packaging_cost: "",
-   extra_cost: "",
+   buying_price: undefined,
+   selling_price: undefined,
+   packaging_cost: undefined,
+   extra_cost: undefined,
    variants: [],
   },
  });
@@ -63,13 +63,13 @@ const EditProductForm = ({
    const updatedOptions = variant.options.map((option) => ({
     ...option,
     buying_price:
-     option.buying_price === "" ||
-     String(option.buying_price) === String(prevBuyingPrice.current)
+     option.buying_price === 0 ||
+     option.buying_price === prevBuyingPrice.current
       ? productBuyingPrice
       : option.buying_price,
     selling_price:
-     option.selling_price === "" ||
-     String(option.selling_price) === String(prevSellingPrice.current)
+     option.selling_price === 0 ||
+     option.selling_price === prevSellingPrice.current
       ? productSellingPrice
       : option.selling_price,
    }));
@@ -98,11 +98,11 @@ const EditProductForm = ({
    try {
     await getProductById(productId).then((product) => {
      form.setValue("name", product.name);
-     form.setValue("buying_price", product.buying_price.toString());
-     form.setValue("selling_price", product.selling_price.toString());
-     form.setValue("packaging_cost", product.packaging_cost.toString());
-     form.setValue("extra_cost", product.extra_cost.toString());
-     form.setValue("in_stock", product.in_stock.toString());
+     form.setValue("buying_price", product.buying_price);
+     form.setValue("selling_price", product.selling_price);
+     form.setValue("packaging_cost", product.packaging_cost);
+     form.setValue("extra_cost", product.extra_cost);
+     form.setValue("in_stock", product.in_stock);
      form.setValue(
       "variants",
       product.variants.map((variant) => ({
@@ -110,9 +110,9 @@ const EditProductForm = ({
        options: variant.options.map((option) => ({
         id: option.id,
         option_name: option.option_name,
-        buying_price: option.buying_price.toString(),
-        selling_price: option.selling_price.toString(),
-        in_stock: option.in_stock?.toString(),
+        buying_price: option.buying_price,
+        selling_price: option.selling_price,
+        in_stock: option.in_stock,
        })),
       }))
      );
@@ -135,7 +135,7 @@ const EditProductForm = ({
    toast.loading("Updating Product", { id: "update-product" });
    await updateProduct(productId, {
     ...product,
-    in_stock: !(variantFields.length > 0) ? product.in_stock : "0",
+    in_stock: !(variantFields.length > 0) ? product.in_stock : 0,
    });
    toast.success("Product updated successfully", { id: "update-product" });
    removeParam(["editProductSheet", "id"]);
@@ -360,9 +360,9 @@ const EditProductForm = ({
               : variantOptions) || [
               {
                option_name: "",
-               buying_price: "",
-               selling_price: "",
-               in_stock: "",
+               buying_price: NaN,
+               selling_price: NaN,
+               in_stock: 1,
               },
              ],
             });
@@ -377,8 +377,8 @@ const EditProductForm = ({
         variant="shine"
         type="button"
         onClick={() => {
-         const productBuyingPrice = form.getValues().buying_price || "";
-         const productSellingPrice = form.getValues().selling_price || "";
+         const productBuyingPrice = form.getValues().buying_price || NaN;
+         const productSellingPrice = form.getValues().selling_price || NaN;
          const variantName = form.getValues()?.variants?.[variantIndex].name;
          const variantOptions =
           form.getValues()?.variants?.[variantIndex].options;
@@ -390,7 +390,7 @@ const EditProductForm = ({
             option_name: "",
             buying_price: productBuyingPrice,
             selling_price: productSellingPrice,
-            in_stock: "",
+            in_stock: 1,
            },
           ],
          });
@@ -416,8 +416,8 @@ const EditProductForm = ({
       className="mr-auto mt-auto"
       type="button"
       onClick={() => {
-       const productBuyingPrice = form.getValues().buying_price || "";
-       const productSellingPrice = form.getValues().selling_price || "";
+       const productBuyingPrice = form.getValues().buying_price || NaN;
+       const productSellingPrice = form.getValues().selling_price || NaN;
        appendVariant({
         name: "",
         options: [
@@ -425,7 +425,7 @@ const EditProductForm = ({
           option_name: "",
           buying_price: productBuyingPrice,
           selling_price: productSellingPrice,
-          in_stock: "",
+          in_stock: 1,
          },
         ],
        });

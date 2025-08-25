@@ -4,7 +4,7 @@ import InputWithLabel from "@/components/global/InputWithLabel";
 import { Form, FormField } from "@/components/ui/form";
 import { cities } from "@/lib/config";
 import { NewCustomerSchema } from "@/lib/schemas/customerSchemas";
-import { addCustomer } from "@/lib/supabase/actions/server/customers";
+import { upsertCustomer } from "@/lib/supabase/actions/server/customers";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -25,7 +25,7 @@ const NewCustomerForm = () => {
  const handleAddCustomer = async (data: z.infer<typeof NewCustomerSchema>) => {
   toast.loading("Adding customer", { id: "new-customer" });
   try {
-   await addCustomer(data);
+   await upsertCustomer(data);
    toast.success("Customer added successfully", { id: "new-customer" });
   } catch (error) {
    toast.error(error instanceof Error && error.message, { id: "new-customer" });

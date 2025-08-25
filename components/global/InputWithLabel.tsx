@@ -318,11 +318,16 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
        id={id}
        //  defaultValue={defaultValue || ""}
        placeholder={placeholder || ""}
-       className={cn(!!Icon && "pr-7!", className)}
+       className={cn(
+        !!Icon && "pr-7!",
+        className,
+        inputProps.readOnly &&
+         "border-none ring-0 outline-0 shadow-none focus-visible:ring-0"
+       )}
        {...field}
        {...inputProps}
        onChange={(e) => {
-        field?.onChange(e);
+        field?.onChange(type === "number" ? Number(e.target.value) : e);
         if (inputProps.onChange) {
          inputProps?.onChange(e);
         }

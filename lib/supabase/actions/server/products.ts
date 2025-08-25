@@ -1,7 +1,7 @@
 "use server";
 
 import { ProductFormInput } from "@/lib/types/productTypes";
-import { capitalize } from "@/lib/utils";
+import { capitalize, customFormatChecker, PRODUCT_CODE_RE } from "@/lib/utils";
 import { groupBy } from "lodash";
 import { createClient } from "../../server";
 
@@ -37,9 +37,14 @@ export async function getProducts({
       `,
    { count: "exact" }
   )
-  .ilike("name", `%${searchTerm}%`)
+
   .order("product_code", { ascending: true });
 
+ if (customFormatChecker(PRODUCT_CODE_RE, searchTerm)) {
+  query = query.eq("product_code", searchTerm.toUpperCase());
+ } else {
+  query = query.ilike("name", `%${searchTerm}%`);
+ }
  // date filters
  if (dateRange.from && dateRange.to) {
   query = query
@@ -166,8 +171,9 @@ export async function addProduct(product: ProductFormInput) {
     product_id: productId,
     name: variant.name,
     option_name: option.option_name,
-    buying_price: Number(option.buying_price),
-    selling_price: Number(option.selling_price),
+    buying_price: option.buying_price,
+    selling_price: option.selling_price,
+    in_stock: option.in_stock,
    }))
   );
 

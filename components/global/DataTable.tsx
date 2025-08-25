@@ -72,6 +72,7 @@ interface DataTableProps<TData, TValue> {
  visibleCardCols?: number;
  maxCardHeight?: string;
  hiddenColumns?: string[];
+ onDoubleClick?: (e: Row<TData>) => void;
 
  // NEW: choose which column id/accessorKey to display in card header
  cardHeaderAccessor?: string; // defaults to "id"
@@ -88,6 +89,7 @@ export function DataTable<TData, TValue>({
  visibleCardCols = 3,
  maxCardHeight,
  hiddenColumns,
+ onDoubleClick,
  // NEW:
  cardHeaderAccessor = "id",
  ...props
@@ -279,7 +281,8 @@ export function DataTable<TData, TValue>({
               row.getIsSelected() || contextOpen === row.id
                ? "ring-2 ring-accent bg-accent"
                : "hover:bg-primary-foreground"
-             )}>
+             )}
+             onDoubleClick={() => onDoubleClick && onDoubleClick(row)}>
              <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2">
               {/* Card Title from configurable accessor (default: id) */}
               <CardTitle className="text-base font-semibold truncate max-w-[75%]">

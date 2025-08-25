@@ -3,6 +3,7 @@ import { OrdersType } from "../types/orderTypes";
 type TopProduct = {
  name: string;
  productId: string;
+ productCode: string;
  totalQuantity: number;
  totalSold: number;
  dates: string[];
@@ -18,6 +19,7 @@ export function getTopProducts(orders: OrdersType): TopProduct[] {
     productMap.set(id, {
      name: "",
      productId: id,
+     productCode: "",
      totalQuantity: 0,
      totalSold: 0,
      dates: [],
@@ -32,6 +34,7 @@ export function getTopProducts(orders: OrdersType): TopProduct[] {
      // @ts-expect-error variant have option_name
      (item.variants?.map((variant) => ` (${variant?.option_name})`) ?? "");
     entry.dates.push(order.created_at);
+    entry.productCode = item.product.product_code || "";
    }
   }
  }

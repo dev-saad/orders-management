@@ -2,6 +2,7 @@
 
 import CustomPagination from "@/components/global/CustomPagination";
 import { useBuildHref } from "@/hooks/useBuildHref";
+import { orderSheetParam } from "@/lib/config";
 import { deleteOrders } from "@/lib/supabase/actions/server/orders";
 import { orderColumns } from "@/lib/tables/orderTableCols";
 import { OrderRow, OrdersType } from "@/lib/types/orderTypes";
@@ -36,7 +37,7 @@ const OrdersContent = ({
     />
     <div className="flex items-center gap-2 ml-auto">
      <Link
-      href={buildHref("newOrderSheet", "true")}
+      href={buildHref(orderSheetParam, "true")}
       shallow
       prefetch
       className={cn(buttonVariants({}))}>
@@ -70,18 +71,35 @@ const OrdersContent = ({
     columns={orderColumns}
     setSelectedRows={setSelectedRows}
     variant="cards"
-    visibleCardCols={7}
+    visibleCardCols={8}
     cardHeaderAccessor="invoice"
     hiddenColumns={["invoice"]}
     contextMenuItems={[
      {
-      name: "Edit",
+      name: "View",
       href: {
        link: (row) =>
-        buildHref("editOrderSheet", "true") + `&id=${row.getValue("id")}`,
+        buildHref(orderSheetParam, "true") + `&id=${row.getValue("id")}`,
        shallow: true,
        prefetch: true,
        scroll: false,
+      },
+     },
+     {
+      name: "Edit",
+      href: {
+       link: (row) =>
+        buildHref(orderSheetParam, "true") +
+        `&id=${row.getValue("id")}&edit=true`,
+       shallow: true,
+       prefetch: true,
+       scroll: false,
+      },
+     },
+     {
+      name: "invoice",
+      href: {
+       link: (row) => `orders/${row.original.id}/invoice`,
       },
      },
      {
@@ -90,7 +108,7 @@ const OrdersContent = ({
       action: async (row) => {
        if (row.id !== undefined) {
         toast.loading(
-         `Deleting the order of customer "${row.getValue("customerName")}"`,
+         `Deleting the order of customer "${row.original.customer.name}"`,
          { id: "delete-customer" }
         );
         await deleteOrders([row.getValue("id")]).catch((error) => {
@@ -100,9 +118,7 @@ const OrdersContent = ({
         });
         router.refresh();
         toast.success(
-         `Order of customer "${row.getValue(
-          "customerName"
-         )}" deleted successfully`,
+         `Order of customer "${row.original.customer.name}" deleted successfully`,
          { id: "delete-customer" }
         );
        }

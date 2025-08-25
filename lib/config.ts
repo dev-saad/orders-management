@@ -1,4 +1,10 @@
 import { City } from "country-state-city";
+import {
+ CircleGaugeIcon,
+ ScrollTextIcon,
+ SquareChartGanttIcon,
+ UsersIcon,
+} from "lucide-react";
 
 export const cities = City.getCitiesOfCountry("BD")?.map((city) => ({
  label: city.name,
@@ -8,23 +14,28 @@ export const cities = City.getCitiesOfCountry("BD")?.map((city) => ({
 export const securedPath = "/user";
 export const loginPath = "/auth/login";
 export const signupPath = "/auth/sign-up";
+export const orderSheetParam = "orderSheet";
 
 export const pathsName = [
  {
-  path: securedPath + "/dashboard",
   name: "Dashboard",
+  path: `${securedPath}/dashboard`,
+  icon: CircleGaugeIcon,
  },
  {
-  path: securedPath + "/orders",
   name: "Orders",
+  path: `${securedPath}/orders`,
+  icon: ScrollTextIcon,
  },
  {
-  path: securedPath + "/products",
   name: "Products",
+  path: `${securedPath}/products`,
+  icon: SquareChartGanttIcon,
  },
  {
-  path: securedPath + "/customers",
   name: "Customers",
+  path: `${securedPath}/customers`,
+  icon: UsersIcon,
  },
 ];
 

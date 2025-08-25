@@ -24,8 +24,8 @@ export function NavMain({
  items,
 }: {
  items: {
-  title: string;
-  url: string;
+  name: string;
+  path: string;
   icon?: LucideIcon;
  }[];
 }) {
@@ -70,7 +70,7 @@ export function NavMain({
     </SidebarMenu>
     <SidebarMenu>
      {items.map((item) => (
-      <MenuItem item={item} key={item.url} />
+      <MenuItem item={item} key={item.path} />
      ))}
     </SidebarMenu>
    </SidebarGroupContent>

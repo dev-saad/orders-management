@@ -8,12 +8,13 @@ import {
  CardFooter,
 } from "@/components/ui/card";
 import { FormField } from "@/components/ui/form";
-// Import the unified OrderSchema rather than only the new order schema.
 import { OrderSchema } from "@/lib/schemas/orderSchemas";
-import { ProductsType } from "@/lib/types/productTypes";
+import { OrderFormInput } from "@/lib/types/orderTypes";
+import { ProductOptionType, ProductsType } from "@/lib/types/productTypes";
 import { cn, formatPrice } from "@/lib/utils";
 import { randomUUID } from "crypto";
 import { Trash2 } from "lucide-react";
+import { Dispatch, SetStateAction } from "react";
 import { UseFormReturn } from "react-hook-form";
 import { z } from "zod";
 import { useOrderLine } from "./hooks";
@@ -26,6 +27,8 @@ export default function OrderItem({
  onRemove,
  disableRemove,
  productList,
+ setProductList,
+ restoreLines,
 }: {
  form: UseFormReturn<z.infer<typeof OrderSchema>>;
  products: ProductsType;
@@ -33,20 +36,23 @@ export default function OrderItem({
  fieldId: string;
  onRemove: () => void;
  disableRemove: boolean;
- productList: {
-  label: string;
-  value: string;
-  disabled?: boolean;
-  disabledText?: string;
- }[];
+ productList: ProductsType & ProductOptionType[]; // keeping your existing type
+ setProductList: Dispatch<SetStateAction<ProductsType & ProductOptionType[]>>;
+ restoreLines?: OrderFormInput["products"];
 }) {
- const { product, unitPrice, total, maxQty } = useOrderLine(
+ const { product, unitPrice, total, maxQty, remaining } = useOrderLine(
   form,
+  productList,
   products,
-  index
+  index,
+  { setProductList, restoreLines }
  );
+
  const productVariants = product?.variants ?? [];
  const gridCols = Math.min(productVariants.length, 2);
+
+ // 👀 Watch all lines (so we can compute allocations across the whole form)
+ // 👀 watch all lines so we can subtract allocations
 
  return (
   <Card key={fieldId} className="@md:col-span-2">
@@ -54,6 +60,7 @@ export default function OrderItem({
     className={cn(
      `grid grid-cols-1 @md:grid-cols-2 @lg:grid-cols-${2 + gridCols} gap-5`
     )}>
+    {/* Product */}
     <FormField
      control={form.control}
      name={`products.${index}.productId`}
@@ -69,7 +76,7 @@ export default function OrderItem({
         onSelect={(value) => {
          form.trigger("products");
          const selected = products.find((p) => p.id === value);
-         // If the new product has no variants, clear previous variant selections for this row
+         // clear previous variants if new product has none
          if (!selected?.variants?.length) {
           form.setValue(`products.${index}.variants`, undefined);
          }
@@ -86,32 +93,29 @@ export default function OrderItem({
      )}
     />
 
-    {/* Quantity with clamp to max */}
+    {/* Quantity (set max to cap per line) */}
     <div className="relative">
      <FormField
       control={form.control}
       name={`products.${index}.quantity`}
+      rules={{
+       validate: (v) => Number(v) <= maxQty || `Only ${maxQty} in stock`,
+      }}
       render={({ field }) => (
        <InputWithLabel
         label="Quantity"
         id={`quantity-${index}`}
         type="number"
         placeholder="Enter quantity"
-        min={1}
+        min={0}
         max={maxQty}
         formType="form"
         field={{
          ...field,
-         onChange: (e) => {
-          const raw = e.target.value;
-          if (raw === "") {
-           field.onChange("");
-           return;
-          }
-          const n = Number(raw);
-          const clamped = !Number.isFinite(n)
-           ? 1
-           : Math.max(1, Math.min(n, maxQty));
+         onChange: (value) => {
+          const clamped = !Number.isFinite(value)
+           ? 0
+           : Math.max(1, Math.min(value, maxQty));
           field.onChange(clamped);
          },
         }}
@@ -120,7 +124,7 @@ export default function OrderItem({
       )}
      />
      <span className="text-xs text-primary/60 absolute right-0 top-0">
-      in Stock: {maxQty}
+      In stock: {remaining}
      </span>
     </div>
 
@@ -143,7 +147,6 @@ export default function OrderItem({
          disabledText: "(Out of stock)",
         }))}
         onSelectChange={(val) => {
-         // keep name + option_name alongside option_value (useful for your payload)
          form.setValue(
           `products.${index}.variants.${variantIndex}.name`,
           variant.name

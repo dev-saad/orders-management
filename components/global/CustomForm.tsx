@@ -10,6 +10,8 @@ const CustomForm = ({
  closeBtnAction,
  type = "default",
  submitBtnName,
+ footerClass,
+ footer,
  ...props
 }: {
  children: ReactNode;
@@ -18,6 +20,8 @@ const CustomForm = ({
  closeBtnAction?: () => void;
  type?: "sheet" | "default";
  submitBtnName?: string;
+ footer?: ReactNode;
+ footerClass?: string;
 } & FormHTMLAttributes<HTMLFormElement>) => {
  return (
   <form
@@ -33,7 +37,9 @@ const CustomForm = ({
      closeBtnAction={closeBtnAction}
      loading={loading}
      submitBtnName={submitBtnName}
-    />
+     className={footerClass}>
+     {footer}
+    </CustomSheetFooter>
    ) : (
     <Button type="submit" loading={loading}>
      {submitBtnName || "Create"}

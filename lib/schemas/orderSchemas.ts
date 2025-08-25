@@ -9,7 +9,12 @@ export const ProductsSchema = z
    productId: z
     .string({ message: "A product must be selected" })
     .min(1, { message: "A product must be selected" }),
-   quantity: z.number().min(1, { message: "Quantity must be at least 1" }),
+   quantity: z.coerce
+    .number()
+    .int()
+    .min(1, { message: "Quantity must be at least 1" }),
+   stocks: z.coerce.number().optional(),
+   totalAmount: z.coerce.number().optional(),
    variants: z
     .array(
      z.object({
@@ -19,7 +24,6 @@ export const ProductsSchema = z
      })
     )
     .optional(), // when product has no variant, this is undefined
-   totalAmount: z.number().optional(),
   }),
   { message: "At least one product must be selected" }
  )
@@ -99,28 +103,56 @@ export const ProductsSchema = z
  *   ensure the order remains well defined regardless of whether it's new or existing.
  * - `orderStatus` uses the type of OrderRow["status"] to remain type safe.
  */
-export const OrderSchema = z.object({
- id: z.string().optional(),
- products: ProductsSchema,
- customerId: z.string().optional(),
- customerName: z
-  .string({ message: "Customer name is required" })
-  .min(1, "Customer name is required"),
- customerPhone: z
-  .string({ message: "Phone number is required" })
-  .refine((value) => isValidPhoneNumber(value), "Invalid phone number"),
- customerAddress: z
-  .string({ message: "Customer Address is required" })
-  .min(1, "Customer Address is required"),
- customerCity: z
-  .string({ message: "Customer City is required" })
-  .min(1, "Customer City is required"),
- orderStatus: z.string() as z.ZodType<OrderRow["status"]>,
-});
+export const OrderSchema = z
+ .object({
+  id: z.string().optional(),
+  products: ProductsSchema,
+  customerId: z.string().optional(),
+  customerName: z
+   .string({ message: "Customer name is required" })
+   .min(1, "Customer name is required"),
+  customerPhone: z
+   .string({ message: "Phone number is required" })
+   .refine(isValidPhoneNumber, "Invalid phone number"),
+  customerAddress: z
+   .string({ message: "Customer Address is required" })
+   .min(1, "Customer Address is required"),
+  customerCity: z
+   .string({ message: "Customer City is required" })
+   .min(1, "Customer City is required"),
+  orderStatus: z.string() as z.ZodType<OrderRow["status"]>,
+  subtotal: z.coerce.number().min(0),
+  deliveryCharge: z.coerce.number().min(0),
+  discount: z.coerce.number().min(0),
+  paid: z.coerce.number().min(0),
+ })
+ .superRefine((data, ctx) => {
+  const subtotal = Number(data.subtotal ?? 0);
+  const delivery = Number(data.deliveryCharge ?? 0);
+  const discount = Number(data.discount ?? 0);
+  const paid = Number(data.paid ?? 0);
+
+  // 1) Discount cannot exceed subtotal
+  if (discount > subtotal) {
+   ctx.addIssue({
+    code: z.ZodIssueCode.custom,
+    message: `Max (${subtotal}).`,
+    path: ["discount"],
+   });
+  }
+
+  // 2) Paid cannot exceed total after discount
+  const maxPayable = Math.max(0, subtotal - discount + delivery);
+  if (paid > maxPayable) {
+   ctx.addIssue({
+    code: z.ZodIssueCode.custom,
+    message: `Max (${maxPayable}).`,
+    path: ["paid"],
+   });
+  }
+ });
 
 // Re-export aliases for backwards compatibility. Both the new order
 // form and the edit order form rely on these names. Assigning them to
 // the unified `OrderSchema` means both forms validate against the same
 // structure while keeping existing imports intact.
-export const NewOrderSchema = OrderSchema;
-export const EditOrderSchema = OrderSchema;

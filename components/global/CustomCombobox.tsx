@@ -27,7 +27,7 @@ type InputPropsWithoutOnSelect = Omit<
 interface Props extends InputPropsWithoutOnSelect {
  items:
   | {
-     id?: string;
+     id?: string | number;
      value: string;
      label: string;
      disabled?: boolean;
@@ -75,9 +75,9 @@ const CustomCombobox = ({
  const [search, setSearch] = useState("");
  const filteredItems = items?.filter((item) =>
   item.label
-   .toLowerCase()
+   ?.toLowerCase()
    .includes(
-    triggerType === "input" ? field.value.toLowerCase() : search.toLowerCase()
+    triggerType === "input" ? field.value?.toLowerCase() : search?.toLowerCase()
    )
  );
  const isMobile = useIsMobile();

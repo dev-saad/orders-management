@@ -11,13 +11,8 @@ import {
  SidebarMenuButton,
  SidebarMenuItem,
 } from "@/components/ui/sidebar";
-import {
- CircleGaugeIcon,
- LeafIcon,
- ScrollTextIcon,
- SquareChartGanttIcon,
- UsersIcon,
-} from "lucide-react";
+import { pathsName } from "@/lib/config";
+import { LeafIcon } from "lucide-react";
 import { NavMain } from "./NavMain";
 import { NavUser } from "./NavUser";
 
@@ -32,28 +27,7 @@ export function AppSidebar({ isSidebarOpen, ...props }: AppSidebarProps) {
    email: "m@example.com",
    avatar: "/avatar.png",
   },
-  navMain: [
-   {
-    title: "Dashboard",
-    url: "dashboard",
-    icon: CircleGaugeIcon,
-   },
-   {
-    title: "Orders",
-    url: "orders",
-    icon: ScrollTextIcon,
-   },
-   {
-    title: "Products",
-    url: "products",
-    icon: SquareChartGanttIcon,
-   },
-   {
-    title: "Customers",
-    url: "customers",
-    icon: UsersIcon,
-   },
-  ],
+  navMain: pathsName,
   // navClouds: [
   //  {
   //   title: "Capture",

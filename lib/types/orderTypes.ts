@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { EditOrderSchema, NewOrderSchema } from "../schemas/orderSchemas";
+import { OrderSchema } from "../schemas/orderSchemas";
 import { getOrders } from "../supabase/actions/server/orders";
 
 // Data table product column
@@ -58,5 +58,5 @@ export type OrderItem = {
 export type OrdersType = Awaited<ReturnType<typeof getOrders>>["rows"];
 export type OrderRow = OrdersType[number];
 
-export type OrderFormInput = z.infer<typeof NewOrderSchema>;
-export type OrderFormEdit = z.infer<typeof EditOrderSchema>;
+export type OrderFormInput = z.infer<typeof OrderSchema>;
+export type OrderFormEdit = z.infer<typeof OrderSchema>;

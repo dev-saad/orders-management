@@ -90,6 +90,21 @@ export async function updateCustomer(
  return data;
 }
 
+export const upsertCustomer = async (
+ customer: Omit<CustomerType, "created_at" | "id">
+) => {
+ const supabase = await createClient();
+
+ const { data, error } = await supabase
+  .from("customers")
+  .upsert(customer, { onConflict: "phone" })
+  .select()
+  .single();
+
+ if (error) throw new Error(error.message || "There seems to a bug 🪲");
+ return data;
+};
+
 export async function verifyAddCustomer(
  customer: Omit<CustomerType, "created_at" | "id">
 ) {
