@@ -59,9 +59,6 @@ function mapSteadfastToInternal(status: string): InternalStatus {
  return "PROCESSING";
 }
 
-// Optional: force dynamic (so this route never caches)
-export const dynamic = "force-dynamic";
-
 export async function POST(req: NextRequest) {
  try {
   // 1) Verify Bearer token (as per their header section)
