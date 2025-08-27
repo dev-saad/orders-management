@@ -35,13 +35,14 @@ function filterAndLimit(
 
 export async function GET(
  req: NextRequest,
- { params }: { params: { cityId: string } }
+ { params }: { params: Promise<{ cityId: string }> }
 ) {
+ const { cityId: cityIdParam } = await params;
  const { searchParams } = new URL(req.url);
  const q = searchParams.get("q");
  const limit = searchParams.get("limit");
 
- const cityId = asCityId(params.cityId);
+ const cityId = asCityId(cityIdParam);
  if (cityId === null) {
   return NextResponse.json(
    { error: "Invalid cityId. Must be a number." },
