@@ -1,11 +1,9 @@
 // app/api/cities/[cityId]/areas/route.ts
 import { areas, cities } from "@/lib/bdlocations";
+import { Area, City } from "@/lib/types";
 import { NextRequest, NextResponse } from "next/server";
 
 export const dynamic = "force-static";
-
-type Area = { id: number; name: string; cityId: number };
-type City = { id: number; name: string };
 
 function asCityId(input: string | string[]): number | null {
  const val = Array.isArray(input) ? input[0] : input;
