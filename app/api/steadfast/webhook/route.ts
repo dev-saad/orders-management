@@ -3,135 +3,129 @@
 
 import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 
 /**
- * What this route does
- * - Receives POSTs from Steadfast (webhook).
- * - Verifies a shared secret header before doing anything.
- * - Parses payload (invoice / tracking / delivery_status).
- * - Maps Steadfast statuses to your enum: PROCESSING | DELIVERED | RETURNED | CANCELED.
- * - Updates the matching order in Supabase by invoice.
+ * What this file does:
+ * 1) Verifies Authorization: Bearer <token> from Steadfast (doc says header is optional but present if auth required).
+ * 2) Parses JSON payload for two notification types: "delivery_status" and "tracking_update".
+ * 3) Maps Steadfast status to your enum: PROCESSING | DELIVERED | RETURNED | CANCELED.
+ * 4) Updates your Supabase "orders" row by unique `invoice`.
+ * 5) Replies with the exact success/error envelope that their doc shows.
  *
- * Why each piece:
- * - Secret check: blocks random callers.
- * - Status map: Steadfast has many states; your enum is small.
- * - Update by `invoice`: your schema has a unique `invoice` column.
+ * Doc reference (payload/headers/expected responses): Steadfast Webhook page/PDF. :contentReference[oaicite:1]{index=1}
  */
 
-// ---- Config (set these in .env) ----
+// --------- env & clients ----------
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const SUPABASE_SERVICE_ROLE_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
-// const STEADFAST_WEBHOOK_SECRET = process.env.STEADFAST_WEBHOOK_SECRET!; // your own shared secret
-const STEADFAST_WEBHOOK_SECRET = "1234567890"; // your own shared secret
+// const STEADFAST_WEBHOOK_BEARER = process.env.STEADFAST_WEBHOOK_BEARER || ""; // set this to the same value you configure in Steadfast portal
+const STEADFAST_WEBHOOK_BEARER = "1234567890"; // set this to the same value you configure in Steadfast portal
 
-// Service-role client because webhooks run server-side and must bypass RLS for system updates
+// Use service-role on the server to bypass RLS for system actions
 const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
-// Steadfast -> your enum
+// --------- types & validation ----------
 type InternalStatus = "PROCESSING" | "DELIVERED" | "RETURNED" | "CANCELED";
 
-/**
- * Steadfast commonly uses values like:
- * pending, delivered_approval_pending, partial_delivered, cancelled, hold, delivered, unknown, etc.
- * We coerce these into your enum. Adjust if you want different behavior.
- */
-function mapSteadfastToInternal(s?: string): InternalStatus {
- const v = String(s || "").toLowerCase();
+const DeliveryStatusSchema = z.object({
+ notification_type: z.literal("delivery_status"),
+ consignment_id: z.number(),
+ invoice: z.string().min(1),
+ cod_amount: z.number(),
+ status: z.string(), // e.g., pending | delivered | partial_delivered | cancelled | unknown
+ delivery_charge: z.number().optional(),
+ tracking_message: z.string().optional(),
+ updated_at: z.string(), // "YYYY-MM-DD HH:MM:SS"
+});
 
- if (
-  [
-   "delivered",
-   "delivered_approval_pending",
-   "partial_delivered",
-   "partial_delivered_approval_pending",
-  ].includes(v)
- ) {
-  return "DELIVERED";
- }
- if (["cancelled", "cancelled_approval_pending"].includes(v)) {
-  return "CANCELED";
- }
- if (["returned", "return", "rto", "return_to_origin"].includes(v)) {
-  return "RETURNED";
- }
- // pending, hold, in_review, unknown, anything else:
+const TrackingUpdateSchema = z.object({
+ notification_type: z.literal("tracking_update"),
+ consignment_id: z.number(),
+ invoice: z.string().min(1),
+ tracking_message: z.string(),
+ updated_at: z.string(),
+});
+
+const WebhookSchema = z.union([DeliveryStatusSchema, TrackingUpdateSchema]);
+
+// Map Steadfast string status to your enum
+function mapSteadfastToInternal(status: string): InternalStatus {
+ const s = status.toLowerCase();
+ if (s === "delivered" || s === "partial_delivered") return "DELIVERED";
+ if (s === "cancelled") return "CANCELED";
+ if (s === "unknown") return "PROCESSING"; // treat unknown as non-final
+ // pending / others
  return "PROCESSING";
 }
 
-// Minimal payload shape we care about. Different tenants send slightly different keys.
-type SteadfastWebhook = {
- // any of these may come; we prefer invoice to find the order
- invoice?: string;
- consignment_id?: string | number;
- tracking_code?: string;
- delivery_status?: string; // e.g., "delivered", "cancelled", "pending", ...
- status?: string; // sometimes they use "status"
- // allow extra fields
- [k: string]: unknown;
-};
+// Optional: force dynamic (so this route never caches)
+export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
  try {
-  // ---- 1) Verify secret (Steadfast should send it in a header you configure) ----
-  // Decide one header name and set the same in Steadfast portal “Webhook” setting
-  const incomingSecret =
-   req.headers.get("x-steadfast-secret") ||
-   req.headers.get("secret-key") || // if they mirror API header casing
-   req.headers.get("secret_key") ||
-   "";
-
-  if (
-   !STEADFAST_WEBHOOK_SECRET ||
-   !incomingSecret ||
-   incomingSecret !== STEADFAST_WEBHOOK_SECRET
-  ) {
-   // Explain why: prevents spoofed calls
+  // 1) Verify Bearer token (as per their header section)
+  // Header must look like: Authorization: Bearer {your_api_key}
+  const auth = req.headers.get("authorization") || "";
+  const [, token = ""] = auth.split("Bearer ");
+  if (!STEADFAST_WEBHOOK_BEARER || token.trim() !== STEADFAST_WEBHOOK_BEARER) {
    return NextResponse.json(
-    { ok: false, error: "Unauthorized" },
+    { status: "error", message: "Unauthorized webhook caller." },
     { status: 401 }
    );
   }
 
-  // ---- 2) Parse payload ----
-  const payload = (await req.json()) as SteadfastWebhook;
+  // 2) Parse & validate body
+  const json = await req.json().catch(() => ({}));
+  const payload = WebhookSchema.parse(json);
 
-  // Steadfast docs/examples (and their Laravel package) show “delivery_status” values.
-  // If not present, sometimes they just send “status”.
-  const steadyStatus = payload.delivery_status ?? payload.status ?? "pending";
-  const internal = mapSteadfastToInternal(steadyStatus);
+  // 3) Handle by type
+  if (payload.notification_type === "delivery_status") {
+   // Map status and update your orders table
+   const internal = mapSteadfastToInternal(payload.status);
 
-  // We need an identifier to find the order. Your DB has a unique `invoice` column.
-  // Prefer invoice; if you later store consignment_id/tracking_code in your table, you can also match by those.
-  const invoice = String(payload.invoice ?? "").trim();
+   // You have a unique `invoice` column in orders; update by invoice.
+   // Also, you *could* persist delivery_charge if useful.
+   const { error } = await supabase
+    .from("orders")
+    .update({
+     status: internal,
+     // delivery_charge: payload.delivery_charge ?? undefined, // <- enable if you want to store it
+    })
+    .eq("invoice", payload.invoice);
 
-  if (!invoice) {
-   // If your webhook doesn’t send invoice, add columns to store consignment_id / tracking_code and match by those.
-   // For now, we decline the update to avoid touching the wrong row.
-   return NextResponse.json(
-    { ok: false, error: "Missing invoice in payload" },
-    { status: 400 }
-   );
+   if (error) {
+    return NextResponse.json(
+     { status: "error", message: error.message },
+     { status: 500 }
+    );
+   }
+
+   return NextResponse.json({
+    status: "success",
+    message: "Webhook received successfully.",
+   });
   }
 
-  // ---- 3) Update Supabase ----
-  const { error } = await supabase
-   .from("orders")
-   .update({ status: internal })
-   .eq("invoice", invoice);
-
-  if (error) {
-   throw new Error(error.message);
+  if (payload.notification_type === "tracking_update") {
+   // Tracking-only update: you may store logs or append to a `tracking_logs` table.
+   // We’ll just no-op and acknowledge so Steadfast doesn’t retry.
+   return NextResponse.json({
+    status: "success",
+    message: "Webhook received successfully.",
+   });
   }
 
-  // Optional: log the raw webhook for audit/debugging (create a table if you want)
-  // await supabase.from("webhook_logs").insert({ source: "steadfast", payload });
-
-  return NextResponse.json({ ok: true, invoice, status: internal });
- } catch (err) {
-  console.error("Steadfast webhook error:", err);
+  // Shouldn’t reach here due to Zod union, but keep a safe guard.
   return NextResponse.json(
-   { ok: false, error: (err as Error).message },
-   { status: 500 }
+   { status: "error", message: "Unsupported notification type." },
+   { status: 400 }
   );
+ } catch (err) {
+  const message =
+   err instanceof z.ZodError
+    ? err.issues.map((i) => i.message).join("; ")
+    : (err as Error).message;
+  return NextResponse.json({ status: "error", message }, { status: 400 });
  }
 }
