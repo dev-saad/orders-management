@@ -6,15 +6,15 @@ export async function POST(req: NextRequest) {
   const payload = await req.json();
 
   // Example fields from Steadfast (check their doc for actual structure)
-  const {
-   notification_type,
-   consignment_id,
-   invoice,
-   cod_amount,
-   delivery_charge,
-   tracking_message,
-   status,
-  } = payload;
+  // const {
+  //  notification_type,
+  //  consignment_id,
+  //  invoice,
+  //  cod_amount,
+  //  delivery_charge,
+  //  tracking_message,
+  //  status,
+  // } = payload;
 
   console.log("Webhook received:", payload);
 
