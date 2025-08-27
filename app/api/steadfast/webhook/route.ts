@@ -21,7 +21,8 @@ import { NextRequest, NextResponse } from "next/server";
 // ---- Config (set these in .env) ----
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const SUPABASE_SERVICE_ROLE_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
-const STEADFAST_WEBHOOK_SECRET = process.env.STEADFAST_WEBHOOK_SECRET!; // your own shared secret
+// const STEADFAST_WEBHOOK_SECRET = process.env.STEADFAST_WEBHOOK_SECRET!; // your own shared secret
+const STEADFAST_WEBHOOK_SECRET = "1234567890"; // your own shared secret
 
 // Service-role client because webhooks run server-side and must bypass RLS for system updates
 const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
