@@ -1,7 +1,9 @@
 // app/api/cities/[cityId]/areas/route.ts
 import { areas, cities } from "@/lib/bdlocations";
-import { Area, City } from "@/lib/types";
 import { NextRequest, NextResponse } from "next/server";
+
+export type Area = { id: number; name: string; cityId: number };
+export type City = { id: number; name: string };
 
 export const dynamic = "force-static";
 

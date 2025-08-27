@@ -1,9 +1,8 @@
 // app/api/cities/route.ts
 import { cities } from "@/lib/bdlocations";
-import { City } from "@/lib/types";
 import { NextRequest, NextResponse } from "next/server";
 // Adjust the path if you place the data somewhere else:
-
+export type City = { id: number; name: string };
 export const dynamic = "force-static";
 
 function filterAndLimit(
