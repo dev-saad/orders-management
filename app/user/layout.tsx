@@ -21,13 +21,13 @@ export default function RootLayout({
  children: React.ReactNode;
 }) {
  return (
-  <div suppressHydrationWarning>
-   <DashboardLayout>
-    <Suspense>
+  <Suspense>
+   <div suppressHydrationWarning>
+    <DashboardLayout>
      <GlobalSheets />
-    </Suspense>
-    <div className="flex flex-col gap-7">{children}</div>
-   </DashboardLayout>
-  </div>
+     <div className="flex flex-col gap-7">{children}</div>
+    </DashboardLayout>
+   </div>
+  </Suspense>
  );
 }

@@ -1,6 +1,5 @@
 import CustomersContent from "@/components/pages/customers/CustomersContent";
 import { getCustomers } from "@/lib/supabase/actions/server/customers";
-import { Suspense } from "react";
 
 const CustomersPage = async ({
  searchParams,
@@ -18,9 +17,7 @@ const CustomersPage = async ({
   searchTerm: search,
  });
  return (
-  <Suspense>
-   <CustomersContent data={customers.rows} totalPages={customers.totalPages} />
-  </Suspense>
+  <CustomersContent data={customers.rows} totalPages={customers.totalPages} />
  );
 };
 
