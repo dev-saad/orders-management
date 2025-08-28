@@ -6,7 +6,13 @@ import { cn, formatPrice } from "@/lib/utils";
 import { CustomSheetFooter } from "@/components/global/CustomSheet";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+ Card,
+ CardContent,
+ CardDescription,
+ CardHeader,
+ CardTitle,
+} from "@/components/ui/card";
 import { useBuildHref } from "@/hooks/useBuildHref";
 import { statusOptions } from "@/lib/options";
 import { MapPin, Phone, ReceiptText, User2 } from "lucide-react";
@@ -59,6 +65,14 @@ export default function OrderReadOnly({ order, className }: Props) {
       <div className="space-y-1">
        <div className="text-base text-muted-foreground">Invoice #</div>
        <div className="font-medium">{order?.invoice ?? "—"}</div>
+       {!!order?.steadfast_id && (
+        <CardDescription>
+         <Link
+          href={`https://steadfast.com.bd/user/consignment/${order.steadfast_id}`}>
+          Steadfast Id: {order?.steadfast_id}
+         </Link>
+        </CardDescription>
+       )}
       </div>
       <div className="text-right">
        <div className="text-base text-muted-foreground">Total</div>

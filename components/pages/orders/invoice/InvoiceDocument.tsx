@@ -11,12 +11,13 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { OrderRow } from "@/lib/types/orderTypes";
 import { format } from "date-fns";
+import Link from "next/link";
 
 const InvoiceDocument = ({ order }: { order: OrderRow }) => {
  const printDate = format(new Date(order.created_at), "PPP");
 
  return (
-  <div className="mx-auto max-w-[794px] print:max-w-none print:w-[210mm] bg-white text-black p-6 sm:p-8 rounded-lg shadow print:shadow-none print:p-0 print:rounded-none">
+  <div className="mx-auto max-w-[794px] print:max-w-none print:w-[210mm] p-6 sm:p-8 rounded-lg shadow print:shadow-none print:p-0 print:rounded-none">
    {/* Top: Brand + Meta */}
    <Card className="border-0 shadow-none">
     <CardHeader className="p-0">
@@ -44,6 +45,14 @@ const InvoiceDocument = ({ order }: { order: OrderRow }) => {
         Invoice No.
        </P>
        <P className="font-medium">{order.invoice}</P>
+       {!!order?.steadfast_id && (
+        <CardDescription className="mt-2 text-xs">
+         <Link
+          href={`https://steadfast.com.bd/user/consignment/${order.steadfast_id}`}>
+          Steadfast Id: {order?.steadfast_id}
+         </Link>
+        </CardDescription>
+       )}
       </div>
      </div>
     </CardHeader>
