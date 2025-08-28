@@ -6,7 +6,7 @@ export const getCities = async (): Promise<{
  rows: City[];
 }> => {
  try {
-  const response = await fetch("http://localhost:3000/api/cities", {
+  const response = await fetch(`https://${process.env.VERCEL_URL}`, {
    next: { revalidate: 60 * 60 * 24 },
   });
   if (!response.ok) {
@@ -28,7 +28,7 @@ export const getAreasByCityId = async (
 ): Promise<{ city: City; count: number; rows: Area[] }> => {
  try {
   const response = await fetch(
-   `http://localhost:3000/api/cities/${cityId}/areas`,
+   `https://${process.env.VERCEL_URL}/api/cities/${cityId}/areas`,
    {
     next: { revalidate: 60 * 60 * 24 },
    }
