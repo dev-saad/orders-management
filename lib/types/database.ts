@@ -18,29 +18,41 @@ export type Database = {
       customers: {
         Row: {
           address: string
+          area: string | null
+          area_id: number | null
           city: string
+          city_id: number
           created_at: string
           id: string
           name: string
           phone: string
+          updated_at: string | null
           user_id: string
         }
         Insert: {
           address: string
+          area?: string | null
+          area_id?: number | null
           city: string
+          city_id: number
           created_at?: string
           id?: string
           name: string
           phone: string
+          updated_at?: string | null
           user_id?: string
         }
         Update: {
           address?: string
+          area?: string | null
+          area_id?: number | null
           city?: string
+          city_id?: number
           created_at?: string
           id?: string
           name?: string
           phone?: string
+          updated_at?: string | null
           user_id?: string
         }
         Relationships: []
@@ -55,6 +67,7 @@ export type Database = {
           quantity: number
           selling_price: number | null
           total: number
+          updated_at: string
           user_id: string
           variants: Json[] | null
         }
@@ -67,6 +80,7 @@ export type Database = {
           quantity?: number
           selling_price?: number | null
           total?: number
+          updated_at?: string
           user_id?: string
           variants?: Json[] | null
         }
@@ -79,6 +93,7 @@ export type Database = {
           quantity?: number
           selling_price?: number | null
           total?: number
+          updated_at?: string
           user_id?: string
           variants?: Json[] | null
         }
@@ -104,8 +119,11 @@ export type Database = {
           created_at: string
           customer_id: string
           delivery_address: string
+          delivery_area: string | null
+          delivery_area_id: number | null
           delivery_charge: number
           delivery_city: string
+          delivery_city_id: number
           discount: number
           due: number
           id: string
@@ -113,16 +131,22 @@ export type Database = {
           paid: number
           profit: number
           status: Database["public"]["Enums"]["status"]
+          steadfast_hone: string | null
+          steadfast_id: number | null
           subtotal: number
           total: number
+          updated_at: string
           user_id: string
         }
         Insert: {
           created_at?: string
           customer_id: string
           delivery_address?: string
+          delivery_area?: string | null
+          delivery_area_id?: number | null
           delivery_charge?: number
           delivery_city?: string
+          delivery_city_id: number
           discount?: number
           due?: number
           id?: string
@@ -130,16 +154,22 @@ export type Database = {
           paid?: number
           profit?: number
           status?: Database["public"]["Enums"]["status"]
+          steadfast_hone?: string | null
+          steadfast_id?: number | null
           subtotal?: number
           total?: number
+          updated_at?: string
           user_id?: string
         }
         Update: {
           created_at?: string
           customer_id?: string
           delivery_address?: string
+          delivery_area?: string | null
+          delivery_area_id?: number | null
           delivery_charge?: number
           delivery_city?: string
+          delivery_city_id?: number
           discount?: number
           due?: number
           id?: string
@@ -147,8 +177,11 @@ export type Database = {
           paid?: number
           profit?: number
           status?: Database["public"]["Enums"]["status"]
+          steadfast_hone?: string | null
+          steadfast_id?: number | null
           subtotal?: number
           total?: number
+          updated_at?: string
           user_id?: string
         }
         Relationships: [
@@ -175,7 +208,10 @@ export type Database = {
           selling_price: number
           selling_price_delta: number | null
           total_cost: number
+          updated_at: string
           user_id: string | null
+          wp_variant_id: number | null
+          wp_variant_option_id: number | null
         }
         Insert: {
           buying_price?: number
@@ -190,7 +226,10 @@ export type Database = {
           selling_price?: number
           selling_price_delta?: number | null
           total_cost?: number
+          updated_at?: string
           user_id?: string | null
+          wp_variant_id?: number | null
+          wp_variant_option_id?: number | null
         }
         Update: {
           buying_price?: number
@@ -205,7 +244,10 @@ export type Database = {
           selling_price?: number
           selling_price_delta?: number | null
           total_cost?: number
+          updated_at?: string
           user_id?: string | null
+          wp_variant_id?: number | null
+          wp_variant_option_id?: number | null
         }
         Relationships: [
           {
@@ -230,7 +272,9 @@ export type Database = {
           profit: number
           selling_price: number
           total_cost: number
+          updated_at: string
           user_id: string
+          wp_product_id: number | null
         }
         Insert: {
           buying_price: number
@@ -244,7 +288,9 @@ export type Database = {
           profit?: number
           selling_price: number
           total_cost?: number
+          updated_at?: string
           user_id?: string
+          wp_product_id?: number | null
         }
         Update: {
           buying_price?: number
@@ -258,7 +304,9 @@ export type Database = {
           profit?: number
           selling_price?: number
           total_cost?: number
+          updated_at?: string
           user_id?: string
+          wp_product_id?: number | null
         }
         Relationships: []
       }

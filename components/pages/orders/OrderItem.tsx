@@ -73,7 +73,7 @@ export default function OrderItem({
         label="Product"
         formType="form"
         field={field}
-        onSelect={(value) => {
+        onSelect={({ value }) => {
          form.trigger("products");
          const selected = products.find((p) => p.id === value);
          // clear previous variants if new product has none

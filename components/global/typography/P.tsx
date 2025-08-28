@@ -10,9 +10,7 @@ export function P({
  className?: string;
 }) {
  return (
-  <p
-   className={cn("leading-7 [&:not(:first-child)]:mt-6", className)}
-   {...props}>
+  <p className={cn("leading-5", className)} {...props}>
    {children}
   </p>
  );

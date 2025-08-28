@@ -1,9 +1,9 @@
 "use client";
 
+import CopyElement from "@/components/global/CopyElement";
 import InputWithLabel from "@/components/global/InputWithLabel";
-import { Badge } from "@/components/ui/badge";
+import { Badge, badgeVariants } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { ColumnDef } from "@tanstack/react-table";
 import { format } from "date-fns";
 import Link from "next/link";
@@ -11,35 +11,10 @@ import { toast } from "sonner";
 import { statusOptions } from "../options";
 import { updateOrderStatus } from "../supabase/actions/server/orders";
 import { OrderRow } from "../types/orderTypes";
-import { cn, formatPrice } from "../utils";
+import { cn, formatPrice, normalizePhone } from "../utils";
 import { defaultSort } from "./utils/sorts";
 
 export const orderColumns: ColumnDef<OrderRow, unknown>[] = [
- {
-  id: "select",
-  header: ({ table }) => (
-   <Checkbox
-    checked={
-     table.getIsAllPageRowsSelected() ||
-     (table.getIsSomePageRowsSelected() && "indeterminate")
-    }
-    onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-    aria-label="Select all"
-    className="dark:border-accent data-[state=checked]:bg-accent data-[state=checked]:text-accent-foreground dark:data-[state=checked]:bg-accent data-[state=checked]:border-accent"
-   />
-  ),
-  cell: ({ row }) => (
-   <Checkbox
-    checked={row.getIsSelected()}
-    onCheckedChange={(value) => {
-     row.toggleSelected(!!value);
-    }}
-    aria-label="Select row"
-   />
-  ),
-  enableSorting: false,
-  enableHiding: false,
- },
  {
   accessorKey: "id",
   header: "Order ID",
@@ -56,6 +31,23 @@ export const orderColumns: ColumnDef<OrderRow, unknown>[] = [
  {
   accessorKey: "invoice",
   header: "Invoice",
+ },
+ {
+  accessorKey: "steadfast_id",
+  header: "Steadfast",
+  cell: ({ row }) => {
+   const steadfastId = row.original.steadfast_id;
+   if (steadfastId) {
+    return (
+     <Link
+      href={`https://steadfast.com.bd/user/consignment/${steadfastId}`}
+      target="_blank"
+      className={cn(badgeVariants({}), "bg-steadfast dark:text-white")}>
+      Steadfast
+     </Link>
+    );
+   }
+  },
  },
  {
   accessorKey: "status",
@@ -127,20 +119,32 @@ export const orderColumns: ColumnDef<OrderRow, unknown>[] = [
   accessorKey: "customer.phone",
   header: "Phone",
   cell: ({ row }) => {
-   const phone: OrderRow["customer"]["phone"] = row.original.customer.phone;
+   const phone = row.original.customer.phone;
    return (
-    <Link
-     href={`tel:${phone}`}
-     className={cn(buttonVariants({ variant: "link" }), "p-0 h-fit")}
-     title={`Call ${phone}`}>
-     {phone}
-    </Link>
+    <CopyElement copy={normalizePhone(phone)}>
+     <Link
+      href={`tel:${phone}`}
+      className={cn(buttonVariants({ variant: "link" }), "p-0 h-fit")}
+      title={`Call ${phone}`}>
+      {phone}
+     </Link>
+    </CopyElement>
    );
   },
  },
  {
   accessorKey: "delivery_city",
-  header: "Delivery city",
+  header: "Delivery city & Area",
+  cell: ({ row }) => {
+   return (
+    <div>
+     <span>
+      {row.original.delivery_area && `${row.original.delivery_area}, `}
+      {row.original.delivery_city}
+     </span>
+    </div>
+   );
+  },
  },
  {
   accessorKey: "delivery_address",

@@ -169,8 +169,13 @@ export function useOrderLine(
   [baseStock, restoredForKey]
  );
 
+ console.log(baseStock, restoredForKey);
+
  // caps/labels
- const maxQty = Math.max(0, effectiveBase - otherAllocated);
+ const maxQty = useMemo(
+  () => Math.max(0, effectiveBase - otherAllocated),
+  [effectiveBase, otherAllocated]
+ );
 
  // ✅ if Returned/Canceled, freeze remaining = maxQty (won’t change on this line’s qty)
  const remaining = useMemo(

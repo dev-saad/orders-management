@@ -1,0 +1,146 @@
+/** Minimal Woo shapes we need (type-safe) */
+type WooAttribute = {
+ id: number;
+ name: string;
+ options?: string[];
+ option?: string;
+};
+type WooProductLite = {
+ id: number;
+ name: string;
+ type: "simple" | "variable" | "grouped" | "external";
+ price?: string;
+ regular_price?: string;
+ sale_price?: string;
+ manage_stock?: boolean;
+ stock_quantity?: number | null;
+ attributes?: { id: number; name: string; options: string[] }[];
+};
+type WooVariationLite = {
+ id: number;
+ price?: string;
+ regular_price?: string;
+ sale_price?: string;
+ manage_stock?: boolean;
+ stock_quantity?: number | null;
+ attributes?: WooAttribute[];
+};
+
+const toNum = (s?: string | null) => (s ? Number(s) : 0);
+
+/**
+ * Server Action: Fetch Woo → map → **bulk insert** with addProductsBulk()
+ * - SIMPLE product → single product row
+ * - VARIABLE product:
+ *    • single attribute → one group with each variation as option
+ *    • multi attributes → one group "Variant" with combined label, e.g., "Size:M | Color:Red"
+ */
+async function sendWooProducts() {
+ "use server";
+
+ const perPage = 50;
+ let page = 1;
+
+ while (true) {
+  const list = await wooFetch<WooProductLite[]>(
+   `/products?per_page=${perPage}&page=${page}&status=publish`
+  );
+
+  if (!Array.isArray(list) || list.length === 0) break;
+
+  const batch: ProductFormInput[] = [];
+
+  for (const p of list) {
+   if (p.type === "variable") {
+    const vars = await wooFetch<WooVariationLite[]>(
+     `/products/${p.id}/variations?per_page=100`
+    );
+
+    const attrNames = new Set(
+     vars.flatMap((v) => (v.attributes ?? []).map((a) => a.name))
+    );
+
+    if (attrNames.size === 1) {
+     const groupName = [...attrNames][0] ?? "Variant";
+     const options = vars.map((v) => ({
+      option_name: v.attributes?.[0]?.option ?? String(v.id),
+      buying_price: 0,
+      selling_price: toNum(v.price ?? v.regular_price ?? v.sale_price),
+      in_stock: v.manage_stock ? v.stock_quantity ?? 0 : 0,
+      wp_variant_id: v.id,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+     }));
+
+     batch.push({
+      name: p.name,
+      buying_price: 0,
+      selling_price: 0, // ignored because variants carry prices
+      packaging_cost: 0,
+      extra_cost: 0,
+      in_stock: 0,
+      wp_product_id: p.id,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+      variants: [{ name: groupName, options }],
+     });
+    } else {
+     // multi-attribute: fold all attributes into a single option label
+     const options = vars.map((v) => {
+      const label =
+       (v.attributes ?? []).map((a) => `${a.name}:${a.option}`).join(" | ") ||
+       String(v.id);
+      return {
+       option_name: label,
+       buying_price: 0,
+       selling_price: toNum(v.price ?? v.regular_price ?? v.sale_price),
+       in_stock: v.manage_stock ? v.stock_quantity ?? 0 : 0,
+       wp_variant_id: v.id,
+       created_at: new Date().toISOString(),
+       updated_at: new Date().toISOString(),
+      };
+     });
+
+     batch.push({
+      name: p.name,
+      buying_price: 0,
+      selling_price: 0,
+      packaging_cost: 0,
+      extra_cost: 0,
+      in_stock: 0,
+      wp_product_id: p.id,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+      variants: [{ name: "Variant", options }],
+     });
+    }
+   } else if (p.type === "simple") {
+    const selling = toNum(p.price ?? p.regular_price ?? p.sale_price);
+    const stock = p.manage_stock ? p.stock_quantity ?? 0 : 0;
+
+    batch.push({
+     name: p.name,
+     buying_price: 0,
+     selling_price: selling,
+     packaging_cost: 0,
+     extra_cost: 0,
+     in_stock: stock,
+     created_at: new Date().toISOString(),
+     updated_at: new Date().toISOString(),
+     wp_product_id: p.id,
+    });
+   } else {
+    continue; // grouped/external skipped
+   }
+  }
+
+  if (batch.length) {
+   await addProductsBulk(batch);
+  }
+
+  if (list.length < perPage) break;
+  page++;
+ }
+
+ revalidatePath("/");
+}

@@ -1,8 +1,10 @@
 "use server";
 
-import { CustomerType } from "@/lib/types/customerTypes";
-import { supabase } from "../../client";
+import { CustomerRow, CustomerType } from "@/lib/types/customerTypes";
 import { createClient } from "../../server";
+
+const customerData =
+ "id, name, phone, address, city, city_id, area, area_id, created_at";
 
 export const getCustomers = async ({
  dateRange = { from: "", to: "" },
@@ -16,9 +18,7 @@ export const getCustomers = async ({
  const fromItem = (page - 1) * pageSize;
  const toItem = fromItem + pageSize - 1;
 
- let query = supabase
-  .from("customers")
-  .select("id, name, phone, address, city, created_at");
+ let query = supabase.from("customers").select(customerData);
 
  if (searchTerm) {
   query = query.or(
@@ -46,27 +46,12 @@ export const getCustomers = async ({
  return { rows: data ?? [], total, totalPages };
 };
 
-export async function getCustomerIdByPhoneName(name: string, phone: string) {
- const supabase = await createClient();
- const { data, error } = await supabase
-  .from("customers")
-  .select("id")
-  .eq("phone", phone)
-  .eq("name", name)
-  .single();
-
- if (error) throw error;
- return data;
-}
-
-export async function addCustomer(
- customer: Omit<CustomerType, "created_at" | "id">
-) {
+export async function addCustomer(customer: CustomerRow) {
  const supabase = await createClient();
 
  const { data, error } = await supabase
   .from("customers")
-  .insert([customer])
+  .insert(customer)
   .select()
   .single();
 
@@ -91,7 +76,7 @@ export async function updateCustomer(
 }
 
 export const upsertCustomer = async (
- customer: Omit<CustomerType, "created_at" | "id">
+ customer: Omit<CustomerRow, "created_at" | "id">
 ) => {
  const supabase = await createClient();
 
@@ -105,49 +90,16 @@ export const upsertCustomer = async (
  return data;
 };
 
-export async function verifyAddCustomer(
- customer: Omit<CustomerType, "created_at" | "id">
-) {
- const supabase = await createClient();
-
- const { data, error } = await supabase
-  .from("customers")
-  .insert({ ...customer })
-  .select()
-  .single();
-
- if (error) {
-  if (error.code === "P0001") {
-   // Customer already exist
-   return false; //exist;
-  } else {
-   throw new Error(error.message || "There seems to be problem");
-  }
- }
-
- return data;
-}
-
-export const getCustomerByPhone = async (phone: string) => {
- const supabase = await createClient();
-
- const { data, error } = await supabase
-  .from("customers")
-  .select("id, name, phone, address, city, created_at")
-  .eq("phone", phone)
-  .single(); // returns single object instead of array
-
- if (error) throw error;
- return data;
-};
 export const getCustomerById = async (id: string) => {
+ const supabase = await createClient();
+
  const { data, error } = await supabase
   .from("customers")
-  .select("id, name, phone, address, city, created_at")
+  .select(customerData)
   .eq("id", id)
   .single(); // returns single object instead of array
 
- if (error) throw new Error();
+ if (error) throw new Error(error.message || "There is something wrong");
  return data;
 };
 

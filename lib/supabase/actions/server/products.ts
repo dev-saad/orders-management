@@ -5,6 +5,21 @@ import { capitalize, customFormatChecker, PRODUCT_CODE_RE } from "@/lib/utils";
 import { groupBy } from "lodash";
 import { createClient } from "../../server";
 
+const productData = `  
+        *,
+        variants: product_variants (
+          id,
+          name,
+          option_name,
+          buying_price_delta,
+          selling_price_delta,
+          buying_price,
+          selling_price,
+          wp_variant_id,
+          in_stock,
+          total_cost,
+          profit
+        )`;
 export async function getProducts({
  page = 1,
  pageSize = 40,
@@ -19,24 +34,7 @@ export async function getProducts({
 
  let query = supabase
   .from("products")
-  .select(
-   `
-        *,
-        variants: product_variants (
-          id,
-          name,
-          option_name,
-          buying_price_delta,
-          selling_price_delta,
-          buying_price,
-          selling_price,
-          in_stock,
-          total_cost,
-          profit
-        )
-      `,
-   { count: "exact" }
-  )
+  .select(productData, { count: "exact" })
 
   .order("product_code", { ascending: true });
 
@@ -95,7 +93,7 @@ export const getProductById = async (id: string) => {
  // 1. Fetch main product
  const { data: product, error: productError } = await supabase
   .from("products")
-  .select("*")
+  .select(productData)
   .eq("id", id)
   .single();
 
@@ -114,25 +112,7 @@ export const getProductById = async (id: string) => {
  const grouped = groupBy(variantRows ?? [], (v) => v.name);
  const variants = Object.entries(grouped).map(([name, options]) => ({
   name,
-  options: options.map(
-   ({
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    name,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    product_id,
-    buying_price,
-    selling_price,
-    buying_price_delta,
-    selling_price_delta,
-    ...rest
-   }) => ({
-    ...rest,
-    buying_price_delta,
-    selling_price_delta,
-    buying_price,
-    selling_price,
-   })
-  ), // remove 'name' and 'product_id' from each option
+  options: options,
  }));
 
  return {
@@ -192,6 +172,121 @@ export async function addProduct(product: ProductFormInput) {
 
  return { productId, variants: product.variants || [] };
 }
+
+// type ProductImportInput = ProductFormInput & {
+//  /** matches public.products.wp_product_id */
+//  wp_product_id?: number | null;
+//  created_at?: string; // ISO
+//  updated_at?: string; // ISO
+//  variants?: Array<{
+//   name: string;
+//   options: Array<{
+//    option_name: string;
+//    buying_price: number;
+//    selling_price: number;
+//    in_stock: number;
+//    /** matches public.product_variants.wp_variant_id */
+//    wp_variant_id?: number | null;
+//    /** matches public.product_variants.wp_variant_option_id */
+//    created_at?: string; // ISO
+//    updated_at?: string; // ISO
+//    id?: string; // ignore on insert
+//   }>;
+//  }>;
+// };
+
+// /**
+//  * Bulk insert products (and their variant options) in one go.
+//  * - Inserts products first, returns IDs in the same order.
+//  * - Builds variant rows using those IDs, then inserts in one call.
+//  * - Sends wp_* ids and timestamps if provided.
+//  */
+// export async function addProductsBulk(products: ProductImportInput[]) {
+//  const supabase = await createClient();
+//  if (!products?.length) return [];
+
+//  // 1) Build product rows (preserve input order)
+//  const productRows = products.map((p) => ({
+//   name: p.name,
+//   buying_price: Number(p.buying_price ?? 0),
+//   selling_price: Number(p.selling_price ?? 0),
+//   packaging_cost: Number(p.packaging_cost ?? 0),
+//   extra_cost: Number(p.extra_cost ?? 0),
+//   in_stock: Number(p.in_stock ?? 0),
+//   // extras for your schema:
+//   wp_product_id: p.wp_product_id ?? null,
+//   created_at: p.created_at ?? new Date().toISOString(),
+//   updated_at: p.updated_at ?? new Date().toISOString(),
+//  }));
+
+//  // 2) Insert products (returns ids in the same order)
+//  const { data: insertedProducts, error: productError } = await supabase
+//   .from("products")
+//   .insert(productRows)
+//   .select("id");
+
+//  if (productError) throw productError;
+//  if (!insertedProducts || insertedProducts.length !== products.length) {
+//   throw new Error("Bulk insert mismatch: not all products were returned.");
+//  }
+
+//  // 3) Gather all variant rows using returned product ids
+//  type VariantRow = {
+//   product_id: string;
+//   name: string;
+//   option_name: string;
+//   buying_price: number;
+//   selling_price: number;
+//   in_stock: number;
+//   // extras:
+//   wp_variant_id?: number | null;
+//   created_at?: string;
+//   updated_at?: string;
+//  };
+
+//  const variantRows: VariantRow[] = [];
+
+//  products.forEach((p, idx) => {
+//   const product_id = insertedProducts[idx].id as string;
+//   if (!p.variants?.length) return;
+
+//   p.variants.forEach((variant) => {
+//    (variant.options ?? []).forEach((opt) => {
+//     variantRows.push({
+//      product_id,
+//      name: variant.name,
+//      option_name: opt.option_name,
+//      buying_price: Number(opt.buying_price ?? 0),
+//      selling_price: Number(opt.selling_price ?? 0),
+//      in_stock: Number(opt.in_stock ?? 0),
+//      // extras:
+//      wp_variant_id: opt.wp_variant_id ?? null,
+//      created_at: opt.created_at ?? new Date().toISOString(),
+//      updated_at: opt.updated_at ?? new Date().toISOString(),
+//     });
+//    });
+//   });
+//  });
+
+//  // 4) Insert variant rows if any
+//  if (variantRows.length > 0) {
+//   const { error: variantError } = await supabase
+//    .from("product_variants")
+//    .insert(variantRows);
+
+//   if (variantError) {
+//    throw new Error(
+//     "Products added, but failed to add variants: " + variantError.message
+//    );
+//   }
+//  }
+
+//  // 5) Return per-product summary in input order
+//  return products.map((p, i) => ({
+//   productId: insertedProducts[i].id as string,
+//   variants: p.variants || [],
+//  }));
+// }
 
 export const updateProduct = async (id: string, product: ProductFormInput) => {
  const supabase = await createClient();
@@ -295,4 +390,107 @@ export async function deleteProducts(ids: string[]) {
  if (response.error) throw new Error(response.error.message);
 
  return response;
+}
+
+export async function upsertProduct({
+ id,
+ product,
+}: {
+ id?: string;
+ product: ProductFormInput;
+}) {
+ const supabase = await createClient();
+
+ // 1) Upsert main product (insert when id is undefined, update when id is present)
+ // NOTE: when id is undefined, upsert acts like insert
+ const { data: productRow, error: productErr } = await supabase
+  .from("products")
+  .upsert(
+   [
+    {
+     ...(id ? { id } : null), // undefined => insert, defined => update
+     name: product.name,
+     buying_price: Number(product.buying_price),
+     selling_price: Number(product.selling_price),
+     packaging_cost: Number(product.packaging_cost),
+     extra_cost: Number(product.extra_cost),
+     // in_stock is only meaningful when there are no variants
+     in_stock: Number(product.in_stock ?? 0),
+    },
+   ],
+   { onConflict: "id" }
+  )
+  .select()
+  .single();
+
+ if (productErr) {
+  throw productErr;
+ }
+
+ const productId = productRow.id as string;
+
+ // Flatten variant options coming from the form to DB rows
+ const allOptionRows =
+  product.variants?.flatMap((variant) =>
+   (variant.options ?? []).map((opt) => ({
+    id: opt.id, // may be undefined for new options (=> insert)
+    product_id: productId,
+    name: variant.name, // variant "group" name
+    option_name: opt.option_name,
+    buying_price: Number(opt.buying_price),
+    selling_price: Number(opt.selling_price),
+    in_stock: Number(opt.in_stock ?? 0),
+   }))
+  ) ?? [];
+
+ // 2) Delete options that were removed in the UI (update scenario only)
+ // We do this only if the product already existed OR variants were provided.
+ // (If it's a brand-new product with no options yet, there's nothing to delete.)
+ if (productId) {
+  const { data: existingOptions, error: fetchErr } = await supabase
+   .from("product_variants")
+   .select("id")
+   .eq("product_id", productId);
+
+  if (fetchErr) throw fetchErr;
+
+  const incomingIds = new Set(
+   allOptionRows.filter((r) => r.id).map((r) => r.id as string)
+  );
+  const toDelete =
+   (existingOptions ?? [])
+    .map((r) => r.id as string)
+    .filter((id) => !incomingIds.has(id)) ?? [];
+
+  if (toDelete.length > 0) {
+   const { error: deleteErr } = await supabase
+    .from("product_variants")
+    .delete()
+    .in("id", toDelete);
+   if (deleteErr) throw deleteErr;
+  }
+ }
+
+ // 3) Upsert all incoming options in one go (insert new + update existing by id)
+ //    - Rows with id => update
+ //    - Rows without id => insert
+ if (allOptionRows.length > 0) {
+  const { error: upsertOptsErr } = await supabase
+   .from("product_variants")
+   .upsert(allOptionRows, { onConflict: "id" });
+  if (upsertOptsErr) throw upsertOptsErr;
+ }
+
+ // IMPORTANT:
+ // If you want "in_stock" on the main product to be 0 whenever there are variants,
+ // enforce it here after the variant operation (optional, but matches your add behavior):
+ if ((product.variants?.length ?? 0) > 0 && Number(productRow.in_stock) !== 0) {
+  const { error: zeroErr } = await supabase
+   .from("products")
+   .update({ in_stock: 0 })
+   .eq("id", productId);
+  if (zeroErr) throw zeroErr;
+ }
+
+ return { productId, variants: product.variants ?? [] };
 }

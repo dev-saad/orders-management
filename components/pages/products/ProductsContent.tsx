@@ -6,7 +6,7 @@ import { deleteProducts } from "@/lib/supabase/actions/server/products";
 import { productColumns } from "@/lib/tables/productTableCols";
 import { ProductRow, ProductsType } from "@/lib/types/productTypes";
 import { cn } from "@/lib/utils";
-import { PlusCircle } from "lucide-react";
+import { PackagePlus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -24,44 +24,61 @@ const ProductsContent = ({
  totalPages: number;
 }) => {
  const router = useRouter();
- const [selectedRows, setSelectedRows] = useState<string[]>([]);
  const buildHref = useBuildHref();
+
+ // selected rows from DataTable (bulk actions)
+ const [selectedRows, setSelectedRows] = useState<string[]>([]);
+
+ // context-menu delete flow (single or multi)
+ const [toBeDeleteProducts, setToBeDeleteProducts] = useState<string[]>([]);
+ const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
+
  return (
   <div>
    <DataTableHeader>
     <Filters className="w-full" searchPlaceholder="Search by product name" />
     <div className="flex items-center gap-2 ml-auto">
      <Link
-      href={buildHref("newProductSheet", "true")}
+      href={buildHref("productSheet", "true")}
       shallow
       className={cn(buttonVariants({}))}>
-      <PlusCircle />
+      <PackagePlus />
       New product
      </Link>
-     {selectedRows.length > 0 && (
-      <DeleteAlertDialog
-       title="Are absolutely sure?"
-       subtitle="This action cannot be undone. Deleting the products will delete the orders related to the product"
-       onClick={async () => {
-        toast.loading("Deleting selected products", { id: "delete-products" });
-        try {
-         await deleteProducts(selectedRows);
-         toast.success("Products deleted successfully", {
-          id: "delete-products",
-         });
-         setSelectedRows([]);
-        } catch (error) {
-         toast.error(error instanceof Error && error.message, {
-          id: "delete-products",
-         });
-        } finally {
-         router.refresh();
-        }
-       }}
-      />
-     )}
     </div>
    </DataTableHeader>
+
+   {/* Context-menu Delete: confirm then run */}
+   <DeleteAlertDialog
+    title="Are you sure?"
+    subtitle="Once you delete, you can't recover the product(s)."
+    noBtn
+    customOpen={openDeleteDialog}
+    setCustomOpen={setOpenDeleteDialog}
+    onClick={async () => {
+     try {
+      if (toBeDeleteProducts.length) {
+       toast.loading(
+        `Deleting ${toBeDeleteProducts.length > 1 ? "products" : "product"}`,
+        { id: "delete-product" }
+       );
+       await deleteProducts(toBeDeleteProducts);
+       toast.success(
+        `${
+         toBeDeleteProducts.length > 1 ? "Products" : "Product"
+        } deleted successfully`,
+        { id: "delete-product" }
+       );
+      }
+     } catch (error) {
+      toast.error(error instanceof Error && error.message);
+     } finally {
+      setToBeDeleteProducts([]);
+      router.refresh();
+     }
+    }}
+   />
+
    <DataTable<ProductRow, unknown>
     columns={productColumns}
     data={data}
@@ -72,34 +89,42 @@ const ProductsContent = ({
     hiddenColumns={["product_code"]}
     contextMenuItems={[
      {
-      name: "Edit",
+      header: "Actions",
+      name: "View",
       href: {
        link: (row) =>
-        buildHref("editProductSheet", "true") + `&id=${row.getValue("id")}`,
+        buildHref("productSheet", "true") + `&id=${row.getValue("id")}`,
        shallow: true,
        prefetch: true,
        scroll: false,
       },
+      hidden: selectedRows.length > 1,
+     },
+     {
+      name: "Edit",
+      href: {
+       link: (row) =>
+        buildHref("productSheet", "true") +
+        `&id=${row.getValue("id")}&edit=true`,
+       shallow: true,
+       prefetch: true,
+       scroll: false,
+      },
+      hidden: selectedRows.length > 1,
      },
      {
       name: "Delete",
-      action: async (row) => {
-       try {
-        toast.loading("Deleting product", { id: "delete-product" });
-        await deleteProducts([row.getValue("id")]);
-        toast.success("Product deleted successfully", { id: "delete-product" });
-       } catch (error) {
-        toast.error(error instanceof Error && error.message, {
-         id: "delete-product",
-        });
-       } finally {
-        router.refresh();
-       }
-      },
       variant: "destructive",
+      // IMPORTANT: match the new DataTable signature -> action({ rowIds })
+      action: async ({ rowIds }) => {
+       // open confirm dialog; deletion is executed in the dialog's onClick
+       setToBeDeleteProducts(rowIds);
+       setOpenDeleteDialog(true);
+      },
      },
     ]}
    />
+
    <CustomPagination totalPages={totalPages} />
   </div>
  );

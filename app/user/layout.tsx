@@ -1,7 +1,9 @@
 // app/dashboard/layout.tsx (server component)
+
 import DashboardLayout from "@/components/global/DashboardLayout";
 import GlobalSheets from "@/components/global/GlobalSheets";
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
 const defaultUrl = process.env.VERCEL_URL
  ? `https://${process.env.VERCEL_URL}`
@@ -21,7 +23,9 @@ export default function RootLayout({
  return (
   <div suppressHydrationWarning>
    <DashboardLayout>
-    <GlobalSheets />
+    <Suspense>
+     <GlobalSheets />
+    </Suspense>
     <div className="flex flex-col gap-7">{children}</div>
    </DashboardLayout>
   </div>

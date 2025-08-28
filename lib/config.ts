@@ -15,6 +15,8 @@ export const securedPath = "/user";
 export const loginPath = "/auth/login";
 export const signupPath = "/auth/sign-up";
 export const orderSheetParam = "orderSheet";
+export const customerSheetParam = "customerSheet";
+export const productSheetParam = "productSheet";
 
 export const pathsName = [
  {

@@ -90,3 +90,8 @@ export const discountPercent = (total: number, discount: number) =>
 
 export const salePrice = (original: number, percent: number) =>
  original * (1 - percent / 100);
+
+export function normalizePhone(phone: string): string {
+ // Remove +88 from the start if present
+ return phone.replace(/^\+88/, "");
+}

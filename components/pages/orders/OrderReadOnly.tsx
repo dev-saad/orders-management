@@ -99,7 +99,8 @@ export default function OrderReadOnly({ order, className }: Props) {
       <CardContent className="space-y-1">
        <div className="">{order?.customer.address ?? "—"}</div>
        <div className=" text-muted-foreground">
-        {order?.customer.city ?? "—"}
+        {order?.delivery_area && `${order?.delivery_area}, `}
+        {order?.delivery_city ?? "—"}
        </div>
       </CardContent>
      </Card>

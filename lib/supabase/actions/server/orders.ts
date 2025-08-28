@@ -12,6 +12,9 @@ const ordersData = `
   invoice,
   delivery_address,
   delivery_city,
+  delivery_city_id,
+  delivery_area,
+  delivery_area_id,
   status,
   total,
   profit,
@@ -21,11 +24,12 @@ const ordersData = `
   subtotal,
   paid,
   due,
+  steadfast_id,
   customer:customers!inner (id, name, phone, address, city),
   order_items (
     id,
     quantity,
-    product:product_id (id, product_code, name, selling_price, buying_price, packaging_cost, extra_cost),
+    product:product_id (id, product_code, name, selling_price, buying_price, packaging_cost, extra_cost, in_stock),
     variants,
     selling_price,
     total,
@@ -102,67 +106,85 @@ export const getOrderById = async (id: string) => {
  return data;
 };
 
-export async function createOrder({
- customerId,
- products,
- status,
- deliveryAddress,
- deliveryCity,
-}: {
- customerId: string;
- products: {
-  productId: ProductType["id"];
-  quantity: number;
-  variants?: Json[];
- }[];
- status: OrderRow["status"];
- deliveryAddress: string;
- deliveryCity: string;
-}) {
+export const getBulkOrdersById = async (id: string[]) => {
  const supabase = await createClient();
 
- console.log("Creating order:", {
-  customerId,
-  products,
-  status,
-  deliveryAddress,
-  deliveryCity,
- });
- const { data: order, error: orderError } = await supabase
+ const { data, error } = await supabase
   .from("orders")
-  .insert({
-   customer_id: customerId,
-   status,
-   delivery_city: deliveryCity,
-   delivery_address: deliveryAddress,
-  })
-  .select()
-  .single();
+  .select(ordersData)
+  .in("id", id);
 
- if (orderError) throw new Error(orderError.message);
+ if (error) throw error;
+ return data;
+};
 
- const orderItems = products.map((p) => ({
-  order_id: order.id,
-  product_id: p.productId,
-  quantity: p.quantity,
-  variants: p.variants,
- }));
+// export async function createOrder({
+//  customerId,
+//  products,
+//  status,
+//  deliveryAddress,
+//  deliveryCity,
+// }: {
+//  customerId: string;
+//  products: {
+//   productId: ProductType["id"];
+//   quantity: number;
+//   variants?: Json[];
+//  }[];
+//  status: OrderRow["status"];
+//  deliveryAddress: string;
+//  deliveryCity: string;
+// }) {
+//  const supabase = await createClient();
 
- const { error: itemsError } = await supabase
-  .from("order_items")
-  .insert(orderItems);
+//  console.log("Creating order:", {
+//   customerId,
+//   products,
+//   status,
+//   deliveryAddress,
+//   deliveryCity,
+//  });
+//  const { data: order, error: orderError } = await supabase
+//   .from("orders")
+//   .insert({
+//    customer_id: customerId,
+//    status,
+//    delivery_city: deliveryCity,
+//    delivery_address: deliveryAddress,
+//   })
+//   .select()
+//   .single();
 
- if (itemsError) throw new Error(itemsError.message);
+//  if (orderError) throw new Error(orderError.message);
 
- //  return order;
-}
+//  const orderItems = products.map((p) => ({
+//   order_id: order.id,
+//   product_id: p.productId,
+//   quantity: p.quantity,
+//   variants: p.variants,
+//  }));
+
+//  const { error: itemsError } = await supabase
+//   .from("order_items")
+//   .insert(orderItems);
+
+//  if (itemsError)
+//   throw new Error(
+//    itemsError.message ?? "There seems to be a problem. Please try again later"
+//   );
+
+//  //  return order;
+// }
 
 export async function deleteOrders(ids: string[]) {
  const supabase = await createClient();
 
  const { data, error } = await supabase.from("orders").delete().in("id", ids);
 
- if (error) throw error;
+ if (error)
+  throw new Error(
+   error.message ?? "There seems to be a problem. Please try again later"
+  );
  return data;
 }
 
@@ -231,6 +253,9 @@ export async function upsertOrder({
  deliveryCharge,
  discount,
  paid,
+ deliveryCityId,
+ deliveryArea,
+ deliveryAreaId,
 }: {
  id?: string;
  customerId: string;
@@ -243,6 +268,9 @@ export async function upsertOrder({
  status: OrderRow["status"];
  deliveryAddress: string;
  deliveryCity: string;
+ deliveryCityId: number;
+ deliveryArea: string | null;
+ deliveryAreaId: number | null;
  deliveryCharge: number;
  discount: number;
  paid: number;
@@ -254,6 +282,9 @@ export async function upsertOrder({
   customer_id: customerId,
   status,
   delivery_city: deliveryCity,
+  delivery_city_id: deliveryCityId,
+  delivery_area: deliveryArea,
+  delivery_area_id: deliveryAreaId,
   delivery_address: deliveryAddress,
   delivery_charge: deliveryCharge,
   discount,
@@ -304,6 +335,44 @@ export const updateOrderStatus = async (
   .from("orders")
   .update({
    status,
+  })
+  .eq("id", id)
+  .select();
+
+ if (error) throw new Error(error.message);
+
+ return data;
+};
+
+export const updateBulkOrderStatus = async (
+ id: string[],
+ status: OrderRow["status"]
+) => {
+ const supabase = await createClient();
+
+ const { data, error } = await supabase
+  .from("orders")
+  .update({
+   status,
+  })
+  .in("id", id)
+  .select();
+
+ if (error) throw new Error(error.message);
+
+ return data;
+};
+
+export const updateOrderSteadfastId = async (
+ id: string,
+ steadfast_id: number
+) => {
+ const supabase = await createClient();
+
+ const { data, error } = await supabase
+  .from("orders")
+  .update({
+   steadfast_id,
   })
   .eq("id", id)
   .select();

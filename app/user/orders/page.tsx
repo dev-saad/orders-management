@@ -1,4 +1,5 @@
 "use server";
+
 import OrdersContent from "@/components/pages/orders/OrdersContent";
 import { Status } from "@/lib/enums/orderEnums";
 import { getOrders } from "@/lib/supabase/actions/server/orders";
@@ -15,6 +16,7 @@ const Home = async ({
 }) => {
  const { search, dateRange, status, page } = await searchParams;
  const parsedDateRange = dateRange && JSON.parse(decodeURIComponent(dateRange));
+
  const orders = await getOrders({
   searchTerm: search,
   dateRange: parsedDateRange,
@@ -22,6 +24,7 @@ const Home = async ({
   status: status === "NONE" ? "" : status,
   page: page || 1,
  });
+
  return <OrdersContent data={orders.rows} totalPages={orders.totalPages} />;
 };
 

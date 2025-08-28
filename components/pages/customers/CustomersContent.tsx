@@ -6,11 +6,12 @@ import DeleteAlertDialog from "@/components/global/DeleteAlertDialog";
 import Filters from "@/components/global/Filters";
 import { buttonVariants } from "@/components/ui/button";
 import { useBuildHref } from "@/hooks/useBuildHref";
+import { customerSheetParam } from "@/lib/config";
 import { deleteCustomers } from "@/lib/supabase/actions/server/customers";
 import { customerColumns } from "@/lib/tables/customerTableCols";
 import { CustomersType } from "@/lib/types/customerTypes";
 import { cn } from "@/lib/utils";
-import { PlusCircleIcon } from "lucide-react";
+import { UserPlus2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -35,11 +36,11 @@ const CustomersContent = ({
     />
     <div className="flex items-center gap-2 ml-auto">
      <Link
-      href={buildHref("newCustomerSheet", "true")}
+      href={buildHref("customerSheet", "true")}
       shallow
       scroll={false}
       className={cn(buttonVariants({}))}>
-      <PlusCircleIcon />
+      <UserPlus2 />
       New customer
      </Link>
      {selectedRows.length > 0 && (
@@ -72,10 +73,21 @@ const CustomersContent = ({
     setSelectedRows={setSelectedRows}
     contextMenuItems={[
      {
+      name: "View",
+      href: {
+       link: (row) =>
+        buildHref(customerSheetParam, "true") + `&id=${row.original.id}`,
+       shallow: true,
+       prefetch: true,
+       scroll: false,
+      },
+     },
+     {
       name: "Edit",
       href: {
        link: (row) =>
-        buildHref("editCustomerSheet", "true") + `&id=${row.getValue("id")}`,
+        buildHref(customerSheetParam, "true") +
+        `&id=${row.original.id}&edit=true`,
        shallow: true,
        prefetch: true,
        scroll: false,
@@ -83,10 +95,10 @@ const CustomersContent = ({
      },
      {
       name: "Delete",
-      action: async (row) => {
+      action: async ({ rowIds }) => {
        try {
         toast.loading("Deleting customer", { id: "delete-customer" });
-        await deleteCustomers([row.getValue("id")]);
+        await deleteCustomers(rowIds);
         toast.success("Customer deleted successfully", {
          id: "delete-customer",
         });

@@ -1,9 +1,7 @@
-"use client";
-
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useFieldArray, useForm } from "react-hook-form";
+import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
@@ -12,7 +10,7 @@ import { OrderSchema } from "@/lib/schemas/orderSchemas";
 import { upsertCustomer } from "@/lib/supabase/actions/server/customers";
 import { upsertOrder } from "@/lib/supabase/actions/server/orders";
 
-import { CustomersType, CustomerType } from "@/lib/types/customerTypes";
+import { CustomerRow, CustomersType } from "@/lib/types/customerTypes";
 import { OrderFormInput, OrderRow } from "@/lib/types/orderTypes";
 import {
  ProductOptionType,
@@ -23,6 +21,7 @@ import {
 import { useRemoveParam } from "@/hooks/useRemoveParam";
 import { cn, discountPercent, formatPrice } from "@/lib/utils";
 
+import CityAreaFields from "@/components/global/CityAreaFields";
 import {
  Table,
  TableBody,
@@ -30,9 +29,8 @@ import {
  TableFooter,
  TableRow,
 } from "@/components/ui/table";
-import { useBuildHref } from "@/hooks/useBuildHref";
 import { statusOptions } from "@/lib/options";
-import { City } from "@/lib/pathao";
+import { City } from "@/lib/types";
 import { SquarePlusIcon } from "lucide-react";
 import CustomCombobox from "../../global/CustomCombobox";
 import CustomForm from "../../global/CustomForm";
@@ -64,11 +62,10 @@ const OrderForm = ({
 }: Props) => {
  const router = useRouter();
  const removeParam = useRemoveParam();
- const buildHref = useBuildHref();
 
  // Select/combobox lists
  const [customerList, setCustomerList] = useState<
-  (CustomerType & { label: string; value: string })[]
+  (CustomerRow & { label: string; value: string })[]
  >([]);
  const [productList, setProductList] = useState<
   ProductsType & ProductOptionType[]
@@ -94,15 +91,17 @@ const OrderForm = ({
     variants: (item.variants as ProductType["variants"]) || [],
    })) || [{ productId: "", quantity: 1 }],
    orderStatus: order?.status ?? Status.Processing,
-   customerId: order?.customer.id,
-   customerName: order?.customer.name,
-   customerPhone: order?.customer.phone,
-   customerAddress: order?.customer.address,
-   customerCity: order?.customer.city,
+   customerId: order?.customer.id ?? "",
+   customerName: order?.customer.name ?? "",
+   customerPhone: order?.customer.phone ?? "",
+   customerAddress: order?.delivery_address ?? "",
+   customerCity: order?.delivery_city ?? "",
+   customerCityId: order?.delivery_city_id ?? undefined,
+   customerArea: order?.delivery_area ?? undefined,
+   customerAreaId: order?.delivery_area_id ?? undefined,
    deliveryCharge: order?.delivery_charge ?? 130,
    discount: order?.discount ?? 0,
    paid: order?.paid ?? 0,
-   // totalAmount is optional; will be set by your useOrderLine effect
   },
   mode: "onChange",
  });
@@ -112,6 +111,15 @@ const OrderForm = ({
   control: form.control,
   name: "products",
  });
+ const subtotal = useWatch({ control: form.control, name: "subtotal" });
+
+ useEffect(() => {
+  if (subtotal >= 3000) {
+   setDeliveryEditable(false);
+   form.setValue("deliveryCharge", 0);
+  }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+ }, [subtotal]);
 
  // Build pickers
  useEffect(() => {
@@ -140,8 +148,25 @@ const OrderForm = ({
  useEffect(() => {
   if (!id) return;
   setRestoreLines(form.getValues("products"));
+
+  setRestoreLines(
+   // @ts-expect-error data is going ferfectly
+   order?.order_items.map((item) => ({
+    id: item.id,
+    productId: item.product.id,
+    quantity: item.quantity,
+    variants: item.variants,
+    stocks: item.product.in_stock,
+    totalAmount: item.total,
+   }))
+  );
   // eslint-disable-next-line react-hooks/exhaustive-deps
  }, [id]);
+
+ //  const resetAreaData = () => {
+ //   form.setValue("customerArea", "");
+ //   form.setValue("customerAreaId", undefined);
+ //  };
 
  const handleOrderSubmit = async (data: z.infer<typeof OrderSchema>) => {
   try {
@@ -150,10 +175,13 @@ const OrderForm = ({
    });
 
    const customer = await upsertCustomer({
+    address: data.customerAddress,
     name: data.customerName,
     phone: data.customerPhone,
-    address: data.customerAddress,
     city: data.customerCity,
+    city_id: Number(data.customerCityId),
+    area: data.customerArea ?? "",
+    area_id: data.customerAreaId ?? null,
    });
 
    if ((id && !data.id) || !customer?.id) {
@@ -170,6 +198,9 @@ const OrderForm = ({
     customerId: customer.id,
     deliveryAddress: data.customerAddress,
     deliveryCity: data.customerCity,
+    deliveryCityId: data.customerCityId,
+    deliveryArea: data.customerArea ?? "",
+    deliveryAreaId: data.customerAreaId ?? null,
     deliveryCharge: data.deliveryCharge ?? 0,
     discount: data.discount ?? 0,
     paid: data.paid,
@@ -183,9 +214,13 @@ const OrderForm = ({
    if (id) {
     removeParam(["orderSheet", "id", "edit"]);
    }
+   if (!id) {
+    form.reset();
+    form.setValue("customerName", "");
+    form.setValue("customerAddress", "");
+   }
    router.refresh();
   } catch (error) {
-   toast.dismiss("order");
    toast.error(error instanceof Error && error.message, { id: "order" });
   }
  };
@@ -226,7 +261,7 @@ const OrderForm = ({
          field={field}
          button="Add new customer"
          triggerType="input"
-         onSelect={(value) => {
+         onSelect={async ({ value }) => {
           const selectedCustomer = customerList.find((c) => c.value === value);
           if (selectedCustomer) {
            form.setValue("customerId", value);
@@ -234,10 +269,17 @@ const OrderForm = ({
            form.setValue("customerPhone", selectedCustomer.phone);
            form.setValue("customerAddress", selectedCustomer.address);
            form.setValue("customerCity", selectedCustomer.city);
+           form.setValue("customerCityId", selectedCustomer.city_id);
+           form.setValue("customerArea", selectedCustomer.area ?? "");
+           form.setValue(
+            "customerAreaId",
+            selectedCustomer.area_id ?? undefined
+           );
           }
          }}
          aria-invalid={!!form.formState.errors.customerName?.message}
          required
+         modal
         />
        </div>
       )}
@@ -258,37 +300,29 @@ const OrderForm = ({
        />
       )}
      />
+
+     <CityAreaFields
+      form={form}
+      cities={cities}
+      cityName="customerCity"
+      cityId="customerCityId"
+      areaName="customerArea"
+      areaId="customerAreaId"
+     />
+
      <FormField
       control={form.control}
       name="customerAddress"
       render={({ field }) => (
        <InputWithLabel
+        mainClass="col-span-2"
         label="Address"
         id="address"
+        type="textarea"
         field={field}
         formType="form"
         placeholder="Customer delivery address"
         required
-       />
-      )}
-     />
-     <FormField
-      control={form.control}
-      name="customerCity"
-      render={({ field }) => (
-       <CustomCombobox
-        items={cities.map((city) => ({
-         label: city.city_name,
-         value: city.city_name.trimEnd(),
-        }))}
-        placeholder="Select customer city"
-        searchPlaceholder="Search city"
-        label="City"
-        formType="form"
-        onSelect={(value) => router.push(buildHref("cityId", value))}
-        field={field}
-        required
-        modal
        />
       )}
      />
@@ -345,7 +379,7 @@ const OrderForm = ({
       Add item
       <SquarePlusIcon />
      </Button>
-     <Table className="ml-auto bottom-20 bg-white col-span-2">
+     <Table className="col-span-2">
       <TableBody>
        <TableRow>
         <TableCell className="text-muted-foreground">Subtotal</TableCell>
@@ -369,12 +403,14 @@ const OrderForm = ({
              field={field}
              autoFocus={deliveryEditable}
              onBlur={() => setDeliveryEditable(false)}
-             onSubmit={() => setDeliveryEditable(false)}
             />
            )}
           />
          ) : (
-          <span onDoubleClick={() => setDeliveryEditable(true)}>
+          <span
+           onDoubleClick={() =>
+            !(subtotal >= 3000) && setDeliveryEditable(true)
+           }>
            {formatPrice(form.getValues("deliveryCharge"))}
           </span>
          )}
@@ -416,7 +452,6 @@ const OrderForm = ({
              }}
              autoFocus={discountEditable}
              onBlur={() => setDiscountEditable(false)}
-             onSubmit={() => setDiscountEditable(false)}
             />
            )}
           />
@@ -443,7 +478,7 @@ const OrderForm = ({
            render={({ field }) => (
             <InputWithLabel
              type="number"
-             id="set_delivery_charge"
+             id="set_paid"
              mainClass="w-30 ml-auto"
              className="text-right"
              step="1"
@@ -460,7 +495,6 @@ const OrderForm = ({
              }}
              autoFocus={paidEditable}
              onBlur={() => setPaidEditable(false)}
-             onSubmit={() => setPaidEditable(false)}
             />
            )}
           />

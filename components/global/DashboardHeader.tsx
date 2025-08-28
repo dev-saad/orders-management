@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Separator } from "../ui/separator";
 import { SidebarTrigger } from "../ui/sidebar";
+import { Skeleton } from "../ui/skeleton";
 
 const DashboardHeader = () => {
  const pathname = usePathname();
@@ -21,7 +22,7 @@ const DashboardHeader = () => {
     orientation="vertical"
     className="data-[orientation=vertical]:h-6"
    />
-   <h2 className="font-medium">{title}</h2>
+   <h2 className="font-medium">{title || <Skeleton className="h-6 w-20" />}</h2>
   </header>
  );
 };

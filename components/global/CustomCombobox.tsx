@@ -3,7 +3,12 @@
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import { CheckIcon, ChevronsUpDownIcon } from "lucide-react";
-import React, { InputHTMLAttributes, useState } from "react";
+import React, {
+ InputHTMLAttributes,
+ useCallback,
+ useMemo,
+ useState,
+} from "react";
 import { ControllerRenderProps } from "react-hook-form";
 import { Button } from "../ui/button";
 import {
@@ -45,7 +50,11 @@ interface Props extends InputPropsWithoutOnSelect {
  buttonAction?: () => void;
  modal?: boolean;
  triggerType?: "input";
- onSelect?: (value: string, label: string) => void;
+ onSelect?: (arg: {
+  value: string;
+  label: string;
+  id?: number | string;
+ }) => void;
  onChange?: (
   e: React.ChangeEvent<HTMLInputElement>,
   setSearch: (search: string) => void
@@ -55,6 +64,9 @@ interface Props extends InputPropsWithoutOnSelect {
  formatLabel?: (label: string | undefined) => string | undefined;
  onOpenChange?: (open: boolean) => void;
  onValueChange?: (value: string) => void;
+ emptyMessage?: string;
+
+ /** When false, clicking the selected option will NOT clear it */
 }
 
 const CustomCombobox = ({
@@ -70,45 +82,92 @@ const CustomCombobox = ({
  required,
  onOpenChange,
  onValueChange,
+ emptyMessage,
+ formatLabel,
+ unselectable,
+ ...rest
 }: Props) => {
  const [open, setOpen] = useState(false);
  const [search, setSearch] = useState("");
- const filteredItems = items?.filter((item) =>
-  item.label
-   ?.toLowerCase()
-   .includes(
-    triggerType === "input" ? field.value?.toLowerCase() : search?.toLowerCase()
-   )
- );
  const isMobile = useIsMobile();
+
+ // Which shell components to render (kept identical to your logic)
  const Item =
   formType === "default" ? "div" : formType === "form" ? FormItem : "div";
  const FLabel =
   formType === "default" ? Label : formType === "form" ? FormLabel : Label;
  const Control =
   formType === "default" ? "div" : formType === "form" ? FormControl : "div";
+
+ // Memoize selected item and filtered list to avoid extra work every render
+ const selectedItem = useMemo(
+  () => items?.find((i) => i.value === field.value),
+  [items, field.value]
+ );
+
+ const filteredItems = useMemo(() => {
+  const q = (
+   triggerType === "input" ? field.value ?? "" : search ?? ""
+  ).toLowerCase();
+  if (!q) return items ?? [];
+  return (items ?? []).filter((item) => item.label?.toLowerCase().includes(q));
+ }, [items, search, field.value, triggerType]);
+
+ const handleOpenChange = useCallback(
+  (next: boolean) => {
+   setOpen(next);
+   onOpenChange?.(next);
+  },
+  [onOpenChange]
+ );
+
+ const handleTriggerClick = useCallback(
+  (e: React.MouseEvent) => {
+   if (triggerType === "input") {
+    e.preventDefault();
+    setOpen(true);
+   }
+  },
+  [triggerType]
+ );
+
+ const handleListSelect = useCallback(
+  (currentValue: string, item: { label: string; id?: number | string }) => {
+   // Keep existing behavior for "input" trigger:
+   if (triggerType === "input") {
+    field.onChange(currentValue);
+    onSelect?.({ value: currentValue, label: item.label, id: item.id });
+    setOpen(false);
+    return;
+   }
+
+   // Prevent clearing when unselectable = false
+   if (unselectable === "on") {
+    if (currentValue !== field.value) {
+     field.onChange(currentValue);
+     onSelect?.({ value: currentValue, label: item.label, id: item.id });
+     setOpen(false);
+    }
+    return;
+   }
+
+   // Original toggle behavior
+   const next = currentValue === field.value ? "" : currentValue;
+   field.onChange(next);
+   onSelect?.({ value: currentValue, label: item.label, id: item.id });
+   setOpen(false);
+  },
+  [unselectable, field, onSelect, triggerType]
+ );
+
  return (
   <Item className="flex flex-col gap-2.5">
    <FLabel className="gap-1 w-fit">
     {label} {required && <span className="text-red-500">*</span>}
    </FLabel>
-   <Popover
-    open={open}
-    onOpenChange={(open) => {
-     setOpen(open);
-     if (onOpenChange) {
-      onOpenChange(open);
-     }
-    }}
-    modal={modal}>
-    <PopoverTrigger
-     asChild
-     onClick={(e) => {
-      if (triggerType === "input") {
-       e.preventDefault();
-       setOpen(true);
-      }
-     }}>
+
+   <Popover open={open} onOpenChange={handleOpenChange} modal={modal}>
+    <PopoverTrigger asChild onClick={handleTriggerClick}>
      <Control>
       {triggerType === "input" ? (
        <Input
@@ -117,7 +176,10 @@ const CustomCombobox = ({
         role="combobox"
         aria-expanded={open}
         onChange={(e) => {
+         // keep existing: write user-typed value into field
          field.onChange(e.target.value);
+         // if parent passed onChange, let them hook search updates too
+         rest.onChange?.(e, setSearch);
         }}
         value={field.value}
         placeholder={placeholder}
@@ -133,7 +195,7 @@ const CustomCombobox = ({
         )}>
         <span className="line-clamp-1">
          {field.value
-          ? filteredItems?.find((item) => item.value === field.value)?.label
+          ? formatLabel?.(selectedItem?.label) ?? selectedItem?.label
           : placeholder}
         </span>
         <ChevronsUpDownIcon />
@@ -141,6 +203,7 @@ const CustomCombobox = ({
       )}
      </Control>
     </PopoverTrigger>
+
     <PopoverContent
      className="min-w-[250px] w-full max-w-sm p-0"
      onOpenAutoFocus={(e) =>
@@ -153,46 +216,44 @@ const CustomCombobox = ({
         value={search}
         onValueChange={(value) => {
          setSearch(value);
-         if (onValueChange) {
-          onValueChange(value);
-         }
+         onValueChange?.(value);
         }}
        />
       )}
       <CommandList>
-       <CommandEmpty>No data found.</CommandEmpty>
+       <CommandEmpty>{emptyMessage ?? "No data found."}</CommandEmpty>
        <CommandGroup>
-        {filteredItems?.map((item) => (
-         <CommandItem
-          key={item.value}
-          value={item.value}
-          disabled={item.disabled}
-          onSelect={(currentValue) => {
-           field.onChange(currentValue === field.value ? "" : currentValue);
-           if (triggerType === "input") {
-            field.onChange(currentValue);
-           } else {
-            field.onChange(currentValue === field.value ? "" : currentValue);
-           }
-           if (onSelect) onSelect(currentValue, item.label);
-           setOpen(false);
-          }}>
-          {item.label} {item.disabled && item.disabledText}
-          {triggerType !== "input" && (
-           <CheckIcon
-            className={cn(
-             "mr-2 h-4 w-4 ml-auto",
-             field.value === item.value ? "opacity-100" : "opacity-0"
-            )}
-           />
-          )}
-         </CommandItem>
-        ))}
+        {filteredItems?.map((item) => {
+         const labelText = formatLabel?.(item.label) ?? item.label;
+         return (
+          <CommandItem
+           key={item.value}
+           value={item.value}
+           disabled={item.disabled}
+           onSelect={(currentValue) =>
+            handleListSelect(currentValue, {
+             label: item.label,
+             id: item.id,
+            })
+           }>
+           {labelText} {item.disabled && item.disabledText}
+           {triggerType !== "input" && (
+            <CheckIcon
+             className={cn(
+              "mr-2 h-4 w-4 ml-auto",
+              field.value === item.value ? "opacity-100" : "opacity-0"
+             )}
+            />
+           )}
+          </CommandItem>
+         );
+        })}
        </CommandGroup>
       </CommandList>
      </Command>
     </PopoverContent>
    </Popover>
+
    <FormMessage />
   </Item>
  );

@@ -4,8 +4,8 @@ import OrderForm from "@/components/pages/orders/OrderForm";
 import { Sheet } from "@/components/ui/sheet";
 import { useQueryState } from "@/hooks/useQueryState";
 import { orderSheetParam } from "@/lib/config";
-import { City } from "@/lib/pathao";
 import { getOrderById } from "@/lib/supabase/actions/server/orders";
+import { City } from "@/lib/types";
 import { CustomersType } from "@/lib/types/customerTypes";
 import { OrderRow } from "@/lib/types/orderTypes";
 import { ProductsType } from "@/lib/types/productTypes";
@@ -32,7 +32,7 @@ const OrderSheet = ({
   removeParam: ["id", "edit"],
  });
  const searchParams = useSearchParams();
- const orderSheet = searchParams.get("orderSheet") === "true";
+ const orderSheet = searchParams.get(orderSheetParam) === "true";
  const id = searchParams.get("id") || "";
  const edit = searchParams.get("edit") === "true";
  const [order, setOrder] = useState<OrderRow>();
@@ -102,8 +102,10 @@ const OrderSheet = ({
      ) : id ? (
       loading ? (
        <div className="p-3 text-sm text-muted-foreground">Loading…</div>
-      ) : (
+      ) : !!order ? (
        <OrderReadOnly order={order} />
+      ) : (
+       "No order found"
       )
      ) : null)}
    </CustomSheetContent>

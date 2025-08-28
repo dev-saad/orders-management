@@ -1,0 +1,48 @@
+"use server";
+import { Area, City } from "../types";
+
+export const getCities = async (): Promise<{
+ count: number;
+ rows: City[];
+}> => {
+ try {
+  const response = await fetch("http://localhost:3000/api/cities", {
+   next: { revalidate: 60 * 60 * 24 },
+  });
+  if (!response.ok) {
+   throw new Error("Failed to fetch latest cities");
+  }
+
+  const data = await response.json();
+  return data ?? { count: 0, rows: [] };
+ } catch (error) {
+  if (error) {
+   throw new Error("Error fetching the cities");
+  }
+  return { count: 0, rows: [] };
+ }
+};
+
+export const getAreasByCityId = async (
+ cityId: number
+): Promise<{ city: City; count: number; rows: Area[] }> => {
+ try {
+  const response = await fetch(
+   `http://localhost:3000/api/cities/${cityId}/areas`,
+   {
+    next: { revalidate: 60 * 60 * 24 },
+   }
+  );
+  if (!response.ok) {
+   throw new Error("Failed to fetch latest selected city areas");
+  }
+
+  const data = await response.json();
+  return data ?? { city: {}, count: 0, rows: [] };
+ } catch (error) {
+  if (error) {
+   throw new Error("Error fetching the selected city areas");
+  }
+  return { city: { name: "", id: -1 }, count: 0, rows: [] };
+ }
+};

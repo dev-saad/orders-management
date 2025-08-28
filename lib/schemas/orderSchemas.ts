@@ -120,6 +120,11 @@ export const OrderSchema = z
   customerCity: z
    .string({ message: "Customer City is required" })
    .min(1, "Customer City is required"),
+  customerCityId: z.coerce
+   .number({ message: "Customer City is required" })
+   .min(1, "Customer City is required"),
+  customerArea: z.string().optional(),
+  customerAreaId: z.coerce.number().optional(),
   orderStatus: z.string() as z.ZodType<OrderRow["status"]>,
   subtotal: z.coerce.number().min(0),
   deliveryCharge: z.coerce.number().min(0),

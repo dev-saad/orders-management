@@ -332,6 +332,24 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
          inputProps?.onChange(e);
         }
        }}
+       onFocus={(e) => {
+        setTimeout(() => {
+         if (type === "number" && e.target.value === "0") {
+          field?.onChange("");
+         }
+         if (inputProps.onFocus) {
+          inputProps.onFocus(e);
+         }
+        }, 10);
+       }}
+       onBlur={(e) => {
+        if (type === "number" && e.target.value === "") {
+         field?.onChange(0);
+        }
+        if (inputProps.onBlur) {
+         inputProps.onBlur(e);
+        }
+       }}
       />
      </Control>
     )}

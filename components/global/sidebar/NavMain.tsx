@@ -50,17 +50,17 @@ export function NavMain({
        </SidebarMenuButton>
        <DropdownMenuContent className="w-56 rounded-lg">
         <DropdownMenuItem asChild>
-         <Link prefetch href={buildHref("newOrderSheet", true)}>
+         <Link prefetch href={buildHref("orderSheet", true)}>
           New order
          </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
-         <Link prefetch href={buildHref("newProductSheet", true)}>
+         <Link prefetch href={buildHref("productSheet", true)}>
           New product
          </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
-         <Link prefetch href={buildHref("newCustomerSheet", true)}>
+         <Link prefetch href={buildHref("customerSheet", true)}>
           New customer
          </Link>
         </DropdownMenuItem>

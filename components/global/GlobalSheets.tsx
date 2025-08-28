@@ -1,26 +1,24 @@
-import { getPathaoCities } from "@/lib/pathao";
+import { getCities } from "@/lib/server/location";
 import { getCustomers } from "@/lib/supabase/actions/server/customers";
 import { getProducts } from "@/lib/supabase/actions/server/products";
+import CustomerSheet from "../pages/customers/CustomerSheet";
 import OrderSheet from "../pages/orders/OrderSheet";
-import { EditCustomerSheet, NewCustomerSheet } from "./sheets/CustomerSheets";
-import { EditProductSheet, NewProductSheet } from "./sheets/ProductSheets";
+import ProductSheet from "../pages/products/ProductSheet";
 
 const GlobalSheets = async () => {
  const customers = await getCustomers({ page: 0, pageSize: 0 });
  const products = await getProducts({ page: 0, pageSize: 0 });
- const cities = await getPathaoCities();
+ const cities = await getCities();
 
  return (
   <>
-   <EditCustomerSheet />
-   <NewCustomerSheet />
-   <NewProductSheet />
+   <CustomerSheet cities={cities.rows} />
    <OrderSheet
     customers={customers.rows}
     products={products.rows}
-    cities={cities.cities}
+    cities={cities.rows}
    />
-   <EditProductSheet />
+   <ProductSheet />
    {/* <EditOrderSheet products={products.rows} customers={customers.rows} /> */}
   </>
  );
