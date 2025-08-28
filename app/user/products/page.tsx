@@ -1,5 +1,6 @@
 import ProductsContent from "@/components/pages/products/ProductsContent";
 import { getProducts } from "@/lib/supabase/actions/server/products";
+import { Suspense } from "react";
 
 const Products = async ({
  searchParams,
@@ -20,7 +21,9 @@ const Products = async ({
  });
  console.log("Products fetched:", products);
  return (
-  <ProductsContent data={products.rows} totalPages={products.totalPages} />
+  <Suspense>
+   <ProductsContent data={products.rows} totalPages={products.totalPages} />
+  </Suspense>
  );
 };
 

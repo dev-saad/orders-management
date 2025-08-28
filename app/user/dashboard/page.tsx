@@ -7,6 +7,7 @@ import { getCustomers } from "@/lib/supabase/actions/server/customers";
 import { getOrders } from "@/lib/supabase/actions/server/orders";
 import { endOfToday, startOfToday } from "date-fns";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 
 const Home = async ({
  searchParams,
@@ -32,7 +33,7 @@ const Home = async ({
  }
  // const products = await getProducts({});
  return (
-  <>
+  <Suspense>
    <div className="flex justify-between items-center">
     {/* <H2>{DateTitleMaker(parsedDateRange)}</H2> */}
     <InputWithLabel
@@ -49,7 +50,7 @@ const Home = async ({
     customers={customers.rows}
     dateRange={parsedDateRange}
    />
-  </>
+  </Suspense>
  );
 };
 

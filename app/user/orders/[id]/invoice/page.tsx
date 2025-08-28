@@ -6,6 +6,7 @@ import PrintBar from "../../../../../components/pages/orders/invoice/printBar";
 
 // your existing table for items
 import AutoPrint from "@/components/pages/orders/invoice/autoPrint";
+import { Suspense } from "react";
 import InvoiceDocument from "../../../../../components/pages/orders/invoice/InvoiceDocument";
 
 const InvoicePage = async ({
@@ -21,13 +22,15 @@ const InvoicePage = async ({
  const shouldPrint = print === "1";
 
  return (
-  <div className="!px-0 print:!p-0">
-   <PrintBar />
-   <div id="invoice-root">
-    <AutoPrint print={!!shouldPrint} />
-    <InvoiceDocument order={order} />
+  <Suspense>
+   <div className="!px-0 print:!p-0">
+    <PrintBar />
+    <div id="invoice-root">
+     <AutoPrint print={!!shouldPrint} />
+     <InvoiceDocument order={order} />
+    </div>
    </div>
-  </div>
+  </Suspense>
  );
 };
 

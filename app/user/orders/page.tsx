@@ -3,6 +3,7 @@
 import OrdersContent from "@/components/pages/orders/OrdersContent";
 import { Status } from "@/lib/enums/orderEnums";
 import { getOrders } from "@/lib/supabase/actions/server/orders";
+import { Suspense } from "react";
 
 const Home = async ({
  searchParams,
@@ -25,7 +26,11 @@ const Home = async ({
   page: page || 1,
  });
 
- return <OrdersContent data={orders.rows} totalPages={orders.totalPages} />;
+ return (
+  <Suspense>
+   <OrdersContent data={orders.rows} totalPages={orders.totalPages} />
+  </Suspense>
+ );
 };
 
 export default Home;

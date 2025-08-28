@@ -6,7 +6,7 @@ import {
  formatCustomerChartData,
  formatOrderChartData,
 } from "@/lib/formatChartData";
-import type { CustomerType } from "@/lib/types/customerTypes";
+import type { CustomersType } from "@/lib/types/customerTypes";
 import type { OrdersType } from "@/lib/types/orderTypes";
 import { formatPrice } from "@/lib/utils";
 import { format } from "date-fns";
@@ -14,7 +14,7 @@ import { groupBy } from "lodash";
 
 export function buildOverviewData(
  orders: OrdersType,
- customers: CustomerType[]
+ customers: CustomersType
 ) {
  // Grouping and filtering
 

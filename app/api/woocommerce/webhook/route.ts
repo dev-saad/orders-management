@@ -75,7 +75,7 @@ export async function POST(req: NextRequest) {
    const { error: delVarErr } = await supabase
     .from("product_variants")
     .delete()
-    .eq("wp_variant_id", resourceId); // just in case any variants carry the same id (usually different)
+    .eq("wp_variant_id", Number(resourceId)); // just in case any variants carry the same id (usually different)
 
    if (delVarErr) throw delVarErr;
 
@@ -83,7 +83,7 @@ export async function POST(req: NextRequest) {
    const { error: delProdErr } = await supabase
     .from("products")
     .delete()
-    .eq("wp_product_id", resourceId);
+    .eq("wp_product_id", Number(resourceId));
 
    if (delProdErr) throw delProdErr;
 

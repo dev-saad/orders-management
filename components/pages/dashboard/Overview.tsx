@@ -19,7 +19,7 @@ import {
  TableHeader,
  TableRow,
 } from "@/components/ui/table";
-import type { CustomerType } from "@/lib/types/customerTypes";
+import type { CustomersType } from "@/lib/types/customerTypes";
 import type { OrdersType } from "@/lib/types/orderTypes";
 import { formatPrice, makeSmartDateFormatter } from "@/lib/utils";
 import { DateRange } from "react-day-picker";
@@ -32,7 +32,7 @@ const Overview = ({
  dateRange,
 }: {
  orders: OrdersType;
- customers: CustomerType[];
+ customers: CustomersType;
  dateRange: DateRange;
 }) => {
  const { chartConfig, overviewCards, overviewTables } = buildOverviewData(
