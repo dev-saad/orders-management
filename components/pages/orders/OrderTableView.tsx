@@ -14,12 +14,12 @@ import { cn, discountPercent, formatPrice } from "@/lib/utils";
 const OrderTableView = ({ order }: { order: OrderRow }) => {
  return (
   <div>
-   <div className="w-full overflow-x-auto">
-    <Table className="overflow-x-auto">
+   <div className="w-full">
+    <Table className="border-b">
      <TableHeader className="bg-secondary">
       <TableRow>
        <TableHead className="w-14">#</TableHead>
-       <TableHead className="w-[45%]">Product</TableHead>
+       <TableHead className="w-[40%]">Product</TableHead>
        <TableHead>Variants</TableHead>
        <TableHead className="text-right">Qty</TableHead>
        <TableHead className="text-right">Unit</TableHead>
@@ -36,9 +36,9 @@ const OrderTableView = ({ order }: { order: OrderRow }) => {
        const variants = item.variants as VariantOption[];
 
        return (
-        <TableRow key={item.id}>
+        <TableRow key={item.id} className="">
          <TableCell className="">{index + 1}</TableCell>
-         <TableCell className="font-medium">{name}</TableCell>
+         <TableCell className="font-medium whitespace-normal">{name}</TableCell>
          <TableCell>
           {!!variants?.length
            ? variants?.map((variant) => variant.option_name)
@@ -64,7 +64,7 @@ const OrderTableView = ({ order }: { order: OrderRow }) => {
    </div>
 
    {/* Summary */}
-   <div className="w-full max-w-xs ml-auto">
+   <div className="w-full max-w-xs ml-auto mt-4">
     <Table>
      <TableBody>
       <TableRow className="border-b-0">
@@ -110,7 +110,7 @@ const OrderTableView = ({ order }: { order: OrderRow }) => {
      </TableBody>
      <TableFooter>
       <TableRow>
-       <TableCell className="text-muted-foreground">Due</TableCell>
+       <TableCell className="text-muted-foreground">COD</TableCell>
        <TableCell
         className={cn(
          "text-right font-bold text-base",
