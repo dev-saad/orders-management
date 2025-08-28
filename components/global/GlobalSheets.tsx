@@ -1,14 +1,23 @@
-import { getCities } from "@/lib/server/location";
-import { getCustomers } from "@/lib/supabase/actions/server/customers";
-import { getProducts } from "@/lib/supabase/actions/server/products";
+import { CityApiStructured } from "@/app/api/cities/route";
+import { CustomersApiStructured } from "@/lib/types/customerTypes";
+import { ProductsApiStructured } from "@/lib/types/productTypes";
+import { use } from "react";
 import CustomerSheet from "../pages/customers/CustomerSheet";
 import OrderSheet from "../pages/orders/OrderSheet";
 import ProductSheet from "../pages/products/ProductSheet";
 
-const GlobalSheets = async () => {
- const customers = await getCustomers({ page: 0, pageSize: 0 });
- const products = await getProducts({ page: 0, pageSize: 0 });
- const cities = await getCities();
+const GlobalSheets = ({
+ customerPromise,
+ productsPromise,
+ citiesPromise,
+}: {
+ customerPromise: Promise<CustomersApiStructured>;
+ productsPromise: Promise<ProductsApiStructured>;
+ citiesPromise: Promise<CityApiStructured>;
+}) => {
+ const customers = use(customerPromise);
+ const products = use(productsPromise);
+ const cities = use(citiesPromise);
 
  return (
   <>

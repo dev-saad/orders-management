@@ -3,6 +3,7 @@ import { cities } from "@/lib/bdlocations";
 import { NextRequest, NextResponse } from "next/server";
 // Adjust the path if you place the data somewhere else:
 export type City = { id: number; name: string };
+export type CityApiStructured = { count: number; rows: City[] };
 export const dynamic = "force-static";
 
 function filterAndLimit(

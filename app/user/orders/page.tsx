@@ -5,7 +5,7 @@ import { Status } from "@/lib/enums/orderEnums";
 import { getOrders } from "@/lib/supabase/actions/server/orders";
 import { Suspense } from "react";
 
-const Home = async ({
+const Orders = async ({
  searchParams,
 }: {
  searchParams: Promise<{
@@ -33,4 +33,4 @@ const Home = async ({
  );
 };
 
-export default Home;
+export default Orders;

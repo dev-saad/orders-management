@@ -21,6 +21,7 @@ import {
 import { useRemoveParam } from "@/hooks/useRemoveParam";
 import { cn, discountPercent, formatPrice } from "@/lib/utils";
 
+import { City } from "@/app/api/cities/route";
 import CityAreaFields from "@/components/global/CityAreaFields";
 import {
  Table,
@@ -30,7 +31,6 @@ import {
  TableRow,
 } from "@/components/ui/table";
 import { statusOptions } from "@/lib/options";
-import { City } from "@/lib/types";
 import { SquarePlusIcon } from "lucide-react";
 import CustomCombobox from "../../global/CustomCombobox";
 import CustomForm from "../../global/CustomForm";

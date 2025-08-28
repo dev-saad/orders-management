@@ -1,5 +1,7 @@
 "use server";
-import { Area, City } from "../types";
+
+import { Area } from "@/app/api/cities/[cityId]/areas/route";
+import { City } from "@/app/api/cities/route";
 
 export const getCities = async (): Promise<{
  count: number;
@@ -10,6 +12,7 @@ export const getCities = async (): Promise<{
    "https://orders-management-liart.vercel.app/api/cities",
    {
     next: { revalidate: 60 * 60 * 24 },
+    cache: "force-cache",
    }
   );
   if (!response.ok) {
@@ -34,6 +37,7 @@ export const getAreasByCityId = async (
    `https://orders-management-liart.vercel.app/api/cities/${cityId}/areas`,
    {
     next: { revalidate: 60 * 60 * 24 },
+    cache: "force-cache",
    }
   );
   if (!response.ok) {

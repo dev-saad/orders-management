@@ -10,4 +10,5 @@ export type CustomerType = {
 };
 
 export type CustomersType = Awaited<ReturnType<typeof getCustomers>>["rows"];
+export type CustomersApiStructured = Awaited<ReturnType<typeof getCustomers>>;
 export type CustomerRow = CustomersType[number];

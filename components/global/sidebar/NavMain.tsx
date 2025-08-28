@@ -30,6 +30,7 @@ export function NavMain({
  }[];
 }) {
  const buildHref = useBuildHref();
+
  return (
   <SidebarGroup>
    <SidebarGroupContent className="flex flex-col gap-2">

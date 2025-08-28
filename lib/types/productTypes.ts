@@ -35,6 +35,7 @@ export type ProductOptionType = {
 };
 
 export type ProductsType = Awaited<ReturnType<typeof getProducts>>["rows"];
+export type ProductsApiStructured = Awaited<ReturnType<typeof getProducts>>;
 export type ProductRow = ProductsType[number];
 
 export type ProductFormInput = z.infer<typeof NewProductSchema>;

@@ -11,9 +11,9 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
+import { City } from "@/app/api/cities/route";
 import { CustomerSchema } from "@/lib/schemas/customerSchemas"; // <- path where you put the schema
 import { upsertCustomer } from "@/lib/supabase/actions/server/customers";
-import type { City } from "@/lib/types";
 import type { CustomerRow } from "@/lib/types/customerTypes";
 
 type Props = {

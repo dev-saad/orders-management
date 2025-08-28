@@ -1,9 +1,10 @@
 "use client";
 
+import { Area } from "@/app/api/cities/[cityId]/areas/route";
+import { City } from "@/app/api/cities/route";
 import CustomCombobox from "@/components/global/CustomCombobox";
 import { FormField } from "@/components/ui/form";
 import { getAreasByCityId, getCities } from "@/lib/server/location";
-import type { Area, City } from "@/lib/types";
 import { useEffect, useMemo, useState } from "react";
 import type {
  Control,

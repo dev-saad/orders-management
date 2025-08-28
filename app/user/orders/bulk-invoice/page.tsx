@@ -1,7 +1,7 @@
 // app/orders/bulk-invoice/page.tsx
+import InvoiceDocument from "@/components/pages/orders/invoice/InvoiceDocument";
 import { getBulkOrdersById } from "@/lib/supabase/actions/server/orders";
 import { cn } from "@/lib/utils";
-import InvoiceDocument from "../../../../components/pages/orders/invoice/InvoiceDocument";
 
 export default async function BulkInvoicePage({
  searchParams,

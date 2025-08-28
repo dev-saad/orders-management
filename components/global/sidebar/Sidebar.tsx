@@ -1,7 +1,5 @@
 "use client";
 
-import * as React from "react";
-
 import {
  Sidebar,
  SidebarContent,
@@ -13,6 +11,8 @@ import {
 } from "@/components/ui/sidebar";
 import { pathsName } from "@/lib/config";
 import { LeafIcon } from "lucide-react";
+import { Suspense } from "react";
+import NavbarSkeleton from "../Skeletons/NavbarSkeleton";
 import { NavMain } from "./NavMain";
 import { NavUser } from "./NavUser";
 
@@ -101,6 +101,7 @@ export function AppSidebar({ isSidebarOpen, ...props }: AppSidebarProps) {
   //  },
   // ],
  };
+
  return (
   <Sidebar collapsible="icon" {...props}>
    <SidebarHeader>
@@ -118,7 +119,9 @@ export function AppSidebar({ isSidebarOpen, ...props }: AppSidebarProps) {
     </SidebarMenu>
    </SidebarHeader>
    <SidebarContent>
-    <NavMain items={sidebarMenus.navMain} />
+    <Suspense fallback={<NavbarSkeleton />}>
+     <NavMain items={sidebarMenus.navMain} />
+    </Suspense>
     {/* <NavDocuments items={sidebarMenus.documents} /> */}
     {/* <NavSecondary items={sidebarMenus.navSecondary} className="mt-auto" /> */}
    </SidebarContent>

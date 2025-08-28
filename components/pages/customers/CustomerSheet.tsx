@@ -1,13 +1,13 @@
 "use client";
 
+import { City } from "@/app/api/cities/route";
 import { Sheet } from "@/components/ui/sheet";
 import { useQueryState } from "@/hooks/useQueryState";
 import { customerSheetParam } from "@/lib/config";
 import { getCustomerById } from "@/lib/supabase/actions/server/customers";
-import { City } from "@/lib/types";
 import { CustomerRow } from "@/lib/types/customerTypes";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
  CustomSheetContent,
@@ -66,38 +66,34 @@ const CustomerSheet = ({ cities }: { cities: City[] }) => {
  const formProps = canEditLoaded ? { ...commonFormProps, id } : commonFormProps;
 
  return (
-  <Sheet open={open} onOpenChange={setOpen}>
-   <CustomSheetContent>
-    <CustomSheetHeader
-     title={
-      id && edit
-       ? "Edit customer"
-       : id && !edit
-       ? "Customer details"
-       : "Add new customer"
-     }
-    />
-    {/* <NewcustomerForm
-     customers={customers}
-     products={products}
-     type="sheet"
-     className="flex-1"
-    /> */}
+  <Suspense>
+   <Sheet open={open} onOpenChange={setOpen}>
+    <CustomSheetContent>
+     <CustomSheetHeader
+      title={
+       id && edit
+        ? "Edit customer"
+        : id && !edit
+        ? "Customer details"
+        : "Add new customer"
+      }
+     />
 
-    {customerSheet &&
-     (showForm ? (
-      <CustomerForm {...formProps} />
-     ) : id ? (
-      loading ? (
-       <div className="p-3 text-sm text-muted-foreground">Loading…</div>
-      ) : customer ? (
-       <CustomerReadOnly customer={customer} />
-      ) : (
-       "No customer found"
-      )
-     ) : null)}
-   </CustomSheetContent>
-  </Sheet>
+     {customerSheet &&
+      (showForm ? (
+       <CustomerForm {...formProps} />
+      ) : id ? (
+       loading ? (
+        <div className="p-3 text-sm text-muted-foreground">Loading…</div>
+       ) : customer ? (
+        <CustomerReadOnly customer={customer} />
+       ) : (
+        "No customer found"
+       )
+      ) : null)}
+    </CustomSheetContent>
+   </Sheet>
+  </Suspense>
  );
 };
 

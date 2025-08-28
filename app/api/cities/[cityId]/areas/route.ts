@@ -3,7 +3,13 @@ import { areas, cities } from "@/lib/bdlocations";
 import { NextRequest, NextResponse } from "next/server";
 
 export type Area = { id: number; name: string; cityId: number };
-export type City = { id: number; name: string };
+type City = { id: number; name: string };
+
+export type CityAreaApiStructured = {
+ city: City;
+ count: number;
+ rows: Area[];
+};
 
 export const dynamic = "force-static";
 
