@@ -6,9 +6,12 @@ export const getCities = async (): Promise<{
  rows: City[];
 }> => {
  try {
-  const response = await fetch(`${process.env.VERCEL_URL}/api/cities`, {
-   next: { revalidate: 60 * 60 * 24 },
-  });
+  const response = await fetch(
+   "https://orders-management-liart.vercel.app/api/cities",
+   {
+    next: { revalidate: 60 * 60 * 24 },
+   }
+  );
   if (!response.ok) {
    throw new Error("Failed to fetch latest cities");
   }
@@ -28,7 +31,7 @@ export const getAreasByCityId = async (
 ): Promise<{ city: City; count: number; rows: Area[] }> => {
  try {
   const response = await fetch(
-   `${process.env.VERCEL_URL}/api/cities/${cityId}/areas`,
+   `https://orders-management-liart.vercel.app/api/cities/${cityId}/areas`,
    {
     next: { revalidate: 60 * 60 * 24 },
    }
