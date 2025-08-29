@@ -105,6 +105,7 @@ const OrderForm = ({
   },
   mode: "onChange",
  });
+
  const { maxDiscount, maxPaid } = useOrderCaps(form);
 
  const { fields, append, remove } = useFieldArray({
@@ -315,7 +316,7 @@ const OrderForm = ({
       name="customerAddress"
       render={({ field }) => (
        <InputWithLabel
-        mainClass="col-span-2"
+        mainClass="@md:col-span-2"
         label="Address"
         id="address"
         type="textarea"
@@ -379,7 +380,7 @@ const OrderForm = ({
       Add item
       <SquarePlusIcon />
      </Button>
-     <Table className="col-span-2">
+     <Table className="@md:col-span-2">
       <TableBody>
        <TableRow>
         <TableCell className="text-muted-foreground">Subtotal</TableCell>

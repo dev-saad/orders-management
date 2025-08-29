@@ -1,5 +1,3 @@
-"use server";
-
 import InputWithLabel from "@/components/global/InputWithLabel";
 import Overview from "@/components/pages/dashboard/Overview";
 import { dateRanges } from "@/lib/options";
@@ -7,9 +5,8 @@ import { getCustomers } from "@/lib/supabase/actions/server/customers";
 import { getOrders } from "@/lib/supabase/actions/server/orders";
 import { endOfToday, startOfToday } from "date-fns";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
 
-const Home = async ({
+const DashboardPage = async ({
  searchParams,
 }: {
  searchParams: Promise<{
@@ -29,11 +26,16 @@ const Home = async ({
  });
  const customers = await getCustomers({ dateRange: parsedDateRange });
  if (!dateRange) {
-  redirect(`?dateRange=${JSON.stringify(parsedDateRange)}`);
+  redirect(
+   `/user/dashboard?dateRange=${JSON.stringify({
+    from: startOfToday(),
+    to: endOfToday(),
+   })}`
+  );
  }
  // const products = await getProducts({});
  return (
-  <Suspense>
+  <>
    <div className="flex justify-between items-center">
     {/* <H2>{DateTitleMaker(parsedDateRange)}</H2> */}
     <InputWithLabel
@@ -50,8 +52,8 @@ const Home = async ({
     customers={customers.rows}
     dateRange={parsedDateRange}
    />
-  </Suspense>
+  </>
  );
 };
 
-export default Home;
+export default DashboardPage;

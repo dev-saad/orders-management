@@ -1,6 +1,7 @@
 "use client";
 
 import { City } from "@/app/api/cities/route";
+import FormSkeleton from "@/components/global/Skeletons/FormSkeleton";
 import { Sheet } from "@/components/ui/sheet";
 import { useQueryState } from "@/hooks/useQueryState";
 import { customerSheetParam } from "@/lib/config";
@@ -50,7 +51,6 @@ const CustomerSheet = ({ cities }: { cities: City[] }) => {
  }, [open]);
 
  const commonFormProps = {
-  customer: id ? customer : undefined,
   type: "sheet" as const,
   className: "flex-1",
   cities,
@@ -63,7 +63,9 @@ const CustomerSheet = ({ cities }: { cities: City[] }) => {
   customerSheet && ((!id && !edit) || (id && !loading && canEditLoaded));
 
  // Final props (add id/customer only for the loaded edit case)
- const formProps = canEditLoaded ? { ...commonFormProps, id } : commonFormProps;
+ const formProps = canEditLoaded
+  ? { ...commonFormProps, id, customer }
+  : commonFormProps;
 
  return (
   <Suspense>
@@ -84,7 +86,7 @@ const CustomerSheet = ({ cities }: { cities: City[] }) => {
        <CustomerForm {...formProps} />
       ) : id ? (
        loading ? (
-        <div className="p-3 text-sm text-muted-foreground">Loading…</div>
+        <FormSkeleton />
        ) : customer ? (
         <CustomerReadOnly customer={customer} />
        ) : (

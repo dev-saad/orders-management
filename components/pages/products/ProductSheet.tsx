@@ -1,5 +1,6 @@
 "use client";
 
+import FormSkeleton from "@/components/global/Skeletons/FormSkeleton";
 import { Sheet } from "@/components/ui/sheet";
 import { useQueryState } from "@/hooks/useQueryState";
 import { productSheetParam } from "@/lib/config";
@@ -48,7 +49,6 @@ const ProductSheet = () => {
  }, [open]);
 
  const commonFormProps = {
-  product: id ? product : undefined,
   type: "sheet" as const,
   className: "flex-1",
  };
@@ -60,7 +60,9 @@ const ProductSheet = () => {
   productSheet && ((!id && !edit) || (id && !loading && canEditLoaded));
 
  // Final props (add id/product only for the loaded edit case)
- const formProps = canEditLoaded ? { ...commonFormProps, id } : commonFormProps;
+ const formProps = canEditLoaded
+  ? { ...commonFormProps, id, product }
+  : commonFormProps;
 
  return (
   <Sheet open={open} onOpenChange={setOpen}>
@@ -80,7 +82,7 @@ const ProductSheet = () => {
       <ProductForm {...formProps} />
      ) : id ? (
       loading ? (
-       <div className="p-3 text-sm text-muted-foreground">Loading…</div>
+       <FormSkeleton />
       ) : (
        product && <ProductReadOnly product={product} />
       )

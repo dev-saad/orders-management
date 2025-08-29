@@ -25,6 +25,7 @@ export default function RootLayout({
  const customersPromise = getCustomers({ page: 0, pageSize: 0 });
  const productsPromise = getProducts({ page: 0, pageSize: 0 });
  const citiesPromise = getCities();
+
  return (
   <div suppressHydrationWarning>
    <DashboardLayout>

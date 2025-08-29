@@ -1,6 +1,7 @@
 "use client";
 
 import { City } from "@/app/api/cities/route";
+import FormSkeleton from "@/components/global/Skeletons/FormSkeleton";
 import OrderForm from "@/components/pages/orders/OrderForm";
 import { Sheet } from "@/components/ui/sheet";
 import { useQueryState } from "@/hooks/useQueryState";
@@ -10,7 +11,7 @@ import { CustomersType } from "@/lib/types/customerTypes";
 import { OrderRow } from "@/lib/types/orderTypes";
 import { ProductsType } from "@/lib/types/productTypes";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
  CustomSheetContent,
@@ -96,18 +97,20 @@ const OrderSheet = ({
      className="flex-1"
     /> */}
 
-    {orderSheet &&
-     (showForm ? (
-      <OrderForm {...formProps} />
-     ) : id ? (
-      loading ? (
-       <div className="p-3 text-sm text-muted-foreground">Loading…</div>
-      ) : !!order ? (
-       <OrderReadOnly order={order} />
-      ) : (
-       "No order found"
-      )
-     ) : null)}
+    <Suspense>
+     {orderSheet &&
+      (showForm ? (
+       <OrderForm {...formProps} />
+      ) : id ? (
+       loading ? (
+        <FormSkeleton />
+       ) : !!order ? (
+        <OrderReadOnly order={order} />
+       ) : (
+        "No order found"
+       )
+      ) : null)}
+    </Suspense>
    </CustomSheetContent>
   </Sheet>
  );

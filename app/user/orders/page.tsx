@@ -1,11 +1,12 @@
 "use server";
 
+import LiveOrdersRefresher from "@/components/pages/orders/LiveOrderRefresher";
 import OrdersContent from "@/components/pages/orders/OrdersContent";
 import { Status } from "@/lib/enums/orderEnums";
 import { getOrders } from "@/lib/supabase/actions/server/orders";
 import { Suspense } from "react";
 
-const Orders = async ({
+const OrdersPage = async ({
  searchParams,
 }: {
  searchParams: Promise<{
@@ -28,9 +29,10 @@ const Orders = async ({
 
  return (
   <Suspense>
+   <LiveOrdersRefresher />
    <OrdersContent data={orders.rows} totalPages={orders.totalPages} />
   </Suspense>
  );
 };
 
-export default Orders;
+export default OrdersPage;
