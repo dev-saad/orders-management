@@ -38,6 +38,7 @@ const CustomersContent = ({
      <Link
       href={buildHref("customerSheet", "true")}
       shallow
+      prefetch
       scroll={false}
       className={cn(buttonVariants({}))}>
       <UserPlus2 />

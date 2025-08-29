@@ -40,6 +40,7 @@ const ProductsContent = ({
     <div className="flex items-center gap-2 ml-auto">
      <Link
       href={buildHref("productSheet", "true")}
+      prefetch
       shallow
       className={cn(buttonVariants({}))}>
       <PackagePlus />
