@@ -14,7 +14,7 @@ const VariantSchema = z.object({
     .string()
     .min(1, "Variant option is required")
     .transform((option) => capitalize(option)),
-   buying_price: z.coerce.number().min(1, "required"),
+   buying_price: z.coerce.number().min(0, "required"),
    selling_price: z.coerce.number().min(1, "required"),
    in_stock: z.coerce.number().optional(),
   })
