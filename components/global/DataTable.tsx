@@ -24,6 +24,7 @@ import {
  TableRow,
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
+import { useAutoAnimate } from "@formkit/auto-animate/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -122,6 +123,8 @@ export function DataTable<TData, TValue>({
  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(() =>
   Object.fromEntries((hiddenColumns ?? []).map((id) => [id, false]))
  );
+
+ const [parent] = useAutoAnimate({ duration: 180, easing: "ease-in-out" });
 
  // per-card expand state
  const [expandedCards, setExpandedCards] = useState<Set<string>>(
@@ -347,7 +350,9 @@ export function DataTable<TData, TValue>({
      <div>
       {/* --- Cards view: Select All / Deselect All control bar --- */}
       {table.getRowModel().rows?.length ? (
-       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3">
+       <div
+        className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3"
+        ref={parent}>
         {table.getRowModel().rows.map((row) => {
          const isExpanded = expandedCards.has(row.id);
          const colsForThisCard = isExpanded
