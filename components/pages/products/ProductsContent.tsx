@@ -11,8 +11,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
+import DeleteAlertDialog from "../../global/CustomAlertDialog";
 import { DataTable, DataTableHeader } from "../../global/DataTable";
-import DeleteAlertDialog from "../../global/DeleteAlertDialog";
 import Filters from "../../global/Filters";
 import { buttonVariants } from "../../ui/button";
 

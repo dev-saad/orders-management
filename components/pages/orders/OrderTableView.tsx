@@ -110,7 +110,7 @@ const OrderTableView = ({ order }: { order: OrderRow }) => {
      </TableBody>
      <TableFooter>
       <TableRow>
-       <TableCell className="text-muted-foreground">COD</TableCell>
+       <TableCell className="text-muted-foreground">Due</TableCell>
        <TableCell
         className={cn(
          "text-right font-bold text-base",

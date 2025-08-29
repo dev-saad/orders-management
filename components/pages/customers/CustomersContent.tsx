@@ -1,8 +1,8 @@
 "use client";
 
+import DeleteAlertDialog from "@/components/global/CustomAlertDialog";
 import CustomPagination from "@/components/global/CustomPagination";
 import { DataTable, DataTableHeader } from "@/components/global/DataTable";
-import DeleteAlertDialog from "@/components/global/DeleteAlertDialog";
 import Filters from "@/components/global/Filters";
 import { buttonVariants } from "@/components/ui/button";
 import { useBuildHref } from "@/hooks/useBuildHref";

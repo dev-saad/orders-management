@@ -14,7 +14,7 @@ import {
  startOfWeek,
  subMonths,
 } from "date-fns";
-import { CalendarIcon, LucideIcon } from "lucide-react";
+import { CalendarIcon, LucideIcon, MinusIcon, PlusIcon } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FC, InputHTMLAttributes } from "react";
 import { DateRange, isDateRange } from "react-day-picker";
@@ -72,6 +72,7 @@ interface InputWithLabelProps extends InputHTMLAttributes<HTMLInputElement> {
  updateParam?: { paramName: string };
  insiderLabel?: string;
  onCheckedChange?: (checked: string | boolean) => void;
+ numberButtons?: boolean;
 }
 
 const InputWithLabel: FC<InputWithLabelProps> = ({
@@ -97,6 +98,7 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
  updateParam,
  insiderLabel,
  onCheckedChange,
+ numberButtons,
  //  defaultValue,
  // dateType = "single",
  ...inputProps
@@ -312,45 +314,72 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
      </Select>
     ) : (
      <Control>
-      <Input
-       type={type}
-       min={inputProps.min || 0}
-       id={id}
-       //  defaultValue={defaultValue || ""}
-       placeholder={placeholder || ""}
-       className={cn(
-        !!Icon && "pr-7!",
-        className,
-        inputProps.readOnly &&
-         "border-none ring-0 outline-0 shadow-none focus-visible:ring-0"
+      <div className="relative">
+       {type === "number" && numberButtons && (
+        <Button
+         variant="ghost"
+         size="icon"
+         className="absolute right-0"
+         type="button"
+         onClick={() => {
+          field?.onChange(field.value + 1);
+         }}>
+         <PlusIcon />
+        </Button>
        )}
-       {...field}
-       {...inputProps}
-       onChange={(e) => {
-        field?.onChange(type === "number" ? Number(e.target.value) : e);
-        if (inputProps.onChange) {
-         inputProps?.onChange(e);
-        }
-       }}
-       onFocus={(e) => {
-        setTimeout(() => {
-         if (type === "number" && e.target.value === "0") {
-          field?.onChange("");
+       <Input
+        type={type}
+        min={inputProps.min || 0}
+        id={id}
+        //  defaultValue={defaultValue || ""}
+        placeholder={placeholder || ""}
+        className={cn(
+         !!Icon && "pr-7!",
+         className,
+         type === "number" && numberButtons && "pl-9 pr-9 text-center",
+         inputProps.readOnly &&
+          "border-none ring-0 outline-0 shadow-none focus-visible:ring-0"
+        )}
+        {...field}
+        {...inputProps}
+        onChange={(e) => {
+         field?.onChange(type === "number" ? Number(e.target.value) : e);
+         if (inputProps.onChange) {
+          inputProps?.onChange(e);
          }
-         if (inputProps.onFocus) {
-          inputProps.onFocus(e);
+        }}
+        onFocus={(e) => {
+         setTimeout(() => {
+          if (type === "number" && e.target.value === "0") {
+           field?.onChange("");
+          }
+          if (inputProps.onFocus) {
+           inputProps.onFocus(e);
+          }
+         }, 10);
+        }}
+        onBlur={(e) => {
+         if (type === "number" && e.target.value === "") {
+          field?.onChange(0);
          }
-        }, 10);
-       }}
-       onBlur={(e) => {
-        if (type === "number" && e.target.value === "") {
-         field?.onChange(0);
-        }
-        if (inputProps.onBlur) {
-         inputProps.onBlur(e);
-        }
-       }}
-      />
+         if (inputProps.onBlur) {
+          inputProps.onBlur(e);
+         }
+        }}
+       />
+       {type === "number" && numberButtons && (
+        <Button
+         variant="ghost"
+         size="icon"
+         className="absolute left-0 bottom-0"
+         type="button"
+         onClick={() => {
+          field?.onChange(field.value - 1);
+         }}>
+         <MinusIcon />
+        </Button>
+       )}
+      </div>
      </Control>
     )}
     {Icon && (

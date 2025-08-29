@@ -30,7 +30,7 @@ interface Props {
  alertBtn?: "steadfast";
 }
 
-const DeleteAlertDialog = ({
+const CustomAlertDialog = ({
  title,
  subtitle,
  onClick,
@@ -88,4 +88,4 @@ const DeleteAlertDialog = ({
  );
 };
 
-export default DeleteAlertDialog;
+export default CustomAlertDialog;

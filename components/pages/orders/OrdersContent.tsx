@@ -2,7 +2,6 @@
 
 import CustomPagination from "@/components/global/CustomPagination";
 import { useBuildHref } from "@/hooks/useBuildHref";
-import { handlePrint } from "@/lib/actions/global";
 import { orderSheetParam } from "@/lib/config";
 import { Status } from "@/lib/enums/orderEnums";
 import { createSteadfastOrder } from "@/lib/server/steadfast";
@@ -18,12 +17,14 @@ import { Row } from "@tanstack/react-table";
 import { Grid2X2PlusIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { useReactToPrint } from "react-to-print";
 import { toast } from "sonner";
+import CustomAlertDialog from "../../global/CustomAlertDialog";
 import { DataTable, DataTableHeader } from "../../global/DataTable";
-import DeleteAlertDialog from "../../global/DeleteAlertDialog";
 import Filters from "../../global/Filters";
 import { buttonVariants } from "../../ui/button";
+import InvoiceDocument from "./invoice/InvoiceDocument";
 
 const OrdersContent = ({
  data,
@@ -36,19 +37,32 @@ const OrdersContent = ({
  const buildHref = useBuildHref();
 
  const [selectedRows, setSelectedRows] = useState<string[]>([]);
- const [toBeDeleteOrders, setToBeDeleteOrders] = useState<string[]>([]);
+ const [selectedOrderIds, setSelectedOrderIds] = useState<string[]>([]);
  const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
+ const [openSteadfastDialog, setOpenSteadfastDialog] = useState(false);
 
  // For Steadfast confirm step
- const [steadfastOrders, setSteadfastOrders] = useState<
+ const [selectedOrderRows, setSelectedOrderRows] = useState<
   Row<OrderRow>[] | boolean
  >();
- const iframeRef = useRef<HTMLIFrameElement>(null);
+
+ // IMPORTANT: do NOT hide with display:none. Keep it in the DOM but off-screen.
+ const ordersRef = useRef<HTMLDivElement>(null);
+
+ const ordersCount = useMemo(
+  () => (Array.isArray(selectedOrderRows) ? selectedOrderRows.length : 0),
+  [selectedOrderRows]
+ );
+
+ const reactToPrint = useReactToPrint({
+  contentRef: ordersRef,
+  documentTitle: ordersCount ? `Invoices-${ordersCount}` : "Invoices",
+  onAfterPrint: () => setSelectedOrderRows([]),
+ });
 
  /** ---------- Helpers ---------- */
 
  const refresh = useCallback(() => {
-  // keep your refresh style
   router.refresh();
  }, [router]);
 
@@ -69,9 +83,7 @@ const OrdersContent = ({
    } catch (error) {
     toast.error(
      error instanceof Error ? error.message : "Failed to update status",
-     {
-      id,
-     }
+     { id }
     );
    } finally {
     refresh();
@@ -81,7 +93,7 @@ const OrdersContent = ({
  );
 
  const confirmDeleteSelected = useCallback(async () => {
-  const ids = toBeDeleteOrders;
+  const ids = selectedOrderIds;
   if (!ids.length) return;
 
   const id = "delete-order";
@@ -98,11 +110,11 @@ const OrdersContent = ({
     id,
    });
   } finally {
-   setToBeDeleteOrders([]);
+   setSelectedOrderIds([]);
    setOpenDeleteDialog(false);
    refresh();
   }
- }, [refresh, toBeDeleteOrders]);
+ }, [refresh, selectedOrderIds]);
 
  // Build Steadfast payload from table rows
  const buildSteadfastPayload = (rows: Row<OrderRow>[]) =>
@@ -117,12 +129,10 @@ const OrdersContent = ({
    cod_amount: row.original.due,
    item_description: row.original.order_items.map(
     (item) =>
-     `${item.product.name}
-       ${
-        /* @ts-expect-error It's just have the option_name check the database */
-        item.variants?.map((variant) => ` (${variant?.option_name ?? ""})`) ??
-        ""
-       } * ${item.quantity}`
+     `${item.product.name}${
+      // @ts-expect-error DB has option_name on variants
+      item.variants?.map((variant) => ` (${variant?.option_name ?? ""})`) ?? ""
+     } * ${item.quantity}`
    ),
    hasSteadfastId: !!row.original.steadfast_id,
   }));
@@ -174,7 +184,7 @@ const OrdersContent = ({
      (r) => r.status === "fulfilled" && (r.value as { ok: boolean }).ok
     ).length;
     const failCount = results.length - okCount;
-    console.log(failCount);
+
     if (okCount) {
      toast.success(
       `${okCount} ${okCount > 1 ? "orders" : "order"} sent to Steadfast`,
@@ -190,9 +200,7 @@ const OrdersContent = ({
    } catch (error) {
     toast.error(
      error instanceof Error ? error.message : "Failed to send to Steadfast",
-     {
-      id,
-     }
+     { id }
     );
    } finally {
     refresh();
@@ -208,12 +216,18 @@ const OrdersContent = ({
  /** ---------- Render ---------- */
  return (
   <div>
-   {/* Hidden iframe for print */}
-   <iframe
-    ref={iframeRef}
-    aria-hidden="true"
-    className="hidden absolute top-0 h-0 w-0"
-   />
+   {/* ✅ Do NOT use className="hidden" here */}
+   <div className="hidden" aria-hidden="true">
+    <div ref={ordersRef} className="print" id="invoice-root">
+     {Array.isArray(selectedOrderRows) &&
+      selectedOrderRows.length > 0 &&
+      selectedOrderRows.map((row) => (
+       <section key={row.id} className="break-after-page last:break-after-auto">
+        <InvoiceDocument order={row.original} />
+       </section>
+      ))}
+    </div>
+   </div>
 
    <DataTableHeader>
     <Filters
@@ -233,23 +247,22 @@ const OrdersContent = ({
    </DataTableHeader>
 
    {/* Steadfast confirm */}
-   <DeleteAlertDialog
+   <CustomAlertDialog
     title="Are you sure about it?"
     subtitle="Once it got entry you won't be able make any change from here. You have make changes from Steadfast website/app"
     noBtn
-    customOpen={!!steadfastOrders}
-    setCustomOpen={setSteadfastOrders}
+    customOpen={!!openSteadfastDialog}
+    setCustomOpen={setOpenSteadfastDialog}
     alertBtn="steadfast"
     onClick={() => {
-     if (Array.isArray(steadfastOrders)) {
-      // fire and let the helper handle toasts + refresh
-      void sendToSteadfast(steadfastOrders);
+     if (Array.isArray(selectedOrderRows)) {
+      void sendToSteadfast(selectedOrderRows);
      }
     }}
    />
 
    {/* Delete confirm */}
-   <DeleteAlertDialog
+   <CustomAlertDialog
     title="Are you sure?"
     subtitle="Once you delete it you won't be able to recover the order"
     noBtn
@@ -297,22 +310,22 @@ const OrdersContent = ({
       subItems: [
        {
         name: "Processing",
-        action: async ({ rowIds }: { rowIds: string[] }) =>
+        action: async ({ rowIds }) =>
          changeOrderStatus(rowIds, Status.Processing),
        },
        {
         name: "Delivered",
-        action: async ({ rowIds }: { rowIds: string[] }) =>
+        action: async ({ rowIds }) =>
          changeOrderStatus(rowIds, Status.Delivered),
        },
        {
         name: "Canceled",
-        action: async ({ rowIds }: { rowIds: string[] }) =>
+        action: async ({ rowIds }) =>
          changeOrderStatus(rowIds, Status.Canceled),
        },
        {
         name: "Returned",
-        action: async ({ rowIds }: { rowIds: string[] }) =>
+        action: async ({ rowIds }) =>
          changeOrderStatus(rowIds, Status.Returned),
        },
       ],
@@ -320,8 +333,8 @@ const OrdersContent = ({
      {
       name: "Delete",
       variant: "destructive",
-      action: async ({ rowIds }: { rowIds: string[] }) => {
-       setToBeDeleteOrders(rowIds);
+      action: async ({ rowIds }) => {
+       setSelectedOrderIds(rowIds);
        setOpenDeleteDialog(true);
       },
      },
@@ -335,15 +348,21 @@ const OrdersContent = ({
      },
      {
       name: "Print",
-      action: ({ rowIds }: { rowIds: string[] }) => {
-       handlePrint(rowIds, iframeRef);
+      action: ({ rows }) => {
+       // 1) Put rows into state so <InvoiceDocument/> renders inside the print container.
+       setSelectedOrderRows(rows);
+       // 2) Wait one tick so the DOM updates, then trigger print.
+       setTimeout(() => {
+        reactToPrint?.();
+       }, 0);
       },
      },
      {
       header: "Steadfast",
       name: "Send",
-      action: ({ rows }: { rows: Row<OrderRow>[] }) => {
-       setSteadfastOrders(rows);
+      action: ({ rows }) => {
+       setSelectedOrderRows(rows);
+       setOpenSteadfastDialog(true);
       },
      },
     ]}

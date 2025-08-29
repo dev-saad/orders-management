@@ -17,9 +17,9 @@ const InvoiceDocument = ({ order }: { order: OrderRow }) => {
  const printDate = format(new Date(order.created_at), "PPP");
 
  return (
-  <div className="mx-auto max-w-[794px] print:max-w-none print:w-[210mm] p-6 sm:p-8 rounded-lg shadow print:shadow-none print:p-0 print:rounded-none">
+  <div className="mx-auto max-w-[794px] print:max-w-none print:w-[250mm] p-6 sm:p-8 rounded-lg shadow print:shadow-none print:p-0 print:rounded-none flex flex-col gap-6 print:gap-3">
    {/* Top: Brand + Meta */}
-   <Card className="border-0 shadow-none">
+   <Card className="border-0 shadow-none py-0">
     <CardHeader className="p-0">
      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
       {/* Left: Brand / Logo space */}
@@ -29,7 +29,7 @@ const InvoiceDocument = ({ order }: { order: OrderRow }) => {
         <Img
          src="/pallibangla-logo.png"
          alt="Palli Bangla"
-         className="w-15 aspect-square"
+         className="w-12 aspect-square"
          crossOrigin="anonymous"
         />
        </div>
@@ -58,12 +58,12 @@ const InvoiceDocument = ({ order }: { order: OrderRow }) => {
     </CardHeader>
    </Card>
 
-   <Separator className="my-6 print:my-0" />
+   <Separator className="print:hidden" />
 
    {/* Parties */}
    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-    <Card className="border print:shadow-none">
-     <CardHeader className="pb-2">
+    <Card className="border print:shadow-none gap-4">
+     <CardHeader className="">
       <CardTitle className="text-base">Bill To</CardTitle>
       <CardDescription>Customer details</CardDescription>
      </CardHeader>
@@ -80,8 +80,8 @@ const InvoiceDocument = ({ order }: { order: OrderRow }) => {
      </CardContent>
     </Card>
 
-    <Card className="border print:shadow-none">
-     <CardHeader className="pb-2">
+    <Card className="border print:shadow-none gap-4">
+     <CardHeader className="">
       <CardTitle className="text-base">From</CardTitle>
       <CardDescription>Seller details</CardDescription>
      </CardHeader>
@@ -95,11 +95,11 @@ const InvoiceDocument = ({ order }: { order: OrderRow }) => {
     </Card>
    </div>
 
-   <Separator className="my-6 print:my-3" />
+   <Separator className="print:hidden" />
 
    {/* Items */}
-   <Card className="border print:shadow-none">
-    <CardHeader className="pb-2">
+   <Card className="border print:shadow-none gap-2">
+    <CardHeader className="">
      <CardTitle className="text-base">Order items</CardTitle>
     </CardHeader>
     <CardContent className="pt-0">
@@ -109,11 +109,10 @@ const InvoiceDocument = ({ order }: { order: OrderRow }) => {
    </Card>
 
    {/* Notes */}
-   <div className="mt-6">
-    <Card className="border print:shadow-none">
-     <CardHeader className="pb-2">
-      <CardTitle className="text-base">Notes</CardTitle>
-      <CardDescription>Additional information</CardDescription>
+   <div className="">
+    <Card className="border gap-2 print:shadow-none">
+     <CardHeader className="">
+      <CardTitle className="text-base">Thank you</CardTitle>
      </CardHeader>
      <CardContent className="pt-0 text-sm text-muted-foreground">
       <P>

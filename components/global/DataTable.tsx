@@ -185,7 +185,6 @@ export function DataTable<TData, TValue>({
   () => table.getVisibleFlatColumns().filter((c) => c.id !== "id"),
   [table]
  );
- console.log(table.getSelectedRowModel().rows.length);
 
  /** ---------- Shift-select range support (works for table + cards) ---------- */
  const lastSelectedId = useRef<string | null>(null);

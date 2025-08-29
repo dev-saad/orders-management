@@ -129,7 +129,7 @@
 @media print {
  @page {
   size: A4;
-  margin: 14mm;
+  margin: 12mm;
  }
  /* Remove app chrome in print */
  .print\:hidden {
@@ -139,6 +139,12 @@
  html,
  body {
   background: #fff !important;
+  height: 100%;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
  }
  /* Remove shadows/borders for clean paper */
  .print\:shadow-none {
@@ -163,6 +169,8 @@
   position: absolute;
   inset: 0;
   margin: 0;
+  break-after: page;
+  break-before: page;
  }
 }
 

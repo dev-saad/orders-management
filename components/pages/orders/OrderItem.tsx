@@ -107,7 +107,7 @@ export default function OrderItem({
         id={`quantity-${index}`}
         type="number"
         placeholder="Enter quantity"
-        min={0}
+        min={1}
         max={maxQty}
         formType="form"
         field={{
@@ -120,6 +120,7 @@ export default function OrderItem({
          },
         }}
         required
+        numberButtons
        />
       )}
      />

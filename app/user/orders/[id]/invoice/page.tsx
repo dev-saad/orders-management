@@ -7,7 +7,6 @@ import { getOrderById } from "@/lib/supabase/actions/server/orders";
 import AutoPrint from "@/components/pages/orders/invoice/autoPrint";
 import InvoiceDocument from "@/components/pages/orders/invoice/InvoiceDocument";
 import PrintBar from "@/components/pages/orders/invoice/printBar";
-import { Suspense } from "react";
 
 const InvoicePage = async ({
  params,
@@ -22,15 +21,13 @@ const InvoicePage = async ({
  const shouldPrint = print === "1";
 
  return (
-  <Suspense>
-   <div className="!px-0 print:!p-0">
-    <PrintBar />
-    <div id="invoice-root">
-     <AutoPrint print={!!shouldPrint} />
-     <InvoiceDocument order={order} />
-    </div>
+  <div className="!px-0 print:!p-0">
+   <PrintBar />
+   <div id="invoice-root">
+    <AutoPrint print={!!shouldPrint} />
+    <InvoiceDocument order={order} />
    </div>
-  </Suspense>
+  </div>
  );
 };
 
