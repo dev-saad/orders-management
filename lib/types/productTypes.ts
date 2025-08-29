@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { NewProductSchema } from "../schemas/productSchemas";
+import { ProductSchema } from "../schemas/productSchemas";
 import { getProducts } from "../supabase/actions/server/products";
 
 export type ProductType = {
@@ -38,4 +38,4 @@ export type ProductsType = Awaited<ReturnType<typeof getProducts>>["rows"];
 export type ProductsApiStructured = Awaited<ReturnType<typeof getProducts>>;
 export type ProductRow = ProductsType[number];
 
-export type ProductFormInput = z.infer<typeof NewProductSchema>;
+export type ProductFormInput = z.infer<typeof ProductSchema>;
