@@ -57,7 +57,7 @@ export const getOrders = async ({
 
  let query = supabase
   .from("orders")
-  .select(ordersData)
+  .select(ordersData, { count: "estimated" })
   .order("invoice", { ascending: false });
 
  if (customFormatChecker(ORDER_INVOICE_RE, searchTerm)) {

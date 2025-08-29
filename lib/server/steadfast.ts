@@ -21,7 +21,7 @@ export type SteadfastOrderPayload = {
 };
 
 export type SteadfastOrderResponse = {
- status: string; // 200 on success (even when HTTP is 200)
+ status: number; // 200 on success (even when HTTP is 200)
  message?: string;
  errors?: Record<string, Primitive | Primitive[]>;
  consignment?: {
@@ -72,14 +72,14 @@ export async function createSteadfastOrder(
  const data = (await res.json()) as SteadfastOrderResponse;
 
  // Steadfast returns status !== 200 for logical errors but still HTTP 200
- if (data.status === "error") {
+ if (data.status !== 200) {
   const msg =
    data.message ||
    (data.errors ? JSON.stringify(data.errors) : "Unknown API error");
   throw new Error(`Steadfast API Error: ${msg}`);
  }
 
- if (!data.consignment?.consignment_id) {
+ if (!!!data.consignment?.consignment_id) {
   throw new Error("Steadfast response missing consignment_id.");
  }
 

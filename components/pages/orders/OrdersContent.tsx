@@ -174,7 +174,7 @@ const OrdersContent = ({
      (r) => r.status === "fulfilled" && (r.value as { ok: boolean }).ok
     ).length;
     const failCount = results.length - okCount;
-
+    console.log(failCount);
     if (okCount) {
      toast.success(
       `${okCount} ${okCount > 1 ? "orders" : "order"} sent to Steadfast`,
