@@ -17,7 +17,7 @@ const InvoiceDocument = ({ order }: { order: OrderRow }) => {
  const printDate = format(new Date(order.created_at), "PPP");
 
  return (
-  <div className="mx-auto max-w-[794px] print:max-w-none print:w-[250mm] p-6 sm:p-8 rounded-lg shadow print:shadow-none print:p-0 print:rounded-none flex flex-col gap-6 print:gap-3">
+  <div className="mx-auto max-w-[794px] print:max-w-none print:w-[220mm] p-6 sm:p-8 rounded-lg shadow print:shadow-none print:p-0 print:rounded-none flex flex-col gap-6 print:gap-3">
    {/* Top: Brand + Meta */}
    <Card className="border-0 shadow-none py-0">
     <CardHeader className="p-0">
