@@ -62,7 +62,7 @@ const InvoiceDocument = ({ order }: { order: OrderRow }) => {
 
    {/* Parties */}
    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 print:gap-3">
-    <Card className="border print:border-black/80 print:shadow-none gap-4">
+    <Card className="border print:border-none print:shadow-none gap-4">
      <CardHeader className="">
       <CardTitle className="text-base">Bill To</CardTitle>
       <CardDescription>Customer details</CardDescription>
@@ -80,7 +80,7 @@ const InvoiceDocument = ({ order }: { order: OrderRow }) => {
      </CardContent>
     </Card>
 
-    <Card className="border print:border-black/80 print:shadow-none gap-4">
+    <Card className="border print:border-none print:shadow-none gap-4">
      <CardHeader className="">
       <CardTitle className="text-base">From</CardTitle>
       <CardDescription>Seller details</CardDescription>
@@ -98,7 +98,7 @@ const InvoiceDocument = ({ order }: { order: OrderRow }) => {
    <Separator className="print:hidden" />
 
    {/* Items */}
-   <Card className="border print:border-black/80 print:shadow-none gap-2">
+   <Card className="border print:border-none print:shadow-none gap-2">
     <CardHeader className="">
      <CardTitle className="text-base">Order items</CardTitle>
     </CardHeader>
@@ -110,7 +110,7 @@ const InvoiceDocument = ({ order }: { order: OrderRow }) => {
 
    {/* Notes */}
    <div className="">
-    <Card className="border print:border-black/80 gap-2 print:shadow-none">
+    <Card className="border print:border-none gap-2 print:shadow-none">
      <CardHeader className="">
       <CardTitle className="text-base">Thank you</CardTitle>
      </CardHeader>
