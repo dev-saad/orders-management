@@ -23,7 +23,7 @@ const OrdersPage = async ({
   searchTerm: search,
   dateRange: parsedDateRange,
   // @ts-expect-error It's just a validating so that filter works
-  status: status === "NONE" ? "" : status,
+  status: status === "ALL" ? "" : status,
   page: page || 1,
  });
 

@@ -38,58 +38,58 @@ export const statusOptions = [
 export const dateRanges = [
  {
   label: "Today",
-  value: JSON.stringify({
+  value: {
    from: startOfToday(),
    to: endOfToday(),
-  }),
+  },
  },
  {
   label: "Yesterday",
-  value: JSON.stringify({
+  value: {
    from: startOfYesterday(),
    to: endOfYesterday(),
-  }),
+  },
  },
  {
   label: "This Week",
-  value: JSON.stringify({
+  value: {
    from: startOfWeek(new Date(), { weekStartsOn: 6 }), // Monday
    to: endOfWeek(new Date(), { weekStartsOn: 6 }),
-  }),
+  },
  },
  {
   label: "Previous Week",
-  value: JSON.stringify({
+  value: {
    from: startOfWeek(subWeeks(new Date(), 1), { weekStartsOn: 6 }),
    to: endOfWeek(subWeeks(new Date(), 1), { weekStartsOn: 6 }),
-  }),
+  },
  },
  {
   label: "This Month",
-  value: JSON.stringify({
+  value: {
    from: startOfMonth(new Date()),
    to: endOfMonth(new Date()),
-  }),
+  },
  },
  {
   label: "Last Month",
-  value: JSON.stringify({
+  value: {
    from: startOfMonth(subMonths(new Date(), 1)),
    to: endOfMonth(subMonths(new Date(), 1)),
-  }),
+  },
  },
  {
   label: "Last 2 Months",
-  value: JSON.stringify({
+  value: {
    from: startOfMonth(subMonths(new Date(), 2)),
    to: endOfMonth(subMonths(new Date(), 1)),
-  }),
+  },
  },
  {
   label: "Last 3 Months",
-  value: JSON.stringify({
+  value: {
    from: startOfMonth(subMonths(new Date(), 3)),
    to: endOfMonth(subMonths(new Date(), 1)),
-  }),
+  },
  },
 ];

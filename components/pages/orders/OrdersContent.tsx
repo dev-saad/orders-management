@@ -4,6 +4,7 @@ import CustomPagination from "@/components/global/CustomPagination";
 import { useBuildHref } from "@/hooks/useBuildHref";
 import { orderSheetParam } from "@/lib/config";
 import { Status } from "@/lib/enums/orderEnums";
+import { statusOptions } from "@/lib/options";
 import { createSteadfastOrder } from "@/lib/server/steadfast";
 import {
  deleteOrders,
@@ -217,7 +218,9 @@ const OrdersContent = ({
  return (
   <div>
    {/* ✅ Do NOT use className="hidden" here */}
-   <div className="hidden" aria-hidden="true">
+   <div
+    className="w-0 h-0 opacity-0 fixed top-0 left-0 pointer-events-none"
+    aria-hidden="true">
     <div ref={ordersRef} className="print" id="invoice-root">
      {Array.isArray(selectedOrderRows) &&
       selectedOrderRows.length > 0 &&
@@ -233,6 +236,23 @@ const OrdersContent = ({
     <Filters
      className="w-full"
      searchPlaceholder="Search by customer details or id"
+     filters={{
+      date: true,
+      groups: [
+       {
+        kind: "select",
+        name: "status",
+        label: "Status",
+        options: [
+         {
+          label: "All",
+          value: "ALL",
+         },
+         ...statusOptions,
+        ],
+       },
+      ],
+     }}
     />
     <div className="flex items-center gap-2 ml-auto">
      <Link

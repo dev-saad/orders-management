@@ -16,7 +16,7 @@ export function useBuildHref() {
    if (value === "" || value === false) {
     params.delete(param);
    }
-   let url = `?${params.toString()}`;
+   let url = `?${params}`;
    if (hash) {
     url += `#${hash}`;
    }

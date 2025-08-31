@@ -41,7 +41,10 @@ const DashboardPage = async ({
     <InputWithLabel
      type="select"
      id="filter_by_date"
-     options={dateRanges}
+     options={dateRanges.map((date) => ({
+      label: date.label,
+      value: JSON.stringify(date.value),
+     }))}
      defaultValue={JSON.stringify(parsedDateRange)}
      updateParam={{ paramName: "dateRange" }}
      mainClass="max-w-[140px]"

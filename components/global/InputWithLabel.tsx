@@ -1,19 +1,9 @@
 "use client";
 
 import { useBuildHref } from "@/hooks/useBuildHref";
+import { dateRanges } from "@/lib/options";
 import { cn } from "@/lib/utils";
-import {
- endOfDay,
- endOfMonth,
- endOfToday,
- endOfWeek,
- format,
- startOfDay,
- startOfMonth,
- startOfToday,
- startOfWeek,
- subMonths,
-} from "date-fns";
+import { endOfDay, format, startOfDay } from "date-fns";
 import { CalendarIcon, LucideIcon, MinusIcon, PlusIcon } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FC, InputHTMLAttributes } from "react";
@@ -73,6 +63,8 @@ interface InputWithLabelProps extends InputHTMLAttributes<HTMLInputElement> {
  insiderLabel?: string;
  onCheckedChange?: (checked: string | boolean) => void;
  numberButtons?: boolean;
+ unselectable?: "on" | "off" | undefined;
+ side?: "bottom" | "left" | "right" | "top";
 }
 
 const InputWithLabel: FC<InputWithLabelProps> = ({
@@ -99,6 +91,7 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
  insiderLabel,
  onCheckedChange,
  numberButtons,
+ side,
  //  defaultValue,
  // dateType = "single",
  ...inputProps
@@ -110,34 +103,6 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
  const Item = isForm ? FormItem : "div";
  const FLabel = isForm ? FormLabel : Label;
  const Control = isForm ? FormControl : "div";
- const now = new Date();
- const calenderPreset = [
-  {
-   label: "Today",
-   from: startOfToday(),
-   to: endOfToday(),
-  },
-  {
-   label: "This week",
-   from: startOfWeek(now, { weekStartsOn: 6 }),
-   to: endOfWeek(now, { weekStartsOn: 6 }),
-  },
-  {
-   label: "Prev week",
-   from: startOfWeek(now, { weekStartsOn: 6 }),
-   to: endOfWeek(now, { weekStartsOn: 6 }),
-  },
-  {
-   label: "This month",
-   from: startOfMonth(now),
-   to: endOfMonth(now),
-  },
-  {
-   label: "Prev month",
-   from: startOfMonth(subMonths(now, 1)),
-   to: endOfMonth(subMonths(now, 1)),
-  },
- ];
  return (
   <Item
    className={cn(
@@ -211,7 +176,7 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
         </Button>
        </Control>
       </PopoverTrigger>
-      <PopoverContent className="w-auto p-0" align="start" asChild>
+      <PopoverContent className="w-auto p-0" align="start" side={side} asChild>
        <Card className="py-4">
         <CardContent>
          <Calendar
@@ -239,15 +204,13 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
         </CardContent>
         <Separator />
         <CardFooter>
-         <div className="flex flex-wrap gap-3">
-          {calenderPreset.map((preset, index) => (
+         <div className="max-w-[450px] w-full flex flex-wrap gap-3">
+          {dateRanges.map((preset, index) => (
            <Button
             key={index}
             variant="outline"
             size="sm"
-            onClick={() =>
-             setDate && setDate({ from: preset.from, to: preset.to })
-            }>
+            onClick={() => setDate && setDate(preset.value)}>
             {preset.label}
            </Button>
           ))}
@@ -288,7 +251,7 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
         <SelectValue placeholder={placeholder} />
        </SelectTrigger>
       </Control>
-      <SelectContent>
+      <SelectContent side={side}>
        <SelectGroup>
         {insiderLabel && <SelectLabel>{insiderLabel}</SelectLabel>}
         {options?.map(({ label, value, color, disabled, disabledText }) => (
