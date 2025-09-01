@@ -355,7 +355,6 @@ const OrderForm = ({
         field={field}
         formType="form"
         placeholder="Customer note"
-        required
        />
       )}
      />
