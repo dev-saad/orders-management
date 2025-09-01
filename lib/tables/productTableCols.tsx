@@ -99,6 +99,10 @@ export const productColumns: ColumnDef<ProductRow, unknown>[] = [
   },
  },
  {
+  accessorKey: "category.name",
+  header: "Category",
+ },
+ {
   accessorKey: "variants",
   header: "Variants",
   cell: ({ row }) => {

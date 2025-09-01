@@ -113,11 +113,13 @@ export const OrderSchema = z
    .min(1, "Customer name is required"),
   customerPhone: z
    .string({ message: "Phone number is required" })
+   .trim()
    .refine(isValidPhoneNumber, "Invalid phone number"),
   customerAlternativePhone: z
    .string()
-   .refine(isValidPhoneNumber, "Invalid phone number")
-   .optional(),
+   .trim()
+   .optional()
+   .refine((v) => !v || isValidPhoneNumber(v), "Invalid phone number"),
   customerAddress: z
    .string({ message: "Customer Address is required" })
    .min(1, "Customer Address is required"),

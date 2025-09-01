@@ -436,26 +436,25 @@ export function DataTable<TData, TValue>({
                 })()}
 
                 {/* Badges from rendered cells */}
-                {badges?.length ? (
-                 <span className="inline-flex flex-wrap gap-1 align-middle first:ml-2">
-                  {badges.map((colId) => {
-                   const cell = getCellById(row, colId);
-                   if (!cell) return null;
+                {!!badges &&
+                 badges.map((colId) => {
+                  const cell = getCellById(row, colId);
+                  if (!cell) return null;
 
-                   const rendered = flexRender(
-                    cell.column.columnDef.cell,
-                    cell.getContext()
-                   );
-                   if (!rendered) return null;
+                  const rendered = flexRender(
+                   cell.column.columnDef.cell,
+                   cell.getContext()
+                  );
+                  if (!rendered) return null;
 
-                   return (
-                    <span key={colId} className="inline-flex items-center">
-                     {rendered}
-                    </span>
-                   );
-                  })}
-                 </span>
-                ) : null}
+                  return (
+                   <span
+                    key={colId}
+                    className="inline-flex items-center first:ml-1">
+                    {rendered}
+                   </span>
+                  );
+                 })}
 
                 {!!headerActions &&
                  contextMenuItems?.map(
@@ -580,7 +579,7 @@ export function DataTable<TData, TValue>({
 
 export const DataTableHeader = ({ children }: { children: ReactNode }) => {
  return (
-  <div className="w-full flex flex-col items-center justify-between mb-4 @lg:flex-row gap-2">
+  <div className="w-full flex items-center justify-between mb-4 gap-2">
    {children}
   </div>
  );

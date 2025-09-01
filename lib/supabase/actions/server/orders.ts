@@ -26,7 +26,7 @@ const ordersData = `
   due,
   steadfast_id,
   note,
-  customer:customers!inner (id, name, phone, alternative_phone, address, city),
+  customer:customers (id, name, phone, alternative_phone, address, city),
   order_items (
     id,
     quantity,

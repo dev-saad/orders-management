@@ -265,7 +265,7 @@ const OrdersContent = ({
       prefetch
       className={cn(buttonVariants({}))}>
       <Grid2X2PlusIcon />
-      New order
+      <span className="hidden sm:block">New order</span>
      </Link>
     </div>
    </DataTableHeader>

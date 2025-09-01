@@ -80,18 +80,23 @@ const Filters = ({
  });
 
  return (
-  <div
-   className={cn("flex flex-col items-center @md:flex-row gap-2", className)}>
+  <div className={cn("flex items-center gap-2", className)}>
+   <InputWithLabel
+    id="search"
+    Icon={SearchIcon}
+    value={searchTerm}
+    defaultValue={searchTerm}
+    onChange={(e) => setSearchTerm(e.target.value)}
+    placeholder={searchPlaceholder || "Search"}
+   />
    {(!!filters?.groups?.length || filters?.date) && (
     <Popover>
      <PopoverTrigger asChild>
       <Button variant="outline">
-       Filters <FilterIcon />
+       <FilterIcon /> <span className="hidden sm:block">Filters</span>
       </Button>
      </PopoverTrigger>
-     <PopoverContent
-      className="min-w-[200px] flex flex-col gap-3"
-      align="start">
+     <PopoverContent className="flex flex-col gap-3" align="end">
       {filters?.date && (
        <>
         <InputWithLabel
@@ -134,14 +139,6 @@ const Filters = ({
      </PopoverContent>
     </Popover>
    )}
-   <InputWithLabel
-    id="searchOrders"
-    Icon={SearchIcon}
-    value={searchTerm}
-    defaultValue={searchTerm}
-    onChange={(e) => setSearchTerm(e.target.value)}
-    placeholder={searchPlaceholder || "Search"}
-   />
    {children}
   </div>
  );

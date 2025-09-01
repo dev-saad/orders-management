@@ -4,7 +4,11 @@ import CustomPagination from "@/components/global/CustomPagination";
 import { useBuildHref } from "@/hooks/useBuildHref";
 import { deleteProducts } from "@/lib/supabase/actions/server/products";
 import { productColumns } from "@/lib/tables/productTableCols";
-import { ProductRow, ProductsType } from "@/lib/types/productTypes";
+import {
+ CategoriesType,
+ ProductRow,
+ ProductsType,
+} from "@/lib/types/productTypes";
 import { cn } from "@/lib/utils";
 import { PackagePlus } from "lucide-react";
 import Link from "next/link";
@@ -19,8 +23,10 @@ import { buttonVariants } from "../../ui/button";
 const ProductsContent = ({
  data,
  totalPages,
+ categories,
 }: {
  data: ProductsType;
+ categories: CategoriesType;
  totalPages: number;
 }) => {
  const router = useRouter();
@@ -30,23 +36,44 @@ const ProductsContent = ({
  const [selectedRows, setSelectedRows] = useState<string[]>([]);
 
  // context-menu delete flow (single or multi)
- const [toBeDeleteProducts, setToBeDeleteProducts] = useState<string[]>([]);
+ const [selectedOrderIds, setSelectedOrderIds] = useState<string[]>([]);
  const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
+ const categoryOptions = categories.map((category) => ({
+  label: category.name,
+  value: category.id,
+ }));
 
  return (
   <div>
    <DataTableHeader>
-    <Filters className="w-full" searchPlaceholder="Search by product name" />
-    <div className="flex items-center gap-2 ml-auto">
-     <Link
-      href={buildHref("productSheet", "true")}
-      prefetch
-      shallow
-      className={cn(buttonVariants({}))}>
-      <PackagePlus />
-      New product
-     </Link>
-    </div>
+    <Filters
+     className="w-full"
+     searchPlaceholder="Search by product name"
+     filters={{
+      groups: [
+       {
+        kind: "select",
+        name: "category",
+        label: "Category",
+        options: [
+         {
+          label: "All",
+          value: "all",
+         },
+         ...categoryOptions,
+        ],
+       },
+      ],
+     }}
+    />
+    <Link
+     href={buildHref("productSheet", "true")}
+     prefetch
+     shallow
+     className={cn(buttonVariants({}))}>
+     <PackagePlus />
+     <span className="hidden sm:block">New product</span>
+    </Link>
    </DataTableHeader>
 
    {/* Context-menu Delete: confirm then run */}
@@ -58,15 +85,15 @@ const ProductsContent = ({
     setCustomOpen={setOpenDeleteDialog}
     onClick={async () => {
      try {
-      if (toBeDeleteProducts.length) {
+      if (selectedOrderIds.length) {
        toast.loading(
-        `Deleting ${toBeDeleteProducts.length > 1 ? "products" : "product"}`,
+        `Deleting ${selectedOrderIds.length > 1 ? "products" : "product"}`,
         { id: "delete-product" }
        );
-       await deleteProducts(toBeDeleteProducts);
+       await deleteProducts(selectedOrderIds);
        toast.success(
         `${
-         toBeDeleteProducts.length > 1 ? "Products" : "Product"
+         selectedOrderIds.length > 1 ? "Products" : "Product"
         } deleted successfully`,
         { id: "delete-product" }
        );
@@ -74,7 +101,7 @@ const ProductsContent = ({
      } catch (error) {
       toast.error(error instanceof Error && error.message);
      } finally {
-      setToBeDeleteProducts([]);
+      setSelectedOrderIds([]);
       router.refresh();
      }
     }}
@@ -119,7 +146,7 @@ const ProductsContent = ({
       // IMPORTANT: match the new DataTable signature -> action({ rowIds })
       action: async ({ rowIds }) => {
        // open confirm dialog; deletion is executed in the dialog's onClick
-       setToBeDeleteProducts(rowIds);
+       setSelectedOrderIds(rowIds);
        setOpenDeleteDialog(true);
       },
      },

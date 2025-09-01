@@ -15,6 +15,36 @@ export type Database = {
   }
   public: {
     Tables: {
+      categories: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          parent_wp_category_id: number | null
+          slug: string | null
+          updated_at: string
+          wp_category_id: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          parent_wp_category_id?: number | null
+          slug?: string | null
+          updated_at?: string
+          wp_category_id: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          parent_wp_category_id?: number | null
+          slug?: string | null
+          updated_at?: string
+          wp_category_id?: number
+        }
+        Relationships: []
+      }
       customers: {
         Row: {
           address: string
@@ -262,6 +292,7 @@ export type Database = {
       products: {
         Row: {
           buying_price: number
+          category_id: string | null
           created_at: string
           extra_cost: number
           id: string
@@ -278,6 +309,7 @@ export type Database = {
         }
         Insert: {
           buying_price: number
+          category_id?: string | null
           created_at?: string
           extra_cost?: number
           id?: string
@@ -294,6 +326,7 @@ export type Database = {
         }
         Update: {
           buying_price?: number
+          category_id?: string | null
           created_at?: string
           extra_cost?: number
           id?: string
@@ -308,7 +341,15 @@ export type Database = {
           user_id?: string
           wp_product_id?: number | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "products_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {

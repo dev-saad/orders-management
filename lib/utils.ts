@@ -95,3 +95,10 @@ export function normalizePhone(phone: string): string {
  // Remove +88 from the start if present
  return phone.replace(/^\+88/, "");
 }
+
+export type UuidString = string & { readonly __brand: "uuid" };
+export const UUID_REGEX =
+ /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+export function isUuid(value: unknown): value is UuidString {
+ return typeof value === "string" && UUID_REGEX.test(value);
+}

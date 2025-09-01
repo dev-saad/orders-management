@@ -144,3 +144,171 @@ async function sendWooProducts() {
 
  revalidatePath("/");
 }
+
+
+
+
+
+
+
+
+
+
+/** Woo types (what we need only) */
+type WooCategory = {
+ id: number;
+ name: string;
+ slug: string;
+ parent: number;
+};
+
+type WooProductWithCats = {
+ id: number;
+ categories?: Array<{ id: number; name: string; slug: string }>;
+};
+
+/** Small helper to chunk arrays */
+function chunk<T>(arr: T[], size: number): T[][] {
+ if (size <= 0) return [arr];
+ const out: T[][] = [];
+ for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
+ return out;
+}
+
+/** Fetch every Woo category (paged) */
+async function fetchAllWooCategories(): Promise<WooCategory[]> {
+ const perPage = 100;
+ let page = 1;
+ const all: WooCategory[] = [];
+
+ while (true) {
+  const chunkPage = await wooFetch<WooCategory[]>(
+   `/products/categories?per_page=${perPage}&page=${page}`
+  );
+  if (!Array.isArray(chunkPage) || chunkPage.length === 0) break;
+  all.push(...chunkPage);
+  if (chunkPage.length < perPage) break;
+  page++;
+ }
+ return all;
+}
+
+/** Fetch every Woo product id + categories (paged).
+ *  Returns Map<wp_product_id, first_woo_category_id|null>
+ *  Change the "first" logic here if you want a different rule (e.g., pick leaf).
+ */
+async function fetchAllWooProductsWithCategories(): Promise<
+ Map<number, number | null>
+> {
+ const perPage = 100;
+ let page = 1;
+ const map = new Map<number, number | null>();
+
+ while (true) {
+  const chunkPage = await wooFetch<WooProductWithCats[]>(
+   `/products?per_page=${perPage}&page=${page}&status=publish`
+  );
+  if (!Array.isArray(chunkPage) || chunkPage.length === 0) break;
+
+  for (const p of chunkPage) {
+   const firstCatId = p.categories?.[0]?.id ?? null;
+   map.set(p.id, firstCatId);
+  }
+
+  if (chunkPage.length < perPage) break;
+  page++;
+ }
+ return map;
+}
+
+/**
+ * Pull Woo categories → upsert into categories table,
+ * then UPDATE local products.category_id (no upsert) based on each product's first Woo category.
+ *
+ * Safe for NOT NULL constraints because we never hit the insert path on products.
+ */
+export async function upsertWooCategoriesAndAttach() {
+ const supabase = await createClient();
+
+ // 1) Pull Woo categories
+ const wooCategories = await fetchAllWooCategories();
+
+ // 2) Upsert categories (dedup by wp_category_id)
+ const categoryRows = wooCategories.map((c) => ({
+  name: c.name,
+  slug: c.slug,
+  wp_category_id: c.id,
+  parent_wp_category_id: c.parent || null,
+  created_at: new Date().toISOString(),
+  updated_at: new Date().toISOString(),
+ }));
+
+ const { data: upserted, error: catErr } = await supabase
+  .from("categories")
+  .upsert(categoryRows, { onConflict: "wp_category_id" })
+  .select("id, wp_category_id");
+
+ if (catErr) throw catErr;
+
+ // Build map: wp_category_id -> local category id
+ const wpCatToLocal = new Map<number, string>();
+ for (const row of upserted ?? []) {
+  wpCatToLocal.set(row.wp_category_id as number, row.id as string);
+ }
+
+ // 3) Map Woo product -> first Woo category id
+ const productToWpCat = await fetchAllWooProductsWithCategories();
+
+ // 4) Pull local products that need category assignment
+ const { data: products, error: prodErr } = await supabase
+  .from("products")
+  .select("id, wp_product_id, category_id")
+  .is("category_id", null) // don't overwrite if already set
+  .not("wp_product_id", "is", null);
+
+ if (prodErr) throw prodErr;
+ if (!products?.length) return { updated: 0 };
+
+ // 5) Build per-row updates using the maps
+ const updates: Array<{ id: string; category_id: string }> = [];
+
+ for (const p of products) {
+  const wpPid = p.wp_product_id as number | null;
+  if (!wpPid) continue;
+
+  const wpCatId = productToWpCat.get(wpPid) ?? null;
+  if (!wpCatId) continue;
+
+  const localCatId = wpCatToLocal.get(wpCatId);
+  if (!localCatId) continue;
+
+  updates.push({ id: p.id as string, category_id: localCatId });
+ }
+
+ if (!updates.length) return { updated: 0 };
+
+ // 6) UPDATE (no upsert): one row per id.
+ // If you have thousands, you can increase CHUNK or switch to an RPC for true bulk.
+ const CHUNK = 250;
+ let updated = 0;
+
+ for (const pack of chunk(updates, CHUNK)) {
+  // Run the chunk in parallel but keep chunks sequential to avoid rate limits.
+  const results = await Promise.all(
+   pack.map((u) =>
+    supabase
+     .from("products")
+     .update({ category_id: u.category_id })
+     .eq("id", u.id)
+   )
+  );
+
+  for (const r of results) {
+   if (r.error) throw r.error;
+   // PostgREST update returns { data: null, error: null, count?: ... }
+   updated++;
+  }
+ }
+
+ return { updated };
+}

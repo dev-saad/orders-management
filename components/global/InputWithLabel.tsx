@@ -217,7 +217,14 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
              className={cn(
               activeDate === JSON.stringify(preset.value) && "ring-2"
              )}
-             onClick={() => setDate && setDate(preset.value)}>
+             onClick={() => {
+              if (setDate) {
+               setDate(preset.value);
+               if (activeDate === JSON.stringify(preset.value)) {
+                setDate(undefined);
+               }
+              }
+             }}>
              {preset.label}
             </Button>
            );
@@ -237,7 +244,11 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
         router.push(
          buildHref(
           updateParam.paramName,
-          val === typeof isDateRange ? JSON.stringify(val) : val
+          val === typeof isDateRange
+           ? JSON.stringify(val)
+           : val === "all"
+           ? ""
+           : val
          ),
          { scroll: false }
         );

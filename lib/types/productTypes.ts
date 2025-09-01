@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { ProductSchema } from "../schemas/productSchemas";
-import { getProducts } from "../supabase/actions/server/products";
+import {
+ getCategories,
+ getProducts,
+} from "../supabase/actions/server/products";
 
 export type ProductType = {
  id: string;
@@ -37,5 +40,6 @@ export type ProductOptionType = {
 export type ProductsType = Awaited<ReturnType<typeof getProducts>>["rows"];
 export type ProductsApiStructured = Awaited<ReturnType<typeof getProducts>>;
 export type ProductRow = ProductsType[number];
-
 export type ProductFormInput = z.infer<typeof ProductSchema>;
+
+export type CategoriesType = Awaited<ReturnType<typeof getCategories>>;

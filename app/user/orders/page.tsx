@@ -25,6 +25,7 @@ const OrdersPage = async ({
   // @ts-expect-error It's just a validating so that filter works
   status: status === "ALL" ? "" : status,
   page: page || 1,
+  pageSize: 40,
  });
 
  return (

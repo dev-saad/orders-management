@@ -1,12 +1,18 @@
 "use server";
 
 import { ProductFormInput } from "@/lib/types/productTypes";
-import { capitalize, customFormatChecker, PRODUCT_CODE_RE } from "@/lib/utils";
+import {
+ capitalize,
+ customFormatChecker,
+ isUuid,
+ PRODUCT_CODE_RE,
+} from "@/lib/utils";
 import { groupBy } from "lodash";
 import { createClient } from "../../server";
 
 const productData = `  
         *,
+        category: category_id(id, name),
         variants: product_variants (
           id,
           name,
@@ -25,6 +31,7 @@ export async function getProducts({
  pageSize = 40,
  searchTerm = "",
  dateRange = { from: "", to: "" },
+ category = "",
 }) {
  const supabase = await createClient();
 
@@ -55,8 +62,14 @@ export async function getProducts({
   query = query.range(fromItem, toItem);
  }
 
+ console.log(category);
+
+ if (!!category && isUuid(category)) {
+  query = query.eq("category_id", category);
+ }
+
  const { data, count, error } = await query;
- if (error) throw error;
+ if (error) throw new Error(error.message);
 
  const total = count ?? data?.length ?? 0;
  const totalPages = noPaging ? 1 : Math.max(1, Math.ceil(total / pageSize));
@@ -489,8 +502,23 @@ export async function upsertProduct({
    .from("products")
    .update({ in_stock: 0 })
    .eq("id", productId);
-  if (zeroErr) throw zeroErr;
+  if (zeroErr) throw new Error(zeroErr.message);
  }
 
  return { productId, variants: product.variants ?? [] };
 }
+
+export const getCategories = async () => {
+ const supabase = await createClient();
+
+ const { data: categories, error } = await supabase
+  .from("categories")
+  .select("id, name");
+
+ if (error)
+  throw new Error(
+   error.message ?? "There seems to a problem fetching the categories"
+  );
+
+ return categories;
+};

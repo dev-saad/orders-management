@@ -143,7 +143,6 @@ const CustomerForm = ({
        className="appearance-none"
        field={field}
        formType="form"
-       required
       />
      )}
     />

@@ -1,6 +1,9 @@
 import ProductsContent from "@/components/pages/products/ProductsContent";
-import { getProducts } from "@/lib/supabase/actions/server/products";
-import { Suspense } from "react";
+import {
+ getCategories,
+ getProducts,
+} from "@/lib/supabase/actions/server/products";
+import { redirect } from "next/navigation";
 
 const Products = async ({
  searchParams,
@@ -9,21 +12,28 @@ const Products = async ({
   search: string;
   dateRange: string;
   page: number;
+  category: string;
  }>;
 }) => {
- const { search, dateRange, page } = await searchParams;
+ const { search, dateRange, page, category } = await searchParams;
  const parsedDateRange = dateRange && JSON.parse(decodeURIComponent(dateRange));
+ const categories = await getCategories();
  const products = await getProducts({
   searchTerm: search,
   dateRange: parsedDateRange,
-  page: page | 1,
+  page: page || 1,
   pageSize: 40,
+  category: category,
  });
- console.log("Products fetched:", products);
+ if (!products.rows) {
+  redirect("orders");
+ }
  return (
-  <Suspense>
-   <ProductsContent data={products.rows} totalPages={products.totalPages} />
-  </Suspense>
+  <ProductsContent
+   data={products.rows}
+   categories={categories}
+   totalPages={products.totalPages}
+  />
  );
 };
 

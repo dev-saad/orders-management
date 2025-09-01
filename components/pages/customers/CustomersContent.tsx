@@ -42,7 +42,7 @@ const CustomersContent = ({
       scroll={false}
       className={cn(buttonVariants({}))}>
       <UserPlus2 />
-      New customer
+      <span className="hidden sm:block">New customer</span>
      </Link>
      {selectedRows.length > 0 && (
       <DeleteAlertDialog

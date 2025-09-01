@@ -325,6 +325,7 @@ const OrderForm = ({
       cityId="customerCityId"
       areaName="customerArea"
       areaId="customerAreaId"
+      required={{ area: false }}
      />
      <div className="hidden @md:block"></div>
      <FormField
