@@ -13,8 +13,8 @@ import { cn, discountPercent, formatPrice } from "@/lib/utils";
 
 const OrderTableView = ({ order }: { order: OrderRow }) => {
  return (
-  <div>
-   <div className="w-full">
+  <div className="">
+   <div className="w-full overflow-x-auto">
     <Table className="border-b">
      <TableHeader className="bg-secondary">
       <TableRow>

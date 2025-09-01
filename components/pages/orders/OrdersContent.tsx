@@ -15,7 +15,7 @@ import { orderColumns } from "@/lib/tables/orderTableCols";
 import { OrderRow, OrdersType } from "@/lib/types/orderTypes";
 import { cn } from "@/lib/utils";
 import { Row } from "@tanstack/react-table";
-import { Grid2X2PlusIcon } from "lucide-react";
+import { EditIcon, EyeIcon, Grid2X2PlusIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useRef, useState } from "react";
@@ -124,6 +124,8 @@ const OrdersContent = ({
    invoice: row.original.invoice ?? "",
    recipient_name: row.original.customer.name,
    recipient_phone: row.original.customer.phone,
+   alternative_phone: row.original.customer.alternative_phone ?? "",
+   note: row.original.note ?? "",
    recipient_address: `${row.original.delivery_address}${
     row.original.delivery_area ? `, ${row.original.delivery_area}` : ""
    }, ${row.original.delivery_city}`,
@@ -165,6 +167,8 @@ const OrdersContent = ({
        invoice: p.invoice,
        recipient_name: p.recipient_name,
        recipient_phone: p.recipient_phone,
+       alternative_phone: p.alternative_phone,
+       note: p.note,
        recipient_address: p.recipient_address,
        cod_amount: p.cod_amount,
        item_description: String(p.item_description),
@@ -299,11 +303,14 @@ const OrdersContent = ({
     visibleCardCols={8}
     cardHeaderAccessor="invoice"
     badges={["steadfast_id"]}
+    headerActions={["view-order", "edit-order"]}
     hiddenColumns={["invoice", "steadfast_id"]}
     contextMenuItems={[
      {
       header: "Actions",
       name: "View",
+      id: "view-order",
+      Icon: EyeIcon,
       href: {
        link: (row) =>
         buildHref(orderSheetParam, "true") + `&id=${row.getValue("id")}`,
@@ -315,6 +322,8 @@ const OrdersContent = ({
      },
      {
       name: "Edit",
+      id: "edit-order",
+      Icon: EditIcon,
       href: {
        link: (row) =>
         buildHref(orderSheetParam, "true") +

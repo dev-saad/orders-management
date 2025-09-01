@@ -114,9 +114,14 @@ export const OrderSchema = z
   customerPhone: z
    .string({ message: "Phone number is required" })
    .refine(isValidPhoneNumber, "Invalid phone number"),
+  customerAlternativePhone: z
+   .string()
+   .refine(isValidPhoneNumber, "Invalid phone number")
+   .optional(),
   customerAddress: z
    .string({ message: "Customer Address is required" })
    .min(1, "Customer Address is required"),
+  note: z.string().optional(),
   customerCity: z
    .string({ message: "Customer City is required" })
    .min(1, "Customer City is required"),

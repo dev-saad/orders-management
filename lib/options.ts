@@ -58,7 +58,7 @@ export const dateRanges = [
   },
  },
  {
-  label: "Previous Week",
+  label: "Prev Week",
   value: {
    from: startOfWeek(subWeeks(new Date(), 1), { weekStartsOn: 6 }),
    to: endOfWeek(subWeeks(new Date(), 1), { weekStartsOn: 6 }),

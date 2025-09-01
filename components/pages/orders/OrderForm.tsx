@@ -94,6 +94,8 @@ const OrderForm = ({
    customerId: order?.customer.id ?? "",
    customerName: order?.customer.name ?? "",
    customerPhone: order?.customer.phone ?? "",
+   customerAlternativePhone: order?.customer.alternative_phone ?? "",
+   note: order?.note ?? "",
    customerAddress: order?.delivery_address ?? "",
    customerCity: order?.delivery_city ?? "",
    customerCityId: order?.delivery_city_id ?? undefined,
@@ -147,11 +149,11 @@ const OrderForm = ({
 
  // Load order when editing
  useEffect(() => {
-  if (!id) return;
-  setRestoreLines(form.getValues("products"));
+  if (!id || order?.status === "CANCELED" || order?.status === "RETURNED")
+   return;
 
   setRestoreLines(
-   // @ts-expect-error data is going ferfectly
+   // @ts-expect-error data is going perfectly
    order?.order_items.map((item) => ({
     id: item.id,
     productId: item.product.id,
@@ -179,6 +181,7 @@ const OrderForm = ({
     address: data.customerAddress,
     name: data.customerName,
     phone: data.customerPhone,
+    alternative_phone: data.customerAlternativePhone ?? null,
     city: data.customerCity,
     city_id: Number(data.customerCityId),
     area: data.customerArea ?? "",
@@ -205,6 +208,7 @@ const OrderForm = ({
     deliveryCharge: data.deliveryCharge ?? 0,
     discount: data.discount ?? 0,
     paid: data.paid,
+    note: data.note,
     // totalAmount: form.getValues("totalAmount"), // include if your API accepts it
    });
 
@@ -296,12 +300,24 @@ const OrderForm = ({
         field={field}
         type="tel"
         formType="form"
-        className="appearance-none"
         required
        />
       )}
      />
-
+     <FormField
+      control={form.control}
+      name="customerAlternativePhone"
+      render={({ field }) => (
+       <InputWithLabel
+        label="Alternative phone"
+        id="alternative-phone"
+        placeholder="Customer Alternative phone number"
+        field={field}
+        type="tel"
+        formType="form"
+       />
+      )}
+     />
      <CityAreaFields
       form={form}
       cities={cities}
@@ -310,13 +326,13 @@ const OrderForm = ({
       areaName="customerArea"
       areaId="customerAreaId"
      />
-
+     <div className="hidden @md:block"></div>
      <FormField
       control={form.control}
       name="customerAddress"
       render={({ field }) => (
        <InputWithLabel
-        mainClass="@md:col-span-2"
+        mainClass=""
         label="Address"
         id="address"
         type="textarea"
@@ -327,9 +343,23 @@ const OrderForm = ({
        />
       )}
      />
-
+     <FormField
+      control={form.control}
+      name="note"
+      render={({ field }) => (
+       <InputWithLabel
+        mainClass=""
+        label="Note"
+        id="note"
+        type="textarea"
+        field={field}
+        formType="form"
+        placeholder="Customer note"
+        required
+       />
+      )}
+     />
      <Separator className="@md:col-span-2" />
-
      {/* Status (always visible; keep consistent) */}
      {id && (
       <FormField
@@ -350,7 +380,6 @@ const OrderForm = ({
        )}
       />
      )}
-
      {/* Lines */}
      {fields.map((f, i) => (
       <OrderItem
@@ -373,7 +402,6 @@ const OrderForm = ({
        disableRemove={fields.length <= 1}
       />
      ))}
-
      <Button
       type="button"
       onClick={() => append({ productId: "", quantity: 1 })}>

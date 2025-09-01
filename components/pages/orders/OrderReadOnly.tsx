@@ -1,8 +1,9 @@
 "use client";
 
 import { OrderRow } from "@/lib/types/orderTypes";
-import { cn, formatPrice } from "@/lib/utils";
+import { cn, formatPrice, normalizePhone } from "@/lib/utils";
 
+import CopyElement from "@/components/global/CopyElement";
 import { CustomSheetFooter } from "@/components/global/CustomSheet";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -44,6 +45,8 @@ export default function OrderReadOnly({ order, className }: Props) {
  const statusKey = (order?.status ?? "").toUpperCase();
  const badgeVariant = statusVariant[statusKey] ?? "secondary";
  const buildHref = useBuildHref();
+
+ if (!order) return;
 
  return (
   <>
@@ -92,14 +95,28 @@ export default function OrderReadOnly({ order, className }: Props) {
       </CardHeader>
       <CardContent className="space-y-1">
        <div className="font-medium">{order?.customer.name ?? "—"}</div>
-       <div className="flex items-center gap-2 text-muted-foreground mt-auto">
+       <CopyElement
+        copy={normalizePhone(order?.customer.phone)}
+        className="flex items-center gap-2 text-muted-foreground mt-auto">
         <Phone className="h-3.5 w-3.5" />
         <Link
          href={`tel:${order?.customer.phone}`}
          className={cn(buttonVariants({ variant: "link" }), "p-0 h-fit")}>
          {order?.customer.phone ?? "—"}
         </Link>
-       </div>
+       </CopyElement>
+       {order.customer.alternative_phone && (
+        <CopyElement
+         copy={normalizePhone(order?.customer.alternative_phone)}
+         className="flex items-center gap-2 text-muted-foreground mt-auto">
+         <Phone className="h-3.5 w-3.5" />
+         <Link
+          href={`tel:${order?.customer.alternative_phone}`}
+          className={cn(buttonVariants({ variant: "link" }), "p-0 h-fit")}>
+          {order?.customer.alternative_phone ?? "—"}
+         </Link>
+        </CopyElement>
+       )}
       </CardContent>
      </Card>
 

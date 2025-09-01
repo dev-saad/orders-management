@@ -25,7 +25,8 @@ const ordersData = `
   paid,
   due,
   steadfast_id,
-  customer:customers!inner (id, name, phone, address, city),
+  note,
+  customer:customers!inner (id, name, phone, alternative_phone, address, city),
   order_items (
     id,
     quantity,
@@ -256,6 +257,7 @@ export async function upsertOrder({
  deliveryCityId,
  deliveryArea,
  deliveryAreaId,
+ note,
 }: {
  id?: string;
  customerId: string;
@@ -274,6 +276,7 @@ export async function upsertOrder({
  deliveryCharge: number;
  discount: number;
  paid: number;
+ note?: string;
 }) {
  const supabase = await createClient();
 
@@ -289,6 +292,7 @@ export async function upsertOrder({
   delivery_charge: deliveryCharge,
   discount,
   paid,
+  note,
  };
 
  // Insert or update the order row, returning the row (with id)

@@ -58,7 +58,11 @@ const InvoiceDocument = ({ order }: { order: OrderRow }) => {
      <CardContent className="pt-0">
       <div className="space-y-1 text-sm">
        <P>{order.customer?.name || "Walk-in Customer"}</P>
-       <P>Phone: {order.customer.phone}</P>
+       <P>
+        Phone: {order.customer.phone}{" "}
+        {order.customer.alternative_phone &&
+         " / " + order.customer.alternative_phone}
+       </P>
        <P>{order.delivery_address || order.customer?.address}</P>
        <P>
         {order?.delivery_area && `${order?.delivery_area}, `}

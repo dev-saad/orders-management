@@ -4,7 +4,7 @@ import { CustomerRow, CustomerType } from "@/lib/types/customerTypes";
 import { createClient } from "../../server";
 
 const customerData =
- "id, name, phone, address, city, city_id, area, area_id, created_at";
+ "id, name, phone, alternative_phone, address, city, city_id, area, area_id, created_at";
 
 export const getCustomers = async ({
  dateRange = { from: "", to: "" },

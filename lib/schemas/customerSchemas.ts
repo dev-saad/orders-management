@@ -24,6 +24,10 @@ export const CustomerSchema = z.object({
  phone: z
   .string({ message: "Phone number is required" })
   .refine((value) => isValidPhoneNumber(value), "Invalid phone number"),
+ alternative_phone: z
+  .string()
+  .refine((value) => isValidPhoneNumber(value), "Invalid phone number")
+  .optional(),
  address: z.string(),
  city: z.string().min(1, { message: "Customer city is required" }),
  city_id: z.coerce

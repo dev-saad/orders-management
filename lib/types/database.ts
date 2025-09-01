@@ -18,6 +18,7 @@ export type Database = {
       customers: {
         Row: {
           address: string
+          alternative_phone: string | null
           area: string | null
           area_id: number | null
           city: string
@@ -31,6 +32,7 @@ export type Database = {
         }
         Insert: {
           address: string
+          alternative_phone?: string | null
           area?: string | null
           area_id?: number | null
           city: string
@@ -44,6 +46,7 @@ export type Database = {
         }
         Update: {
           address?: string
+          alternative_phone?: string | null
           area?: string | null
           area_id?: number | null
           city?: string
@@ -128,10 +131,10 @@ export type Database = {
           due: number
           id: string
           invoice: string | null
+          note: string | null
           paid: number
           profit: number
           status: Database["public"]["Enums"]["status"]
-          steadfast_hone: string | null
           steadfast_id: number | null
           subtotal: number
           total: number
@@ -151,10 +154,10 @@ export type Database = {
           due?: number
           id?: string
           invoice?: string | null
+          note?: string | null
           paid?: number
           profit?: number
           status?: Database["public"]["Enums"]["status"]
-          steadfast_hone?: string | null
           steadfast_id?: number | null
           subtotal?: number
           total?: number
@@ -174,10 +177,10 @@ export type Database = {
           due?: number
           id?: string
           invoice?: string | null
+          note?: string | null
           paid?: number
           profit?: number
           status?: Database["public"]["Enums"]["status"]
-          steadfast_hone?: string | null
           steadfast_id?: number | null
           subtotal?: number
           total?: number
@@ -211,7 +214,6 @@ export type Database = {
           updated_at: string
           user_id: string | null
           wp_variant_id: number | null
-          wp_variant_option_id: number | null
         }
         Insert: {
           buying_price?: number
@@ -229,7 +231,6 @@ export type Database = {
           updated_at?: string
           user_id?: string | null
           wp_variant_id?: number | null
-          wp_variant_option_id?: number | null
         }
         Update: {
           buying_price?: number
@@ -247,7 +248,6 @@ export type Database = {
           updated_at?: string
           user_id?: string | null
           wp_variant_id?: number | null
-          wp_variant_option_id?: number | null
         }
         Relationships: [
           {

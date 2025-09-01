@@ -89,7 +89,9 @@ const Filters = ({
        Filters <FilterIcon />
       </Button>
      </PopoverTrigger>
-     <PopoverContent className="min-w-[200px] flex flex-col gap-3">
+     <PopoverContent
+      className="min-w-[200px] flex flex-col gap-3"
+      align="start">
       {filters?.date && (
        <>
         <InputWithLabel
@@ -115,12 +117,10 @@ const Filters = ({
             type="select"
             label={filter.label}
             id={`filter-${filter.name}`}
-            className="border-0 px-0 shadow-none !ring-0 dark:bg-transparent"
             placeholder="Filter by"
             insiderLabel={filter.label ?? "Filter"}
             btnSize="sm"
             key={`filter-${filter.name}`}
-            side="right"
             // If you want to wire URL param by each group's name:
             updateParam={{ paramName: filter.name }}
             options={filter.options}

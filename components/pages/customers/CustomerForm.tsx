@@ -42,6 +42,7 @@ const CustomerForm = ({
    id: customer?.id ?? undefined,
    name: customer?.name ?? "",
    phone: customer?.phone ?? "",
+   alternative_phone: customer?.alternative_phone ?? "",
    address: customer?.address ?? "",
    city: customer?.city ?? "",
    city_id: customer?.city_id ?? undefined,
@@ -60,6 +61,7 @@ const CustomerForm = ({
    await upsertCustomer({
     name: data.name,
     phone: data.phone,
+    alternative_phone: data.alternative_phone ?? "",
     address: data.address,
     city: data.city,
     city_id: Number(data.city_id),
@@ -121,6 +123,22 @@ const CustomerForm = ({
        id="customer_phone"
        label="Phone"
        placeholder="Customer phone number"
+       type="tel"
+       className="appearance-none"
+       field={field}
+       formType="form"
+       required
+      />
+     )}
+    />
+    <FormField
+     control={form.control}
+     name="alternative_phone"
+     render={({ field }) => (
+      <InputWithLabel
+       id="customer_alternative_phone"
+       label="Alternative phone"
+       placeholder="Customer alternative phone number"
        type="tel"
        className="appearance-none"
        field={field}

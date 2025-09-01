@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
+import { LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -56,6 +57,8 @@ type Variant = "table" | "cards";
 type ContextMenuItemsType<TData> = {
  header?: string;
  name: string;
+ id?: string;
+ Icon?: LucideIcon;
  action?: (args: {
   rowIds: string[];
   rows: Row<TData>[];
@@ -97,6 +100,8 @@ interface DataTableProps<TData, TValue> {
  // NEW: built-in selection control
  selectable?: boolean; // defaults to true
  badges?: string[];
+ // It will the id form the context menus ids
+ headerActions?: string[];
 }
 
 export function DataTable<TData, TValue>({
@@ -114,6 +119,7 @@ export function DataTable<TData, TValue>({
  cardHeaderAccessor = "id",
  selectable = true,
  badges,
+ headerActions,
  ...props
 }: DataTableProps<TData, TValue>) {
  const [rowSelection, setRowSelection] = useState({});
@@ -357,6 +363,21 @@ export function DataTable<TData, TValue>({
          const colsForThisCard = isExpanded
           ? visibleColumnsForCards
           : visibleColumnsForCards.slice(0, visibleCardCols);
+         const selectedIds = table.getSelectedRowModel().rows.map((r) => r.id);
+
+         // The row that *actually* opened the menu. Fallback to current row.id if needed.
+         const anchorId = contextOpen || row.id;
+
+         // If the anchor row is in the selected set, use all selected. Else, use only anchor.
+         const finalRowIds =
+          selectedIds.length > 0 && selectedIds.includes(anchorId)
+           ? selectedIds
+           : [anchorId];
+
+         const finalRows =
+          selectedIds.length > 0 && selectedIds.includes(anchorId)
+           ? table.getSelectedRowModel().rows
+           : [row];
 
          return (
           <ContextMenu
@@ -370,14 +391,14 @@ export function DataTable<TData, TValue>({
             <ContextMenuTrigger asChild>
              <Card
               className={cn(
-               "transition-colors overflow-hidden flex-1 rounded-b-none",
+               "transition-colors overflow-hidden flex-1 rounded-b-none group",
                row.getIsSelected() || contextOpen === row.id
                 ? "ring-2 ring-accent bg-accent"
                 : "hover:bg-primary-foreground"
               )}
               onDoubleClick={() => onDoubleClick && onDoubleClick(row)}>
               <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2">
-               <CardTitle className="text-base font-semibold truncate max-w-[75%]">
+               <CardTitle className="text-base font-semibold truncate max-w-[90%] flex items-center gap-1 w-full">
                 {(() => {
                  const key = cardHeaderAccessor || "id";
                  let val: unknown;
@@ -416,7 +437,7 @@ export function DataTable<TData, TValue>({
 
                 {/* Badges from rendered cells */}
                 {badges?.length ? (
-                 <span className="ml-2 inline-flex flex-wrap gap-1 align-middle">
+                 <span className="inline-flex flex-wrap gap-1 align-middle first:ml-2">
                   {badges.map((colId) => {
                    const cell = getCellById(row, colId);
                    if (!cell) return null;
@@ -435,6 +456,35 @@ export function DataTable<TData, TValue>({
                   })}
                  </span>
                 ) : null}
+
+                {!!headerActions &&
+                 contextMenuItems?.map(
+                  (menu) =>
+                   menu.id &&
+                   headerActions.includes(menu.id) && (
+                    <Button
+                     key={menu.id}
+                     size="icon"
+                     variant="ghost"
+                     className="size-7 md:opacity-0 md:pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto"
+                     onClick={() =>
+                      menu.action?.({ rowIds: finalRowIds, rows: finalRows })
+                     }
+                     asChild={!!menu.href}>
+                     {menu.href?.link ? (
+                      <Link
+                       href={menu.href.link(row)}
+                       prefetch={menu.href.prefetch}
+                       shallow={menu.href.shallow}
+                       scroll={menu.href.scroll}>
+                       {menu.Icon ? <menu.Icon /> : menu.name}
+                      </Link>
+                     ) : (
+                      menu.name
+                     )}
+                    </Button>
+                   )
+                 )}
                </CardTitle>
 
                {/* NEW: card checkbox (Shift-select aware) */}

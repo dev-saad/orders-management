@@ -127,7 +127,7 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
    <div className="relative">
     {type === "textarea" ? (
      <Control>
-      <Textarea {...field} />
+      <Textarea placeholder={placeholder} {...field} />
      </Control>
     ) : type === "checkbox" ? (
      <Control>
@@ -204,16 +204,24 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
         </CardContent>
         <Separator />
         <CardFooter>
-         <div className="max-w-[450px] w-full flex flex-wrap gap-3">
-          {dateRanges.map((preset, index) => (
-           <Button
-            key={index}
-            variant="outline"
-            size="sm"
-            onClick={() => setDate && setDate(preset.value)}>
-            {preset.label}
-           </Button>
-          ))}
+         <div className="max-w-[220px] md:max-w-[450px] w-full flex flex-wrap gap-3">
+          {dateRanges.map((preset, index) => {
+           const activeDate = decodeURIComponent(
+            searchParams.get("dateRange") ?? ""
+           );
+           return (
+            <Button
+             key={index}
+             variant="outline"
+             size="sm"
+             className={cn(
+              activeDate === JSON.stringify(preset.value) && "ring-2"
+             )}
+             onClick={() => setDate && setDate(preset.value)}>
+             {preset.label}
+            </Button>
+           );
+          })}
          </div>
         </CardFooter>
        </Card>

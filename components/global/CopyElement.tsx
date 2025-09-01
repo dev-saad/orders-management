@@ -1,16 +1,18 @@
-import { copyToClipboard } from "@/lib/utils";
+import { cn, copyToClipboard } from "@/lib/utils";
 import { CopyIcon } from "lucide-react";
 import { ReactNode } from "react";
 
 const CopyElement = ({
  children,
  copy,
+ className,
 }: {
  children: ReactNode;
  copy: string;
+ className?: string;
 }) => {
  return (
-  <div className="flex items-center gap-2 group">
+  <div className={cn("flex items-center gap-2 group", className)}>
    {children}
    {copy && (
     <button

@@ -120,15 +120,28 @@ export const orderColumns: ColumnDef<OrderRow, unknown>[] = [
   header: "Phone",
   cell: ({ row }) => {
    const phone = row.original.customer.phone;
+   const alternativePhone = row.original.customer.alternative_phone;
    return (
-    <CopyElement copy={normalizePhone(phone)}>
-     <Link
-      href={`tel:${phone}`}
-      className={cn(buttonVariants({ variant: "link" }), "p-0 h-fit")}
-      title={`Call ${phone}`}>
-      {phone}
-     </Link>
-    </CopyElement>
+    <div>
+     <CopyElement copy={normalizePhone(phone)}>
+      <Link
+       href={`tel:${phone}`}
+       className={cn(buttonVariants({ variant: "link" }), "p-0 h-fit")}
+       title={`Call ${phone}`}>
+       {phone}
+      </Link>
+     </CopyElement>
+     {alternativePhone && (
+      <CopyElement copy={normalizePhone(phone)}>
+       <Link
+        href={`tel:${alternativePhone}`}
+        className={cn(buttonVariants({ variant: "link" }), "p-0 h-fit")}
+        title={`Call ${alternativePhone}`}>
+        {alternativePhone}
+       </Link>
+      </CopyElement>
+     )}
+    </div>
    );
   },
  },
