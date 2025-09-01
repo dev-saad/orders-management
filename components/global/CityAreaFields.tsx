@@ -70,17 +70,20 @@ export default function CityAreaFields<TFormValues extends FieldValues>({
   };
  }, [citiesProp]);
 
- useEffect(() => {
-  const mounted = true;
+useEffect(() => {
+  let mounted = true;
   (async () => {
    if (!selectedCityId) {
-    setAreas([]);
+    if (mounted) setAreas([]);
     return;
    }
    const res = await getAreasByCityId(Number(selectedCityId)).catch(() => null);
    if (mounted) setAreas(res?.rows ?? []);
   })();
- }, [selectedCityId]);
+  return () => {
+   mounted = false;
+  };
+}, [selectedCityId]);
 
  const cityItems = useMemo(
   () =>

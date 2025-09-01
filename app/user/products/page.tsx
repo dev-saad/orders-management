@@ -17,14 +17,16 @@ const Products = async ({
 }) => {
  const { search, dateRange, page, category } = await searchParams;
  const parsedDateRange = dateRange && JSON.parse(decodeURIComponent(dateRange));
- const categories = await getCategories();
- const products = await getProducts({
-  searchTerm: search,
-  dateRange: parsedDateRange,
-  page: page || 1,
-  pageSize: 40,
-  category: category,
- });
+ const [categories, products] = await Promise.all([
+  getCategories(),
+  getProducts({
+   searchTerm: search,
+   dateRange: parsedDateRange,
+   page: page || 1,
+   pageSize: 40,
+   category: category,
+  }),
+ ]);
  if (!products.rows) {
   redirect("orders");
  }

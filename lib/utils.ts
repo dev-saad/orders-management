@@ -23,14 +23,16 @@ export const isOnlyNumbers = (str: string) => {
  return /^\d+$/.test(str);
 };
 
-export const formatPrice = (price: string | number | unknown) => {
- const parsedPrice = parseFloat(String(price));
- const formattedPrice = new Intl.NumberFormat("bn-BD", {
-  style: "currency",
-  currency: "BDT",
- }).format(parsedPrice);
+// Reuse a single formatter to avoid repeatedly constructing Intl.NumberFormat
+const priceFormatter = new Intl.NumberFormat("bn-BD", {
+ style: "currency",
+ currency: "BDT",
+});
 
- return formattedPrice;
+export const formatPrice = (price: string | number | unknown) => {
+ const parsed = Number(price);
+ const value = Number.isFinite(parsed) ? parsed : 0;
+ return priceFormatter.format(value);
 };
 
 export const capitalize = (val: string) => {

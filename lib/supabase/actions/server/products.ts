@@ -41,7 +41,7 @@ export async function getProducts({
 
  let query = supabase
   .from("products")
-  .select(productData, { count: "exact" })
+  .select(productData, { count: "estimated" })
 
   .order("product_code", { ascending: true });
 
