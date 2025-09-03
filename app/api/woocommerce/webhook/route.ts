@@ -1,3 +1,4 @@
+// app/api/woocommerce/webhook/route.ts
 import {
  deleteWooCategoryById,
  deleteWooProductById,
@@ -7,71 +8,100 @@ import {
 import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 
-// Important for raw body
 export const dynamic = "force-dynamic";
 
 const SECRET = process.env.WOO_WEBHOOK_SECRET ?? "";
 
-// Verify Woo HMAC (X-WC-Webhook-Signature, base64 of HMAC-SHA256 over raw body)
-function verify(req: NextRequest, raw: string) {
- if (!SECRET) return false;
- const sig = req.headers.get("x-wc-webhook-signature") || "";
- if (!sig) return false;
- const hmac = crypto
+function verifyHmac(raw: string, sigHeader: string | null) {
+ if (!SECRET || !sigHeader) return false;
+ const digest = crypto
   .createHmac("sha256", SECRET)
   .update(raw, "utf8")
   .digest("base64");
- try {
-  // timingSafeEqual requires same length
-  if (sig.length !== hmac.length) return false;
-  return crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(hmac));
- } catch {
-  return false;
- }
+ if (sigHeader.length !== digest.length) return false;
+ return crypto.timingSafeEqual(Buffer.from(sigHeader), Buffer.from(digest));
 }
 
 export async function POST(req: NextRequest) {
- // 1) Read raw body (must be text to keep bytes exact)
+ // 1) raw body is required for HMAC
  const raw = await req.text();
 
- if (!verify(req, raw)) {
-  return NextResponse.json(
-   { ok: false, error: "invalid signature" },
-   { status: 401 }
-  );
- }
-
- // 2) Headers Woo sends that we care about
- const topic = (req.headers.get("x-wc-webhook-topic") || "").toLowerCase(); // e.g., "product.updated"
- const resourceId = Number(req.headers.get("x-wc-webhook-resource-id") || 0); // Woo product/category ID
+ // headers we use
+ const topic = (req.headers.get("x-wc-webhook-topic") || "").toLowerCase();
  const resource = (
   req.headers.get("x-wc-webhook-resource") || ""
- ).toLowerCase(); // "product", "product_category", ...
+ ).toLowerCase();
+ const resourceId = Number(req.headers.get("x-wc-webhook-resource-id") || 0);
+ const sig = req.headers.get("x-wc-webhook-signature");
 
- if (!resourceId || !resource) {
-  // No-op but 200 so Woo doesn’t retry forever
-  return NextResponse.json({ ok: true, skipped: true });
+ // Unsigned test pings while saving a webhook
+ const looksLikeTest =
+  topic.startsWith("webhook") ||
+  topic.includes("test") ||
+  (!resource && !resourceId);
+
+ if (!looksLikeTest) {
+  if (!verifyHmac(raw, sig)) {
+   return NextResponse.json(
+    { ok: false, error: "invalid signature" },
+    { status: 401 }
+   );
+  }
  }
 
+ // 2) Try to parse payload to detect variation -> parent_id
+ //    (This fixes the "Invalid ID." when Woo sends a variation id)
+ let payload = null;
  try {
-  // 3) Route by resource + topic
-  // --- Products (also covers variations & category changes because Woo triggers product.updated) ---
+  payload = raw ? JSON.parse(raw) : null;
+ } catch {
+  payload = null; // keep going; we can still fall back to header
+ }
+
+ // Helper to choose the correct product id to sync
+ const resolveTargetProductId = () => {
+  // If payload looks like a product/variation object, prefer it
+  if (
+   payload &&
+   typeof payload === "object" &&
+   typeof payload.id === "number"
+  ) {
+   // Some systems send pure variations on product topics
+   if (
+    (payload.type === "variation" || payload.parent_id) &&
+    typeof payload.parent_id === "number"
+   ) {
+    return Number(payload.parent_id); // parent product id
+   }
+   return Number(payload.id); // normal product id
+  }
+  // Fallback: header (might be product OR variation)
+  return resourceId;
+ };
+
+ try {
   if (resource === "product") {
    if (
     topic === "product.created" ||
     topic === "product.updated" ||
     topic === "product.restored"
    ) {
-    await upsertWooProductById(resourceId);
-    return NextResponse.json({ ok: true });
+    const targetId = resolveTargetProductId();
+
+    // If header was a variation and body had no parent_id,
+    // we still try with whatever we have; errors are caught below.
+    await upsertWooProductById(targetId);
+
+    return NextResponse.json({ ok: true, synced_product_id: targetId });
    }
+
    if (topic === "product.deleted") {
+    // For deletes, the header id is enough (Woo sends the product id)
     await deleteWooProductById(resourceId);
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, deleted_wp_product_id: resourceId });
    }
   }
 
-  // --- Categories (optional but nice to have if you also add category.* webhooks) ---
   if (resource === "product_category") {
    if (
     topic === "product.category.created" ||
@@ -86,13 +116,21 @@ export async function POST(req: NextRequest) {
    }
   }
 
-  // Unknown/unused topics → OK so Woo doesn’t retry
-  return NextResponse.json({ ok: true, ignored: { topic, resource } });
+  // Allow test/unknown topics
+  return NextResponse.json({ ok: true, topic, test: looksLikeTest });
  } catch (err) {
-  // Logable error; respond 200 so Woo doesn’t hammer you if this is a transient DB issue.
+  // Keep Woo happy (2xx) but log the reason so you can inspect it in your dev console
   console.error(
    "Woo webhook error:",
-   (err instanceof Error && err?.message) || err
+   (err instanceof Error && err?.message) || err,
+   {
+    topic,
+    resource,
+    resourceId,
+    payloadType: payload?.type,
+    payloadId: payload?.id,
+    parentId: payload?.parent_id,
+   }
   );
   return NextResponse.json(
    { ok: false, error: String((err instanceof Error && err?.message) || err) },

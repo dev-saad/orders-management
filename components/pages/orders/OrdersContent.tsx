@@ -13,7 +13,7 @@ import {
 } from "@/lib/supabase/actions/server/orders";
 import { orderColumns } from "@/lib/tables/orderTableCols";
 import { OrderRow, OrdersType } from "@/lib/types/orderTypes";
-import { cn } from "@/lib/utils";
+import { clampText, cn } from "@/lib/utils";
 import { Row } from "@tanstack/react-table";
 import { EditIcon, EyeIcon, Grid2X2PlusIcon } from "lucide-react";
 import Link from "next/link";
@@ -130,12 +130,13 @@ const OrdersContent = ({
     row.original.delivery_area ? `, ${row.original.delivery_area}` : ""
    }, ${row.original.delivery_city}`,
    cod_amount: row.original.due,
-   item_description: row.original.order_items.map(
-    (item) =>
+   item_description: row.original.order_items.map((item) =>
+    clampText(
      `${item.product.name}${
       // @ts-expect-error DB has option_name on variants
       item.variants?.map((variant) => ` (${variant?.option_name ?? ""})`) ?? ""
-     } * ${item.quantity}`
+     } x ${item.quantity}`
+    )
    ),
    hasSteadfastId: !!row.original.steadfast_id,
   }));

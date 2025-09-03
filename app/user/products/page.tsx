@@ -30,12 +30,16 @@ const Products = async ({
  if (!products.rows) {
   redirect("orders");
  }
+
+ console.log(products.rows);
  return (
-  <ProductsContent
-   data={products.rows}
-   categories={categories}
-   totalPages={products.totalPages}
-  />
+  <>
+   <ProductsContent
+    data={products.rows}
+    categories={categories}
+    totalPages={products.totalPages}
+   />
+  </>
  );
 };
 

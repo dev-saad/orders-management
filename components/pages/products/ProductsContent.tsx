@@ -45,6 +45,13 @@ const ProductsContent = ({
 
  return (
   <div>
+   {/* <Button
+    type="submit"
+    onClick={async () =>
+     await syncWooNow({ setPrimaryCategory: true, onlyUnsetPrimary: true })
+    }>
+    Sync Woo → Supabase
+   </Button> */}
    <DataTableHeader>
     <Filters
      className="w-full"

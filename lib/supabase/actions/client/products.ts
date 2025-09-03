@@ -1,209 +1,471 @@
-// import { IdType } from "@/lib/types";
-// import { ProductType } from "@/lib/types/productTypes";
-// import { groupBy } from "lodash";
+// import { sleep } from "@/lib/utils";
 // import { supabase } from "../../client";
+// import {
+//  fetchAllWooCategories,
+//  fetchAllWooProducts,
+//  fetchVariations,
+// } from "../server/products";
 
-// export const getProductById = async (id: string) => {
-//  // 1. Fetch main product
-//  const { data: product, error: productError } = await supabase
-//   .from("products")
-//   .select("*")
-//   .eq("id", id)
-//   .single();
+// const NAME_UC = "products_name_key";
+// const UNIQUE_VIOLATION = "23505";
 
-//  if (productError) throw productError;
-//  if (!product) throw new Error("Product not found");
+// function chunk<T>(arr: T[], size: number): T[][] {
+//  if (size <= 0 || arr.length <= size) return [arr];
+//  const out: T[][] = [];
+//  for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
+//  return out;
+// }
 
-//  // 2. Fetch product variants
-//  const { data: variantRows, error: variantError } = await supabase
-//   .from("product_variants")
-//   .select("*")
-//   .eq("product_id", id);
+// const toNum = (s?: string | null) => (s ? Number(s) : 0);
+// const nowIso = () => new Date().toISOString();
 
-//  if (variantError) throw variantError;
+// export async function syncWooNow(options?: {
+//  setPrimaryCategory?: boolean; // default true
+// }) {
+//  const setPrimaryCategory = options?.setPrimaryCategory ?? true;
 
-//  // 3. Group variants by name and format as requested
-//  const grouped = groupBy(variantRows ?? [], (v) => v.name);
-//  const variants = Object.entries(grouped).map(([name, options]) => ({
-//   name,
-//   options: options.map(
-//    ({
-//     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-//     name,
-//     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-//     product_id,
-//     buying_price,
-//     selling_price,
-//     buying_price_delta,
-//     selling_price_delta,
-//     ...rest
-//    }) => ({
-//     ...rest,
-//     buying_price_delta,
-//     selling_price_delta,
-//     buying_price,
-//     selling_price,
-//    })
-//   ), // remove 'name' and 'product_id' from each option
+//  /** 1) CATEGORIES: bulk upsert */
+//  const wooCats = await fetchAllWooCategories();
+//  const catRows = wooCats.map((c) => ({
+//   name: c.name,
+//   slug: c.slug,
+//   wp_category_id: c.id,
+//   parent_wp_category_id: c.parent || null,
+//   created_at: nowIso(),
+//   updated_at: nowIso(),
 //  }));
 
-//  return {
-//   ...product,
-//   variants,
-//  };
-// };
+//  const { data: upsertedCats, error: catErr } = await supabase
+//   .from("categories")
+//   .upsert(catRows, { onConflict: "wp_category_id" })
+//   .select("id, wp_category_id");
+//  if (catErr) throw catErr;
 
-// export async function addProduct(product: Omit<ProductType, "profit">) {
-//  // 1. Insert main product
-//  const { data: productData, error: productError } = await supabase
-//   .from("products")
-//   .insert({
-//    name: product.name,
-//    buying_price: Number(product.buying_price),
-//    selling_price: Number(product.selling_price),
-//    packaging_cost: Number(product.packaging_cost),
-//    extra_cost: Number(product.extra_cost),
-//    in_stock: Number(product.in_stock),
-//   })
-//   .select()
-//   .single();
-
-//  if (productError) {
-//   throw new Error(
-//    productError.code === "23505"
-//     ? "A product with the same name already exists"
-//     : "An unknown error occurred while adding the product"
-//   );
+//  const wpCatToLocal = new Map<number, string>();
+//  for (const row of upsertedCats ?? []) {
+//   wpCatToLocal.set(row.wp_category_id as number, row.id as string);
 //  }
 
-//  const productId = productData.id;
+//  /** 2) PRODUCTS: fetch all from Woo */
+//  const wooProducts = await fetchAllWooProducts();
 
-//  // 2. Insert variants only if they exist
-//  if (product.variants && product.variants.length > 0) {
-//   const variantRows = product.variants.flatMap((variant) =>
-//    variant.options.map((option) => ({
-//     product_id: productId,
-//     name: variant.name,
-//     option_name: option.option_name,
-//     buying_price: option.buying_price,
-//     selling_price: option.selling_price,
-//    }))
-//   );
+//  /** 2a) PRE-ATTACH by NAME where wp_product_id IS NULL (batched) */
+//  {
+//   const ATTACH_CHUNK = 300;
+//   for (const pack of chunk(
+//    wooProducts.map((p) => ({ name: p.name, wp_product_id: p.id })),
+//    ATTACH_CHUNK
+//   )) {
+//    const updates = await Promise.all(
+//     pack.map(({ name, wp_product_id }) =>
+//      supabase
+//       .from("products")
+//       .update({ wp_product_id, updated_at: nowIso() })
+//       .eq("name", name)
+//       .is("wp_product_id", null)
+//     )
+//    );
+//    const err = updates.find((r) => r.error)?.error;
+//    if (err) throw err;
+//   }
+//  }
 
-//   if (variantRows.length > 0) {
-//    const { error: variantError } = await supabase
-//     .from("product_variants")
-//     .insert(variantRows);
+//  /** 2b) Snapshot existing by wp_product_id (after attach) */
+//  const wpIds = wooProducts.map((p) => p.id);
+//  const { data: existingByWp, error: existErr } = await supabase
+//   .from("products")
+//   .select("id, name, wp_product_id")
+//   .in("wp_product_id", wpIds);
+//  if (existErr) throw existErr;
 
-//    if (variantError) {
-//     throw new Error(
-//      "Product added, but failed to add variants: " + variantError.message
-//     );
+//  const existingMap = new Map<number, { id: string; name: string }>();
+//  for (const r of existingByWp ?? []) {
+//   if (r.wp_product_id) {
+//    existingMap.set(r.wp_product_id as number, {
+//     id: r.id as string,
+//     name: r.name as string,
+//    });
+//   }
+//  }
+
+//  /** Build rows for UPDATE (existing) and INSERT (new) */
+//  type UpdateRow = {
+//   id: string;
+//   buying_price: number;
+//   selling_price: number;
+//   packaging_cost: number;
+//   extra_cost: number;
+//   in_stock: number;
+//   updated_at: string;
+//  };
+//  type InsertRow = UpdateRow & {
+//   wp_product_id: number;
+//   name: string;
+//   created_at: string;
+//  };
+
+//  const updateRows: UpdateRow[] = [];
+//  const renameTargets: Array<{ id: string; newName: string }> = [];
+//  const insertRows: InsertRow[] = [];
+
+//  for (const p of wooProducts) {
+//   const base = {
+//    buying_price: 0,
+//    selling_price:
+//     p.type === "simple" ? toNum(p.price ?? p.regular_price ?? p.sale_price) : 0,
+//    packaging_cost: 0,
+//    extra_cost: 0,
+//    in_stock:
+//     p.type === "simple" ? (p.manage_stock ? p.stock_quantity ?? 0 : 0) : 0,
+//    updated_at: nowIso(),
+//   };
+
+//   const found = existingMap.get(p.id);
+//   if (found) {
+//    // Bulk UPDATE (no name to avoid unique collisions)
+//    updateRows.push({ id: found.id, ...base });
+//    // If Woo name changed, we’ll rename individually after bulk updates
+//    if (found.name !== p.name) {
+//     renameTargets.push({ id: found.id, newName: p.name });
+//    }
+//   } else {
+//    // Bulk INSERT candidates
+//    insertRows.push({
+//     ...base,
+//     wp_product_id: p.id,
+//     name: p.name,
+//     created_at: nowIso(),
+//    });
+//   }
+//  }
+
+//  /** 2c) BULK UPDATE existing rows (conflict target = id) */
+//  if (updateRows.length) {
+//   const UPD_CHUNK = 400;
+//   for (const pack of chunk(updateRows, UPD_CHUNK)) {
+//    const { error } = await supabase
+//     .from("products")
+//     .upsert(pack as unknown as Record<string, unknown>[], { onConflict: "id" });
+//    if (error) throw error;
+//    // small pacing
+
+//    await sleep(5);
+//   }
+//  }
+
+//  /** 2d) RENAME changed names one-by-one with safe fallback if the new name is taken */
+//  for (const { id, newName } of renameTargets) {
+//   const { error } = await supabase
+//    .from("products")
+//    .update({ name: newName, updated_at: nowIso() })
+//    .eq("id", id);
+//   if (error) {
+//    // If name is taken, suffix with Woo id (keeps uniqueness without breaking)
+//    if (
+//     String(error.code) === UNIQUE_VIOLATION &&
+//     String(error.details || "").includes(NAME_UC)
+//    ) {
+//     const { error: e2 } = await supabase
+//      .from("products")
+//      .update({ name: `${newName} (${id.slice(0, 8)})`, updated_at: nowIso() })
+//      .eq("id", id);
+//     if (e2) throw e2;
+//    } else {
+//     throw error;
 //    }
 //   }
 //  }
 
-//  return { productId, variants: product.variants || [] };
-// }
+//  /** 2e) BULK INSERT new rows.
+//   * If a chunk trips unique(name), retry per-row and auto-suffix.
+//   * product_code trigger is safe with sequence; bulk insert is OK.
+//   */
+//  const wpToLocalProduct = new Map<number, string>();
+//  if (insertRows.length) {
+//   const INS_CHUNK = 300;
 
-// export const updateProduct = async (
-//  id: string,
-//  product: Omit<ProductType, "id" | "profit">
-// ) => {
-//  // 1. Update main product
-//  const { data, error } = await supabase
-//   .from("products")
-//   .update({
-//    name: product.name,
-//    buying_price: Number(product.buying_price),
-//    selling_price: Number(product.selling_price),
-//    packaging_cost: Number(product.packaging_cost),
-//    extra_cost: Number(product.extra_cost),
-//    in_stock: Number(product.in_stock),
-//   })
-//   .eq("id", id)
-//   .select();
+//   for (const pack of chunk(insertRows, INS_CHUNK)) {
+//    // First try: bulk insert
 
-//  if (error) throw error;
+//    const bulk = await supabase
+//     .from("products")
+//     .insert(pack)
+//     .select("id, wp_product_id");
 
-//  // 2. Flatten all variant options and collect their ids
-//  const allOptions =
-//   product.variants?.flatMap((variant) =>
-//    variant.options.map((option) => ({
-//     ...option,
-//     variant_name: variant.name,
-//    }))
-//   ) || [];
+//    if (!bulk.error && bulk.data) {
+//     for (const r of bulk.data)
+//      wpToLocalProduct.set(r.wp_product_id as number, r.id as string);
+//     continue;
+//    }
 
-//  const optionIds = allOptions.filter((o) => o.id).map((o) => o.id); //[optionID, optionId]
+//    // If unique(name) failed, fallback to per-row with auto-suffix
+//    if (
+//     bulk.error &&
+//     String(bulk.error.code) === UNIQUE_VIOLATION &&
+//     String(bulk.error.details || "").includes(NAME_UC)
+//    ) {
+//     for (const row of pack) {
+//      const one = await supabase
+//       .from("products")
+//       .insert(row)
+//       .select("id, wp_product_id")
+//       .single();
 
-//  // 3. Delete options from Supabase that are not present in the updated list
-//  // Fetch all existing options for this product
-//  const { data: existingOptions, error: fetchError } = await supabase
-//   .from("product_variants")
-//   .select("id")
-//   .eq("product_id", id);
-//  console.log("Existing options:", existingOptions);
+//      if (one.error) {
+//       if (
+//        String(one.error.code) === UNIQUE_VIOLATION &&
+//        String(one.error.details || "").includes(NAME_UC)
+//       ) {
+//        // Suffix with Woo id to keep uniqueness but keep it recognizable
+//        const fixed = { ...row, name: `${row.name} (${row.wp_product_id})` };
 
-//  if (fetchError) throw fetchError;
-
-//  const existingIds = (existingOptions ?? []).map((o) => o.id); //[optionID, optionId]
-//  const idsToDelete = existingIds.filter(
-//   (existingId) => !optionIds.includes(existingId)
-//  );
-
-//  if (idsToDelete.length > 0) {
-//   const { error: deleteError } = await supabase
-//    .from("product_variants")
-//    .delete()
-//    .in("id", idsToDelete);
-
-//   if (deleteError) throw deleteError;
+//        const retry = await supabase
+//         .from("products")
+//         .insert(fixed)
+//         .select("id, wp_product_id")
+//         .single();
+//        if (retry.error) throw retry.error;
+//        wpToLocalProduct.set(
+//         retry.data!.wp_product_id as number,
+//         retry.data!.id as string
+//        );
+//       } else {
+//        throw one.error;
+//       }
+//      } else {
+//       wpToLocalProduct.set(
+//        one.data!.wp_product_id as number,
+//        one.data!.id as string
+//       );
+//      }
+//     }
+//    } else if (bulk.error) {
+//     throw bulk.error;
+//    }
+//   }
 //  }
 
-//  // 4. Update existing options
-//  for (const option of allOptions.filter((o) => o.id)) {
-//   const { error: updateError } = await supabase
-//    .from("product_variants")
-//    .update({
-//     option_name: option.option_name,
-//     buying_price: option.buying_price,
-//     selling_price: option.selling_price,
-//     in_stock: option.in_stock,
-//     name: option.variant_name,
-//    })
-//    .eq("id", option.id);
-
-//   if (updateError) throw updateError;
+//  // Also include the existing mapped ids for downstream steps
+//  for (const [wpId, { id }] of existingMap.entries()) {
+//   wpToLocalProduct.set(wpId, id);
 //  }
 
-//  // 5. Insert new options (those without id)
-//  const newOptions = allOptions
-//   .filter((o) => !o.id)
-//   .map((option) => ({
-//    product_id: id,
-//    name: option.variant_name,
-//    option_name: option.option_name,
-//    buying_price: option.buying_price,
-//    selling_price: option.selling_price,
-//    in_stock: Number(option.in_stock),
-//   }));
+//  /** 3) VARIANTS: bulk upsert by wp_variant_id (chunked) */
+//  const varProducts = wooProducts.filter((p) => p.type === "variable");
+//  type VariantRow = {
+//   product_id: string;
+//   name: string;
+//   option_name: string;
+//   buying_price: number;
+//   selling_price: number;
+//   in_stock: number;
+//   wp_variant_id: number;
+//   created_at: string;
+//   updated_at: string;
+//  };
+//  const variantRows: VariantRow[] = [];
 
-//  if (newOptions.length > 0) {
-//   const { error: insertError } = await supabase
-//    .from("product_variants")
-//    .insert(newOptions);
+//  for (const p of varProducts) {
+//   const localProductId = wpToLocalProduct.get(p.id);
+//   if (!localProductId) continue;
 
-//   if (insertError) throw insertError;
+//   const vars = await fetchVariations(p.id);
+
+//   const attrNames = new Set(
+//    vars.flatMap((v) => (v.attributes ?? []).map((a) => a.name))
+//   );
+//   const groupName =
+//    attrNames.size === 1 ? [...attrNames][0] ?? "Variant" : "Variant";
+
+//   for (const v of vars) {
+//    const label =
+//     (v.attributes ?? [])
+//      .map((a) => (a.option ? `${a.name}:${a.option}` : a.name))
+//      .join(" | ") || String(v.id);
+
+//    variantRows.push({
+//     product_id: localProductId,
+//     name: groupName,
+//     option_name:
+//      attrNames.size === 1 ? v.attributes?.[0]?.option ?? String(v.id) : label,
+//     buying_price: 0,
+//     selling_price: toNum(v.price ?? v.regular_price ?? v.sale_price),
+//     in_stock: v.manage_stock ? v.stock_quantity ?? 0 : 0,
+//     wp_variant_id: v.id,
+//     created_at: nowIso(),
+//     updated_at: nowIso(),
+//    });
+//   }
 //  }
 
-//  return data;
-// };
+//  if (variantRows.length) {
+//   const VAR_CHUNK = 400;
+//   for (const pack of chunk(variantRows, VAR_CHUNK)) {
+//    const { error } = await supabase.from("product_variants").upsert(pack, {
+//     onConflict: "wp_variant_id",
+//    });
+//    if (error) throw error;
 
-// export async function deleteProducts(ids: IdType[]) {
-//  const response = await supabase.from("products").delete().in("id", ids);
+//    await sleep(10);
+//   }
+//  }
 
-//  if (response.error) throw new Error(response.error.message);
+//  /** 3b) remove stale variants */
+//  if (varProducts.length) {
+//   const localVarProducts = varProducts
+//    .map((p) => wpToLocalProduct.get(p.id))
+//    .filter((id): id is string => Boolean(id));
 
-//  return response;
+//   const { data: existingRows, error: exErr } = await supabase
+//    .from("product_variants")
+//    .select("id, wp_variant_id, product_id")
+//    .in("product_id", localVarProducts);
+//   if (exErr) throw exErr;
+
+//   const desiredIds = new Set(variantRows.map((r) => r.wp_variant_id));
+//   const toDeleteIds =
+//    (existingRows ?? [])
+//     .filter(
+//      (row) => row.wp_variant_id && !desiredIds.has(row.wp_variant_id as number)
+//     )
+//     .map((row) => row.id as string) ?? [];
+
+//   const DEL_CHUNK = 500;
+//   for (const pack of chunk(toDeleteIds, DEL_CHUNK)) {
+//    if (!pack.length) continue;
+
+//    const { error } = await supabase
+//     .from("product_variants")
+//     .delete()
+//     .in("id", pack);
+//    if (error) throw error;
+//   }
+//  }
+
+//  /** 4) CATEGORY LINKS: bulk upsert links, then remove stale (chunked) */
+//  type LinkRow = {
+//   product_id: string;
+//   category_id: string;
+//   created_at: string;
+//   updated_at: string;
+//  };
+//  const linkRows: LinkRow[] = [];
+
+//  for (const p of wooProducts) {
+//   const localPid = wpToLocalProduct.get(p.id);
+//   if (!localPid) continue;
+
+//   const wpCatIds = (p.categories ?? []).map((c) => c.id);
+//   const localCatIds = wpCatIds
+//    .map((wid) => wpCatToLocal.get(wid))
+//    .filter((id): id is string => Boolean(id));
+
+//   for (const cid of localCatIds) {
+//    linkRows.push({
+//     product_id: localPid,
+//     category_id: cid,
+//     created_at: nowIso(),
+//     updated_at: nowIso(),
+//    });
+//   }
+//  }
+
+//  if (linkRows.length) {
+//   const LINK_CHUNK = 800;
+//   for (const pack of chunk(linkRows, LINK_CHUNK)) {
+//    const { error } = await supabase.from("product_categories").upsert(pack, {
+//     onConflict: "product_id,category_id",
+//    });
+//    if (error) throw error;
+//   }
+//  }
+
+//  // remove stale links for synced products
+//  const localProductIds = Array.from(wpToLocalProduct.values());
+//  if (localProductIds.length) {
+//   const { data: existingLinks, error: linkErr } = await supabase
+//    .from("product_categories")
+//    .select("product_id, category_id")
+//    .in("product_id", localProductIds);
+//   if (linkErr) throw linkErr;
+
+//   const desiredKey = new Set(
+//    linkRows.map((r) => `${r.product_id}::${r.category_id}`)
+//   );
+//   const toDelete = (existingLinks ?? []).filter(
+//    (row) => !desiredKey.has(`${row.product_id}::${row.category_id}`)
+//   );
+
+//   const DEL_CHUNK = 500;
+//   for (const pack of chunk(toDelete, DEL_CHUNK)) {
+//    if (!pack.length) continue;
+
+//    await Promise.all(
+//     pack.map((r) =>
+//      supabase
+//       .from("product_categories")
+//       .delete()
+//       .eq("product_id", r.product_id as string)
+//       .eq("category_id", r.category_id as string)
+//     )
+//    ).then((resList) => {
+//     const err = resList.find((r) => r.error)?.error;
+//     if (err) throw err;
+//    });
+//   }
+//  }
+
+//  /** 5) Primary category (optional): set only if empty */
+//  if (setPrimaryCategory) {
+//   const { data: needPrimary, error: priErr } = await supabase
+//    .from("products")
+//    .select("id, category_id")
+//    .is("category_id", null)
+//    .in("id", localProductIds);
+//   if (priErr) throw priErr;
+
+//   if (needPrimary?.length) {
+//    const { data: linkMap, error: lmErr } = await supabase
+//     .from("product_categories")
+//     .select("product_id, category_id")
+//     .in(
+//      "product_id",
+//      needPrimary.map((p) => p.id as string)
+//     );
+//    if (lmErr) throw lmErr;
+
+//    const firstCatByProduct = new Map<string, string>();
+//    for (const l of linkMap ?? []) {
+//     const pid = l.product_id as string;
+//     if (!firstCatByProduct.has(pid))
+//      firstCatByProduct.set(pid, l.category_id as string);
+//    }
+
+//    const updates = Array.from(firstCatByProduct.entries()).map(
+//     ([id, category_id]) => ({ id, category_id })
+//    );
+
+//    const UP_CHUNK = 250;
+//    for (const pack of chunk(updates, UP_CHUNK)) {
+//     const results = await Promise.all(
+//      pack.map((u) =>
+//       supabase
+//        .from("products")
+//        .update({ category_id: u.category_id })
+//        .eq("id", u.id)
+//      )
+//     );
+//     const err = results.find((r) => r.error)?.error;
+//     if (err) throw err;
+//    }
+//   }
+//  }
+
+//  return {
+//   productsSeen: wooProducts.length,
+//   productsUpdated: updateRows.length + renameTargets.length,
+//   productsInserted: insertRows.length,
+//   variantsPrepared: variantRows.length,
+//   linksPrepared: linkRows.length,
+//  };
 // }

@@ -104,3 +104,17 @@ export const UUID_REGEX =
 export function isUuid(value: unknown): value is UuidString {
  return typeof value === "string" && UUID_REGEX.test(value);
 }
+
+export function clampText(
+ input: string,
+ limit = 380,
+ suffix = "… more"
+): string {
+ if (input.length <= limit) return input;
+ const keep = Math.max(0, limit - suffix.length);
+ return input.slice(0, keep).trimEnd() + suffix;
+}
+
+export function sleep(ms: number) {
+ return new Promise((r) => setTimeout(r, ms));
+}

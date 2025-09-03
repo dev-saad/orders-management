@@ -26,6 +26,7 @@ const productData = `
           total_cost,
           profit
         )`;
+
 export async function getProducts({
  page = 1,
  pageSize = 40,
@@ -35,21 +36,62 @@ export async function getProducts({
 }) {
  const supabase = await createClient();
 
- const noPaging = page <= 0 || pageSize <= 0; // 👈 special case: fetch all
+ const noPaging = page <= 0 || pageSize <= 0;
  const fromItem = (page - 1) * pageSize;
  const toItem = fromItem + pageSize - 1;
 
+ // 0) If we got a category filter, resolve it to a category UUID
+ let categoryIdToFilter: string | null = null;
+
+ if (category) {
+  if (isUuid(category)) {
+   categoryIdToFilter = category;
+  } else {
+   const { data: catRow, error: catErr } = await supabase
+    .from("categories")
+    .select("id")
+    .eq("slug", category)
+    .single();
+
+   if (catErr || !catRow) {
+    // slug not found → no products
+    return { rows: [], total: 0, totalPages: 1 };
+   }
+   categoryIdToFilter = catRow.id as string;
+  }
+ }
+
+ // 1) If filtering by category, first fetch product ids from the join table
+ let productIdsToKeep: string[] | null = null;
+
+ if (categoryIdToFilter) {
+  const { data: links, error: linkErr } = await supabase
+   .from("product_categories")
+   .select("product_id")
+   .eq("category_id", categoryIdToFilter);
+
+  if (linkErr) throw new Error(linkErr.message);
+  console.log(links);
+  const ids = (links ?? []).map((l) => l.product_id as string);
+  if (ids.length === 0) {
+   return { rows: [], total: 0, totalPages: 1 };
+  }
+  productIdsToKeep = ids;
+ }
+
+ // 2) Base products query (no joins → types stay aligned)
  let query = supabase
   .from("products")
   .select(productData, { count: "estimated" })
-
   .order("product_code", { ascending: true });
 
+ // search by product code or name
  if (customFormatChecker(PRODUCT_CODE_RE, searchTerm)) {
   query = query.eq("product_code", searchTerm.toUpperCase());
  } else {
   query = query.ilike("name", `%${searchTerm}%`);
  }
+
  // date filters
  if (dateRange.from && dateRange.to) {
   query = query
@@ -57,15 +99,14 @@ export async function getProducts({
    .lte("created_at", new Date(dateRange.to).toISOString());
  }
 
- // only apply range when paging
- if (!noPaging) {
-  query = query.range(fromItem, toItem);
+ // apply category filter via IN(id)
+ if (productIdsToKeep) {
+  query = query.in("id", productIdsToKeep);
  }
 
- console.log(category);
-
- if (!!category && isUuid(category)) {
-  query = query.eq("category_id", category);
+ // paging
+ if (!noPaging) {
+  query = query.range(fromItem, toItem);
  }
 
  const { data, count, error } = await query;
@@ -522,3 +563,109 @@ export const getCategories = async () => {
 
  return categories;
 };
+
+// type WooCategory = { id: number; name: string; slug: string; parent: number };
+// type WooProduct = {
+//  id: number;
+//  name: string;
+//  type: "simple" | "variable" | "grouped" | "external";
+//  price?: string;
+//  regular_price?: string;
+//  sale_price?: string;
+//  manage_stock?: boolean;
+//  stock_quantity?: number | null;
+//  categories?: Array<{ id: number; name: string; slug: string }>;
+// };
+// type WooVariation = {
+//  id: number;
+//  price?: string;
+//  regular_price?: string;
+//  sale_price?: string;
+//  manage_stock?: boolean;
+//  stock_quantity?: number | null;
+//  attributes?: Array<{ id: number; name: string; option?: string }>;
+// };
+
+// /** ---------- helpers ---------- */
+
+// /** retry wrapper around wooFetch to survive transient network / 429s */
+// async function wooRetry<T>(
+//  path: string,
+//  tries = 4,
+//  baseDelay = 450
+// ): Promise<T> {
+//  let lastErr: unknown;
+//  for (let i = 0; i < tries; i++) {
+//   try {
+//    return await wooFetch<T>(path);
+//   } catch (err: any) {
+//    lastErr = err;
+//    const msg = String(err?.message ?? err);
+//    const status = Number(err?.status ?? 0);
+//    const retryable =
+//     msg.includes("fetch failed") ||
+//     msg.includes("ECONNRESET") ||
+//     msg.includes("ENOTFOUND") ||
+//     status === 429 ||
+//     (status >= 500 && status < 600);
+//    if (!retryable || i === tries - 1) break;
+
+//    await sleep(baseDelay * (i + 1));
+//   }
+//  }
+//  throw lastErr;
+// }
+
+// /** pull ALL Woo categories (paged) */
+// export async function fetchAllWooCategories(): Promise<WooCategory[]> {
+//  const perPage = 100;
+//  let page = 1;
+//  const all: WooCategory[] = [];
+
+//  while (true) {
+//   const list = await wooRetry<WooCategory[]>(
+//    `/products/categories?per_page=${perPage}&page=${page}`
+//   );
+//   if (!Array.isArray(list) || list.length === 0) break;
+//   all.push(...list);
+//   if (list.length < perPage) break;
+//   page++;
+//  }
+//  return all;
+// }
+
+// /** pull ALL Woo products (paged) */
+// export async function fetchAllWooProducts(): Promise<WooProduct[]> {
+//  const perPage = 100;
+//  let page = 1;
+//  const all: WooProduct[] = [];
+
+//  while (true) {
+//   const list = await wooRetry<WooProduct[]>(
+//    `/products?per_page=${perPage}&page=${page}&status=publish`
+//   );
+//   if (!Array.isArray(list) || list.length === 0) break;
+//   all.push(...list);
+//   if (list.length < perPage) break;
+//   page++;
+//  }
+//  return all;
+// }
+
+// export async function fetchVariations(
+//  wooProductId: number
+// ): Promise<WooVariation[]> {
+//  return wooRetry<WooVariation[]>(
+//   `/products/${wooProductId}/variations?per_page=100`
+//  );
+// }
+
+// /** ---------- MAIN ACTION ---------- */
+// /**
+//  * Sync Woo → Supabase (idempotent, robust)
+//  * - Upsert categories
+//  * - Attach + UPDATE existing products; INSERT new products one-by-one
+//  * - Upsert variants by wp_variant_id (update if changed)
+//  * - Sync product_categories links (add missing, remove stale)
+//  * - Optionally set primary category on products.category_id (if empty)
+//  */
