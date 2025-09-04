@@ -1,24 +1,23 @@
 // lib/woocommerce/mappers.ts
-import { WooProduct, WooVariation } from "./schemas";
+import { WooProduct, WooVariation } from "../schemas/woocommerceShemas";
 
 export type LocalProduct = {
  id?: string;
  name: string;
- buying_price: number; // you may default/compute
+ buying_price: number;
  selling_price: number;
  packaging_cost: number;
  extra_cost: number;
  in_stock: number;
  wp_product_id?: number | null;
- // add fields if you have more (sku, images, etc.)
 };
 
 export type LocalVariant = {
  id?: string;
  product_id?: string;
- name: string; // attribute name, e.g. "Size"
- option_name: string; // attribute option, e.g. "L"
- buying_price: number; // default to product price if not known
+ name: string;
+ option_name: string;
+ buying_price: number;
  selling_price: number;
  in_stock: number;
  wp_variant_id?: number | null;
@@ -31,7 +30,7 @@ export function wooToLocalProduct(p: WooProduct): LocalProduct {
  const stock = p.manage_stock ? p.stock_quantity ?? 0 : 0;
  return {
   name: p.name,
-  buying_price: 0, // You decide your COGS separately
+  buying_price: 0,
   selling_price: sp,
   packaging_cost: 0,
   extra_cost: 0,
@@ -59,7 +58,7 @@ export function wooVarToLocalVariants(
  });
 }
 
-/** Local → Woo (create/update). Keep it simple for now. */
+/** Local → Woo (simple product). Keep minimal for now */
 export function localToWooProduct(input: LocalProduct) {
  return {
   name: input.name,

@@ -1,50 +1,19 @@
+// lib/server/woocommerce/syncOne.ts
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
-import { wooFetch } from "@/lib/woocommerce/client";
-
-// ---- Minimal Woo shapes ----
-type WooCategory = { id: number; name: string; slug: string; parent: number };
-type WooProduct = {
- id: number;
- name: string;
- type: "simple" | "variable" | "grouped" | "external";
- price?: string;
- regular_price?: string;
- sale_price?: string;
- manage_stock?: boolean;
- stock_quantity?: number | null;
- categories?: Array<{ id: number; name: string; slug: string }>;
-};
-type WooVariation = {
- id: number;
- price?: string;
- regular_price?: string;
- sale_price?: string;
- manage_stock?: boolean;
- stock_quantity?: number | null;
- attributes?: Array<{ id: number; name: string; option?: string }>;
-};
+import {
+ fetchWooCategory,
+ fetchWooProduct,
+ fetchWooVariations,
+} from "@/lib/server/woocommerce/fetchers";
+import { createServiceClient, getSystemUserId } from "@/lib/supabase/service";
 
 const toNum = (s?: string | null) => (s ? Number(s) : 0);
 const nowIso = () => new Date().toISOString();
 
-// --------- single fetchers ---------
-async function fetchWooProduct(id: number): Promise<WooProduct> {
- return wooFetch<WooProduct>(`/products/${id}`);
-}
-async function fetchWooVariations(productId: number): Promise<WooVariation[]> {
- return wooFetch<WooVariation[]>(
-  `/products/${productId}/variations?per_page=100`
- );
-}
-async function fetchWooCategory(id: number): Promise<WooCategory> {
- return wooFetch<WooCategory>(`/products/categories/${id}`);
-}
-
-// --------- CATEGORY helpers ---------
+/** CATEGORY helpers */
 export async function upsertWooCategoryById(wpCategoryId: number) {
- const supabase = await createClient();
+ const supabase = createServiceClient();
  const c = await fetchWooCategory(wpCategoryId);
 
  const row = {
@@ -56,15 +25,14 @@ export async function upsertWooCategoryById(wpCategoryId: number) {
   updated_at: nowIso(),
  };
 
- const { error } = await supabase.from("categories").upsert(row, {
-  onConflict: "wp_category_id",
- });
+ const { error } = await supabase
+  .from("categories")
+  .upsert(row, { onConflict: "wp_category_id" });
  if (error) throw error;
 }
 
 export async function deleteWooCategoryById(wpCategoryId: number) {
- const supabase = await createClient();
- // delete category by wp id; FK on product_categories should cascade or we delete links separately
+ const supabase = createServiceClient();
  const { error } = await supabase
   .from("categories")
   .delete()
@@ -72,10 +40,9 @@ export async function deleteWooCategoryById(wpCategoryId: number) {
  if (error) throw error;
 }
 
-// --------- PRODUCT helpers ---------
+/** PRODUCT helpers */
 export async function deleteWooProductById(wpProductId: number) {
- const supabase = await createClient();
- // Deleting the product should cascade to product_variants and product_categories if your FKs are set with ON DELETE CASCADE
+ const supabase = createServiceClient();
  const { error } = await supabase
   .from("products")
   .delete()
@@ -84,29 +51,30 @@ export async function deleteWooProductById(wpProductId: number) {
 }
 
 export async function upsertWooProductById(wpProductId: number) {
- const supabase = await createClient();
+ const supabase = createServiceClient();
+ const SYSTEM_USER_ID = getSystemUserId();
 
- // 1) Fetch product (and variations if needed)
+ // 1) fetch product
  const p = await fetchWooProduct(wpProductId);
 
- // 2) Ensure all referenced categories exist locally (by wp_category_id)
+ // 2) ensure categories exist
  const categories = p.categories ?? [];
  if (categories.length) {
   const catRows = categories.map((c) => ({
    name: c.name,
    slug: c.slug,
    wp_category_id: c.id,
-   parent_wp_category_id: null as number | null, // Woo category from product payload doesn’t include parent here
+   parent_wp_category_id: null as number | null,
    created_at: nowIso(),
    updated_at: nowIso(),
   }));
-  const { error: catErr } = await supabase.from("categories").upsert(catRows, {
-   onConflict: "wp_category_id",
-  });
+  const { error: catErr } = await supabase
+   .from("categories")
+   .upsert(catRows, { onConflict: "wp_category_id" });
   if (catErr) throw catErr;
  }
 
- // Build base product fields
+ // 3) update existing or insert new
  const base = {
   name: p.name,
   buying_price: 0,
@@ -119,8 +87,6 @@ export async function upsertWooProductById(wpProductId: number) {
   updated_at: nowIso(),
  };
 
- // 3) Upsert product by wp_product_id
- // Try update first (avoid touching product_code trigger)
  const { data: existing, error: findErr } = await supabase
   .from("products")
   .select("id, name")
@@ -131,7 +97,6 @@ export async function upsertWooProductById(wpProductId: number) {
  let localProductId: string;
 
  if (existing) {
-  // Update numbers/stock; then try to rename (handle unique collision)
   const { error: updErr } = await supabase
    .from("products")
    .update(base)
@@ -145,14 +110,16 @@ export async function upsertWooProductById(wpProductId: number) {
     .from("products")
     .update({ name: p.name, updated_at: nowIso() })
     .eq("id", existing.id);
-   // If name unique, keep old name; we still synced numbers/stock.
    if (renameErr && String(renameErr.code) !== "23505") throw renameErr;
   }
-
   localProductId = existing.id as string;
  } else {
-  // Insert new one (one-by-one so product_code trigger is safe)
-  const insertRow = { ...base, wp_product_id: p.id, created_at: nowIso() };
+  const insertRow = {
+   ...base,
+   wp_product_id: p.id,
+   created_at: nowIso(),
+   user_id: SYSTEM_USER_ID, // 👈 stamp system user
+  };
   const { data: ins, error: insErr } = await supabase
    .from("products")
    .insert(insertRow)
@@ -162,21 +129,22 @@ export async function upsertWooProductById(wpProductId: number) {
   localProductId = ins.id as string;
  }
 
- // 4) Variants
+ // 4) variants
  if (p.type === "variable") {
   const vars = await fetchWooVariations(p.id);
+
   const attrNames = new Set(
    vars.flatMap((v) => (v.attributes ?? []).map((a) => a.name))
   );
   const groupName =
    attrNames.size === 1 ? [...attrNames][0] ?? "Variant" : "Variant";
 
-  // Prepare rows and upsert by wp_variant_id
   const vRows = vars.map((v) => {
    const label =
     (v.attributes ?? [])
      .map((a) => (a.option ? `${a.name}:${a.option}` : a.name))
      .join(" | ") || String(v.id);
+
    return {
     product_id: localProductId,
     name: groupName,
@@ -188,19 +156,18 @@ export async function upsertWooProductById(wpProductId: number) {
     wp_variant_id: v.id,
     created_at: nowIso(),
     updated_at: nowIso(),
+    user_id: SYSTEM_USER_ID, // optional audit
    };
   });
 
   if (vRows.length) {
    const { error: vErr } = await supabase
     .from("product_variants")
-    .upsert(vRows, {
-     onConflict: "wp_variant_id",
-    });
+    .upsert(vRows, { onConflict: "wp_variant_id" });
    if (vErr) throw vErr;
   }
 
-  // Remove stale variants that no longer exist
+  // delete stale
   const desiredIds = new Set(vars.map((v) => v.id));
   const { data: existingVar, error: exErr } = await supabase
    .from("product_variants")
@@ -223,8 +190,7 @@ export async function upsertWooProductById(wpProductId: number) {
   }
  }
 
- // 5) Category links (many-to-many)
- // Map Woo category ids to local ids
+ // 5) category links
  const wpIds = categories.map((c) => c.id);
  let catMap = new Map<number, string>();
  if (wpIds.length) {
@@ -238,7 +204,6 @@ export async function upsertWooProductById(wpProductId: number) {
   );
  }
 
- // Desired links
  const desired = new Set(
   categories
    .map((c) => catMap.get(c.id))
@@ -246,7 +211,6 @@ export async function upsertWooProductById(wpProductId: number) {
    .map((cid) => `${localProductId}::${cid}`)
  );
 
- // Existing links
  const { data: existingLinks, error: linkErr } = await supabase
   .from("product_categories")
   .select("product_id, category_id")
@@ -257,7 +221,6 @@ export async function upsertWooProductById(wpProductId: number) {
   (existingLinks ?? []).map((l) => `${l.product_id}::${l.category_id}`)
  );
 
- // Add missing
  const toInsert = [...desired]
   .filter((k) => !existingSet.has(k))
   .map((k) => {
@@ -276,7 +239,6 @@ export async function upsertWooProductById(wpProductId: number) {
   if (insLinkErr) throw insLinkErr;
  }
 
- // Remove stale
  const toRemove = [...existingSet].filter((k) => !desired.has(k));
  for (const key of toRemove) {
   const [, category_id] = key.split("::");
@@ -288,7 +250,7 @@ export async function upsertWooProductById(wpProductId: number) {
   if (delLinkErr) throw delLinkErr;
  }
 
- // 6) (Optional) set primary category if empty, pick first linked
+ // 6) primary category if empty
  const { data: prodRow, error: prErr } = await supabase
   .from("products")
   .select("id, category_id")

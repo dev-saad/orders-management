@@ -1,5 +1,6 @@
 "use server";
 
+import { syncOneProductToWoo } from "@/lib/server/woocommerce/push";
 import { ProductFormInput } from "@/lib/types/productTypes";
 import {
  capitalize,
@@ -455,20 +456,18 @@ export async function upsertProduct({
 }) {
  const supabase = await createClient();
 
- // 1) Upsert main product (insert when id is undefined, update when id is present)
- // NOTE: when id is undefined, upsert acts like insert
+ // 1) Upsert main product
  const { data: productRow, error: productErr } = await supabase
   .from("products")
   .upsert(
    [
     {
-     ...(id ? { id } : null), // undefined => insert, defined => update
+     ...(id ? { id } : null),
      name: product.name,
      buying_price: Number(product.buying_price),
      selling_price: Number(product.selling_price),
      packaging_cost: Number(product.packaging_cost),
      extra_cost: Number(product.extra_cost),
-     // in_stock is only meaningful when there are no variants
      in_stock: Number(product.in_stock ?? 0),
     },
    ],
@@ -483,13 +482,13 @@ export async function upsertProduct({
 
  const productId = productRow.id as string;
 
- // Flatten variant options coming from the form to DB rows
+ // 2) Flatten variant options
  const allOptionRows =
   product.variants?.flatMap((variant) =>
    (variant.options ?? []).map((opt) => ({
-    id: opt.id, // may be undefined for new options (=> insert)
+    id: opt.id, // undefined => insert
     product_id: productId,
-    name: variant.name, // variant "group" name
+    name: variant.name,
     option_name: opt.option_name,
     buying_price: Number(opt.buying_price),
     selling_price: Number(opt.selling_price),
@@ -497,15 +496,12 @@ export async function upsertProduct({
    }))
   ) ?? [];
 
- // 2) Delete options that were removed in the UI (update scenario only)
- // We do this only if the product already existed OR variants were provided.
- // (If it's a brand-new product with no options yet, there's nothing to delete.)
- if (productId) {
+ // 3) Delete removed options
+ {
   const { data: existingOptions, error: fetchErr } = await supabase
    .from("product_variants")
    .select("id")
    .eq("product_id", productId);
-
   if (fetchErr) throw fetchErr;
 
   const incomingIds = new Set(
@@ -514,7 +510,7 @@ export async function upsertProduct({
   const toDelete =
    (existingOptions ?? [])
     .map((r) => r.id as string)
-    .filter((id) => !incomingIds.has(id)) ?? [];
+    .filter((vid) => !incomingIds.has(vid)) ?? [];
 
   if (toDelete.length > 0) {
    const { error: deleteErr } = await supabase
@@ -525,9 +521,7 @@ export async function upsertProduct({
   }
  }
 
- // 3) Upsert all incoming options in one go (insert new + update existing by id)
- //    - Rows with id => update
- //    - Rows without id => insert
+ // 4) Upsert incoming options
  if (allOptionRows.length > 0) {
   const { error: upsertOptsErr } = await supabase
    .from("product_variants")
@@ -535,15 +529,21 @@ export async function upsertProduct({
   if (upsertOptsErr) throw upsertOptsErr;
  }
 
- // IMPORTANT:
- // If you want "in_stock" on the main product to be 0 whenever there are variants,
- // enforce it here after the variant operation (optional, but matches your add behavior):
+ // 5) If there are variants, main in_stock should be 0
  if ((product.variants?.length ?? 0) > 0 && Number(productRow.in_stock) !== 0) {
   const { error: zeroErr } = await supabase
    .from("products")
    .update({ in_stock: 0 })
    .eq("id", productId);
   if (zeroErr) throw new Error(zeroErr.message);
+ }
+
+ // 6) Push to Woo (create/update product + variations + categories)
+ try {
+  await syncOneProductToWoo(productId);
+ } catch (e) {
+  // keep the app functional even if Woo hiccups
+  console.error("Woo push failed:", e);
  }
 
  return { productId, variants: product.variants ?? [] };

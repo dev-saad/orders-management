@@ -103,6 +103,7 @@ export type Database = {
           updated_at: string
           user_id: string
           variants: Json[] | null
+          wp_line_item_id: number | null
         }
         Insert: {
           created_at?: string
@@ -116,6 +117,7 @@ export type Database = {
           updated_at?: string
           user_id?: string
           variants?: Json[] | null
+          wp_line_item_id?: number | null
         }
         Update: {
           created_at?: string
@@ -129,6 +131,7 @@ export type Database = {
           updated_at?: string
           user_id?: string
           variants?: Json[] | null
+          wp_line_item_id?: number | null
         }
         Relationships: [
           {
@@ -170,6 +173,7 @@ export type Database = {
           total: number
           updated_at: string
           user_id: string
+          wp_order_id: number | null
         }
         Insert: {
           created_at?: string
@@ -193,6 +197,7 @@ export type Database = {
           total?: number
           updated_at?: string
           user_id?: string
+          wp_order_id?: number | null
         }
         Update: {
           created_at?: string
@@ -216,6 +221,7 @@ export type Database = {
           total?: number
           updated_at?: string
           user_id?: string
+          wp_order_id?: number | null
         }
         Relationships: [
           {
