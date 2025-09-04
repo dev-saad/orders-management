@@ -18,7 +18,7 @@ import { Row } from "@tanstack/react-table";
 import { EditIcon, EyeIcon, Grid2X2PlusIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useMemo, useRef, useState } from "react";
 import { useReactToPrint } from "react-to-print";
 import { toast } from "sonner";
 import CustomAlertDialog from "../../global/CustomAlertDialog";
@@ -30,9 +30,11 @@ import InvoiceDocument from "./invoice/InvoiceDocument";
 const OrdersContent = ({
  data,
  totalPages,
+ totalItems,
 }: {
  data: OrdersType;
  totalPages: number;
+ totalItems: number;
 }) => {
  const router = useRouter();
  const buildHref = useBuildHref();
@@ -221,7 +223,7 @@ const OrdersContent = ({
 
  /** ---------- Render ---------- */
  return (
-  <div>
+  <Suspense>
    {/* ✅ Do NOT use className="hidden" here */}
    <div
     className="w-0 h-0 opacity-0 fixed top-0 left-0 pointer-events-none"
@@ -398,8 +400,8 @@ const OrdersContent = ({
     ]}
    />
 
-   <CustomPagination totalPages={totalPages} />
-  </div>
+   <CustomPagination totalPages={totalPages} totalItems={totalItems} />
+  </Suspense>
  );
 };
 

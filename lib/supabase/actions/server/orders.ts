@@ -1,10 +1,15 @@
 "use server";
 
 import { Status } from "@/lib/enums/orderEnums";
+import {
+ syncWooStockForItems,
+ syncWooStockForOrderIds,
+} from "@/lib/server/woocommerce/push"; // 👈 new reusable helper
 import { Json } from "@/lib/types/database";
 import { OrderRow } from "@/lib/types/orderTypes";
 import { ProductType } from "@/lib/types/productTypes";
 import { customFormatChecker, ORDER_INVOICE_RE } from "@/lib/utils";
+import crypto from "crypto";
 import { createClient } from "../../server";
 
 const ordersData = `
@@ -36,7 +41,8 @@ const ordersData = `
     total,
     profit
   )
-  `;
+`;
+
 export const getOrders = async ({
  searchTerm = "",
  dateRange = { from: "", to: "" },
@@ -52,7 +58,7 @@ export const getOrders = async ({
 }) => {
  const supabase = await createClient();
 
- const noPaging = page <= 0 || pageSize <= 0; // 👈 special case: fetch all
+ const noPaging = page <= 0 || pageSize <= 0;
  const fromItem = (page - 1) * pageSize;
  const toItem = fromItem + pageSize - 1;
 
@@ -70,7 +76,6 @@ export const getOrders = async ({
   );
  }
 
- // Conditionally add date filters
  if (dateRange.from && dateRange.to) {
   query = query
    .gte("created_at", new Date(dateRange.from).toISOString())
@@ -119,73 +124,34 @@ export const getBulkOrdersById = async (id: string[]) => {
  return data;
 };
 
-// export async function createOrder({
-//  customerId,
-//  products,
-//  status,
-//  deliveryAddress,
-//  deliveryCity,
-// }: {
-//  customerId: string;
-//  products: {
-//   productId: ProductType["id"];
-//   quantity: number;
-//   variants?: Json[];
-//  }[];
-//  status: OrderRow["status"];
-//  deliveryAddress: string;
-//  deliveryCity: string;
-// }) {
-//  const supabase = await createClient();
-
-//  console.log("Creating order:", {
-//   customerId,
-//   products,
-//   status,
-//   deliveryAddress,
-//   deliveryCity,
-//  });
-//  const { data: order, error: orderError } = await supabase
-//   .from("orders")
-//   .insert({
-//    customer_id: customerId,
-//    status,
-//    delivery_city: deliveryCity,
-//    delivery_address: deliveryAddress,
-//   })
-//   .select()
-//   .single();
-
-//  if (orderError) throw new Error(orderError.message);
-
-//  const orderItems = products.map((p) => ({
-//   order_id: order.id,
-//   product_id: p.productId,
-//   quantity: p.quantity,
-//   variants: p.variants,
-//  }));
-
-//  const { error: itemsError } = await supabase
-//   .from("order_items")
-//   .insert(orderItems);
-
-//  if (itemsError)
-//   throw new Error(
-//    itemsError.message ?? "There seems to be a problem. Please try again later"
-//   );
-
-//  //  return order;
-// }
-
 export async function deleteOrders(ids: string[]) {
  const supabase = await createClient();
 
- const { data, error } = await supabase.from("orders").delete().in("id", ids);
+ // snapshot affected items BEFORE delete (so we know which products/variants to sync after)
+ const { data: snapshot, error: snapErr } = await supabase
+  .from("order_items")
+  .select("product_id, variants")
+  .in("order_id", ids);
+ if (snapErr) throw snapErr;
 
+ const { data, error } = await supabase.from("orders").delete().in("id", ids);
  if (error)
   throw new Error(
    error.message ?? "There seems to be a problem. Please try again later"
   );
+
+ // push stock after triggers have adjusted it
+ try {
+  const slim =
+   (snapshot ?? []).map((r) => ({
+    product_id: r.product_id as string,
+    variants: (r.variants as Json[] | null) ?? null,
+   })) ?? [];
+  if (slim.length) await syncWooStockForItems(slim);
+ } catch {
+  /* keep order delete success even if Woo update fails */
+ }
+
  return data;
 }
 
@@ -226,26 +192,43 @@ export const updateOrder = async (
    .eq("order_id", id);
   if (deleteError) throw new Error(deleteError.message);
 
-  const orderItems = order?.products?.map((p) => ({
-   id: p.id ?? crypto.randomUUID(),
-   order_id: id,
-   product_id: p.productId,
-   quantity: p.quantity,
-   variants: p.variants,
-  }));
+  const orderItems =
+   order?.products?.map((p) => ({
+    id: p.id ?? crypto.randomUUID(),
+    order_id: id,
+    product_id: p.productId,
+    quantity: p.quantity,
+    variants: p.variants,
+   })) ?? [];
 
   const { error: itemsError } = await supabase
    .from("order_items")
    .upsert(orderItems);
-
   if (itemsError) throw new Error(itemsError.message);
+
+  // sync stock for items we just wrote
+  try {
+   await syncWooStockForItems(
+    orderItems.map((i) => ({
+     product_id: i.product_id,
+     variants: i.variants ?? null,
+    }))
+   );
+  } catch {
+   /* don't block UI if Woo hiccups */
+  }
+ } else if (order.status) {
+  // status-only change can also affect stock → sync everything in this order
+  try {
+   await syncWooStockForOrderIds([id]);
+  } catch {}
  }
 
  return data;
 };
 
 export async function upsertOrder({
- id, // optional: if provided -> update, else -> insert
+ id,
  customerId,
  products,
  status,
@@ -262,10 +245,10 @@ export async function upsertOrder({
  id?: string;
  customerId: string;
  products: {
-  id?: string | undefined; // order_item id (optional)
+  id?: string | undefined;
   productId: ProductType["id"];
   quantity: number;
-  variants?: Json[]; // as in your current code
+  variants?: Json[];
  }[];
  status: OrderRow["status"];
  deliveryAddress: string;
@@ -295,17 +278,14 @@ export async function upsertOrder({
   note,
  };
 
- // Insert or update the order row, returning the row (with id)
  const { data: order, error: orderError } = await supabase
   .from("orders")
-  .upsert(orderPayload) // upsert by primary key id
+  .upsert(orderPayload)
   .select()
   .single();
-
  if (orderError) throw new Error(orderError.message);
 
- // Rebuild items exactly like your update path (delete then (up)insert)
- // Safe on insert (no rows to delete), correct on update.
+ // replace items
  const { error: deleteError } = await supabase
   .from("order_items")
   .delete()
@@ -313,20 +293,28 @@ export async function upsertOrder({
  if (deleteError) throw new Error(deleteError.message);
 
  const orderItems = products.map((p) => ({
-  id: p.id ?? crypto.randomUUID(), // keep same behavior as your update()
-  order_id: order.id,
-  product_id: p.productId,
+  id: p.id ?? crypto.randomUUID(),
+  order_id: order.id as string,
+  product_id: p.productId as string,
   quantity: p.quantity,
-  variants: p.variants,
+  variants: p.variants ?? null,
  }));
 
  const { error: itemsError } = await supabase
   .from("order_items")
   .upsert(orderItems);
-
  if (itemsError) throw new Error(itemsError.message);
 
- return order; // consistent return
+ // push stock for the items in this order
+ try {
+  await syncWooStockForItems(
+   orderItems.map((i) => ({ product_id: i.product_id, variants: i.variants }))
+  );
+ } catch {
+  /* ignore Woo error here */
+ }
+
+ return order;
 }
 
 export const updateOrderStatus = async (
@@ -337,13 +325,15 @@ export const updateOrderStatus = async (
 
  const { data, error } = await supabase
   .from("orders")
-  .update({
-   status,
-  })
+  .update({ status })
   .eq("id", id)
   .select();
-
  if (error) throw new Error(error.message);
+
+ // status changes can adjust stock via triggers → sync
+ try {
+  await syncWooStockForOrderIds([id]);
+ } catch {}
 
  return data;
 };
@@ -356,13 +346,15 @@ export const updateBulkOrderStatus = async (
 
  const { data, error } = await supabase
   .from("orders")
-  .update({
-   status,
-  })
+  .update({ status })
   .in("id", id)
   .select();
-
  if (error) throw new Error(error.message);
+
+ // sync all touched orders
+ try {
+  await syncWooStockForOrderIds(id);
+ } catch {}
 
  return data;
 };
@@ -375,13 +367,14 @@ export const updateOrderSteadfastId = async (
 
  const { data, error } = await supabase
   .from("orders")
-  .update({
-   steadfast_id,
-  })
+  .update({ steadfast_id })
   .eq("id", id)
   .select();
-
  if (error) throw new Error(error.message);
+
+ // (Usually no stock change here; skip to avoid extra Woo calls)
+ // If you really want to force-sync anyway, uncomment:
+ // try { await syncWooStockForOrderIds([id]); } catch {}
 
  return data;
 };

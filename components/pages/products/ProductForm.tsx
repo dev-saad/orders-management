@@ -52,6 +52,7 @@ const ProductForm = ({ id, product, type = "default", className }: Props) => {
    // when editing, we use provided product values; otherwise, keep your original defaults
    id: product?.id ?? undefined,
    name: product?.name ?? "",
+   alternative_name: product?.alternative_name ?? "",
    buying_price: product?.buying_price ?? 0,
    selling_price: product?.selling_price ?? 0,
    packaging_cost: product?.packaging_cost ?? 0,
@@ -162,11 +163,24 @@ const ProductForm = ({ id, product, type = "default", className }: Props) => {
      render={({ field }) => (
       <InputWithLabel
        id="productName"
-       label="Product name"
+       label="Product name (Wordpress)"
        placeholder="What is your product name?"
        field={field}
-       mainClass="@md:col-span-2"
+       mainClass=""
        required
+      />
+     )}
+    />
+    <FormField
+     control={form.control}
+     name="alternative_name"
+     render={({ field }) => (
+      <InputWithLabel
+       id="alternativeProductName"
+       label="Alternative Product name"
+       placeholder="What is your product alternative name?"
+       field={field}
+       mainClass=""
       />
      )}
     />

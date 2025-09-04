@@ -464,6 +464,7 @@ export async function upsertProduct({
     {
      ...(id ? { id } : null),
      name: product.name,
+     alternative_name: product.alternative_name,
      buying_price: Number(product.buying_price),
      selling_price: Number(product.selling_price),
      packaging_cost: Number(product.packaging_cost),
@@ -669,3 +670,26 @@ export const getCategories = async () => {
 //  * - Sync product_categories links (add missing, remove stale)
 //  * - Optionally set primary category on products.category_id (if empty)
 //  */
+
+export async function addStockForProducts(productIds: string[], delta: number) {
+ const supabase = await createClient();
+ if (!productIds?.length) return { updated_products: 0, updated_variants: 0 };
+
+ // allow negative delta for corrections; DB guards against < 0
+ const safeDelta = Number.isFinite(delta) ? Number(delta) : 0;
+
+ const { data, error } = await supabase.rpc("add_stock_for_products", {
+  p_ids: productIds,
+  p_delta: safeDelta,
+ });
+
+ if (error) throw new Error(error.message);
+
+ // function returns a single row
+ const row =
+  Array.isArray(data) && data[0]
+   ? (data[0] as { updated_products: number; updated_variants: number })
+   : { updated_products: 0, updated_variants: 0 };
+
+ return row;
+}

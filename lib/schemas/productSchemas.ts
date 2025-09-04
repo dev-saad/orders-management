@@ -24,6 +24,7 @@ const VariantSchema = z.object({
 export const ProductSchema = z.object({
  id: z.string().optional(),
  name: z.string().min(0, "Your product name is required"),
+ alternative_name: z.string().optional(),
  buying_price: z.coerce.number().min(0, "Buying price is required"),
  selling_price: z.coerce.number().min(1, "Selling price is required"),
  packaging_cost: z.coerce.number().min(0, "Packaging cost is required"),

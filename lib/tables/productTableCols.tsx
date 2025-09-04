@@ -43,6 +43,18 @@ export const productColumns: ColumnDef<ProductRow, unknown>[] = [
  {
   accessorKey: "name",
   header: "Product Name",
+  cell: ({ row }) => {
+   const name = row.original.name;
+   const alternativeName = row.original.alternative_name;
+   return (
+    <div>
+     <p>
+      {name}
+      {!!alternativeName && ` / ${alternativeName}`}
+     </p>
+    </div>
+   );
+  },
  },
  {
   accessorKey: "selling_price",

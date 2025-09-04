@@ -1,8 +1,20 @@
+// components/pages/products/ProductsContent.tsx
 "use client";
 
 import CustomPagination from "@/components/global/CustomPagination";
+import InputWithLabel from "@/components/global/InputWithLabel";
+import { Button, buttonVariants } from "@/components/ui/button"; // 👈 use Button
+import {
+ Dialog,
+ DialogContent,
+ DialogHeader,
+ DialogTitle,
+} from "@/components/ui/dialog";
 import { useBuildHref } from "@/hooks/useBuildHref";
-import { deleteProducts } from "@/lib/supabase/actions/server/products";
+import {
+ addStockForProducts,
+ deleteProducts,
+} from "@/lib/supabase/actions/server/products"; // 👈 new
 import { productColumns } from "@/lib/tables/productTableCols";
 import {
  CategoriesType,
@@ -13,45 +25,72 @@ import { cn } from "@/lib/utils";
 import { PackagePlus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import DeleteAlertDialog from "../../global/CustomAlertDialog";
 import { DataTable, DataTableHeader } from "../../global/DataTable";
 import Filters from "../../global/Filters";
-import { buttonVariants } from "../../ui/button";
 
 const ProductsContent = ({
  data,
  totalPages,
  categories,
+ totalItems,
 }: {
  data: ProductsType;
  categories: CategoriesType;
  totalPages: number;
+ totalItems: number;
 }) => {
  const router = useRouter();
  const buildHref = useBuildHref();
+ const [isPending, startTransition] = useTransition();
 
  // selected rows from DataTable (bulk actions)
  const [selectedRows, setSelectedRows] = useState<string[]>([]);
 
- // context-menu delete flow (single or multi)
- const [selectedOrderIds, setSelectedOrderIds] = useState<string[]>([]);
+ // context-menu flows
+ const [selectedProductIds, setSelectedProductIds] = useState<string[]>([]);
  const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
+ const [openStockDialog, setOpenStockDialog] = useState(false);
+
+ // add-stock dialog state
+ const [addQty, setAddQty] = useState<number>(0);
+
  const categoryOptions = categories.map((category) => ({
   label: category.name,
   value: category.id,
  }));
 
+ async function handleAddStock() {
+  const ids = selectedProductIds.length ? selectedProductIds : selectedRows;
+  if (!ids.length) {
+   toast.error("Select at least one product.");
+   return;
+  }
+  const qty = Number(addQty);
+  if (!Number.isFinite(qty) || qty === 0) {
+   toast.error("Enter a non-zero quantity to add.");
+   return;
+  }
+
+  toast.loading("Updating stock…", { id: "add-stock" });
+  try {
+   await addStockForProducts(ids, qty);
+   toast.success("Stock updated.", { id: "add-stock" });
+   setOpenStockDialog(false);
+   setAddQty(0);
+   setSelectedProductIds([]);
+   startTransition(() => router.refresh());
+  } catch (e) {
+   toast.error(e instanceof Error ? e.message : "Failed to update stock.", {
+    id: "add-stock",
+   });
+  }
+ }
+
  return (
   <div>
-   {/* <Button
-    type="submit"
-    onClick={async () =>
-     await syncWooNow({ setPrimaryCategory: true, onlyUnsetPrimary: true })
-    }>
-    Sync Woo → Supabase
-   </Button> */}
    <DataTableHeader>
     <Filters
      className="w-full"
@@ -62,13 +101,7 @@ const ProductsContent = ({
         kind: "select",
         name: "category",
         label: "Category",
-        options: [
-         {
-          label: "All",
-          value: "all",
-         },
-         ...categoryOptions,
-        ],
+        options: [{ label: "All", value: "all" }, ...categoryOptions],
        },
       ],
      }}
@@ -83,7 +116,7 @@ const ProductsContent = ({
     </Link>
    </DataTableHeader>
 
-   {/* Context-menu Delete: confirm then run */}
+   {/* Delete confirm */}
    <DeleteAlertDialog
     title="Are you sure?"
     subtitle="Once you delete, you can't recover the product(s)."
@@ -92,15 +125,15 @@ const ProductsContent = ({
     setCustomOpen={setOpenDeleteDialog}
     onClick={async () => {
      try {
-      if (selectedOrderIds.length) {
+      if (selectedProductIds.length) {
        toast.loading(
-        `Deleting ${selectedOrderIds.length > 1 ? "products" : "product"}`,
+        `Deleting ${selectedProductIds.length > 1 ? "products" : "product"}`,
         { id: "delete-product" }
        );
-       await deleteProducts(selectedOrderIds);
+       await deleteProducts(selectedProductIds);
        toast.success(
         `${
-         selectedOrderIds.length > 1 ? "Products" : "Product"
+         selectedProductIds.length > 1 ? "Products" : "Product"
         } deleted successfully`,
         { id: "delete-product" }
        );
@@ -108,11 +141,52 @@ const ProductsContent = ({
      } catch (error) {
       toast.error(error instanceof Error && error.message);
      } finally {
-      setSelectedOrderIds([]);
+      setSelectedProductIds([]);
       router.refresh();
      }
     }}
    />
+
+   {/* Add stock dialog */}
+   <Dialog open={openStockDialog} onOpenChange={setOpenStockDialog}>
+    <DialogContent>
+     <DialogHeader>
+      <DialogTitle>
+       Add stock to selected product
+       {(selectedProductIds.length ?? selectedRows.length) > 1 ? "s" : ""}
+      </DialogTitle>
+     </DialogHeader>
+
+     <div className="space-y-4">
+      <div>
+       <label className="text-sm font-medium">Quantity to add</label>
+       <InputWithLabel
+        id="stock-update-change"
+        type="number"
+        inputMode="numeric"
+        min={-999999}
+        step={1}
+        value={addQty}
+        defaultValue={0}
+        onChange={(e) => setAddQty(Number(e.target.value))}
+        placeholder="e.g. 20"
+       />
+       <p className="text-xs text-muted-foreground mt-1">
+        Positive to add, negative to subtract. Result never goes below 0.
+       </p>
+      </div>
+
+      <div className="flex justify-end gap-2">
+       <Button variant="outline" onClick={() => setOpenStockDialog(false)}>
+        Cancel
+       </Button>
+       <Button onClick={handleAddStock} disabled={isPending}>
+        {isPending ? "Updating…" : "Add stock"}
+       </Button>
+      </div>
+     </div>
+    </DialogContent>
+   </Dialog>
 
    <DataTable<ProductRow, unknown>
     columns={productColumns}
@@ -148,19 +222,24 @@ const ProductsContent = ({
       hidden: selectedRows.length > 1,
      },
      {
+      name: "Add stock", // 👈 fixed label
+      action: async ({ rowIds }) => {
+       setSelectedProductIds(rowIds);
+       setOpenStockDialog(true);
+      },
+     },
+     {
       name: "Delete",
       variant: "destructive",
-      // IMPORTANT: match the new DataTable signature -> action({ rowIds })
       action: async ({ rowIds }) => {
-       // open confirm dialog; deletion is executed in the dialog's onClick
-       setSelectedOrderIds(rowIds);
+       setSelectedProductIds(rowIds);
        setOpenDeleteDialog(true);
       },
      },
     ]}
    />
 
-   <CustomPagination totalPages={totalPages} />
+   <CustomPagination totalPages={totalPages} totalItems={totalItems} />
   </div>
  );
 };

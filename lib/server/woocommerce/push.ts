@@ -1,8 +1,10 @@
 // lib/server/woocommerce/push.ts
 "use server";
 
-import { wooFetch } from "@/lib/client/woocommerce/client";
+import { wooFetch, wooPut } from "@/lib/client/woocommerce/client";
 import { createClient } from "@/lib/supabase/server";
+import { Json } from "@/lib/types/database";
+import { sleep } from "@/lib/utils";
 
 /** Minimal Woo payloads we send/receive */
 type WooProductPayload = {
@@ -294,4 +296,143 @@ export async function syncOneProductToWoo(productId: string) {
    if (saveErr) throw saveErr;
   }
  }
+}
+
+export async function syncWooStockForItems(
+ orderItems: Array<{ product_id: string; variants?: Json[] | null }>
+) {
+ if (!orderItems.length) return;
+
+ const supabase = await createClient();
+
+ // Split items into simple vs variant
+ const variantUuidSet = new Set<string>();
+ const simpleProductIdSet = new Set<string>();
+
+ for (const it of orderItems) {
+  const vList = Array.isArray(it.variants) ? (it.variants as Json[]) : [];
+  const uuid = vList
+   .map((v) => {
+    if (v && typeof v === "object" && "option_value" in v) {
+     const ov = (v as Record<string, unknown>).option_value;
+     if (typeof ov === "string") return ov;
+    }
+    return null;
+   })
+   .find((x): x is string => !!x);
+
+  if (uuid) variantUuidSet.add(uuid);
+  else simpleProductIdSet.add(it.product_id);
+ }
+
+ // Fetch current stock + WP ids
+ type VariantRow = {
+  id: string;
+  wp_variant_id: number | null;
+  in_stock: number;
+  product_id: string;
+ };
+ let variantRows: VariantRow[] = [];
+ if (variantUuidSet.size) {
+  const { data, error } = await supabase
+   .from("product_variants")
+   .select("id, wp_variant_id, in_stock, product_id")
+   .in("id", Array.from(variantUuidSet));
+  if (error) throw error;
+  variantRows = (data ?? []) as unknown as VariantRow[];
+ }
+
+ const parentIds = Array.from(new Set(variantRows.map((v) => v.product_id)));
+ const allSimplePlusParents = Array.from(
+  new Set([...simpleProductIdSet, ...parentIds])
+ );
+
+ type ProductRow = {
+  id: string;
+  wp_product_id: number | null;
+  in_stock: number;
+ };
+ let productRows: ProductRow[] = [];
+ if (allSimplePlusParents.length) {
+  const { data, error } = await supabase
+   .from("products")
+   .select("id, wp_product_id, in_stock")
+   .in("id", allSimplePlusParents);
+  if (error) throw error;
+  productRows = (data ?? []) as unknown as ProductRow[];
+ }
+
+ const productIdToWoo = new Map<
+  string,
+  { wp_product_id: number; in_stock: number }
+ >();
+ for (const p of productRows) {
+  if (typeof p.wp_product_id === "number") {
+   productIdToWoo.set(p.id, {
+    wp_product_id: p.wp_product_id,
+    in_stock: Number(p.in_stock ?? 0),
+   });
+  }
+ }
+
+ // Build Woo update calls
+ const updates: Array<() => Promise<void>> = [];
+
+ // SIMPLE -> /products/:id
+ for (const pid of simpleProductIdSet) {
+  const meta = productIdToWoo.get(pid);
+  if (!meta) continue;
+  const { wp_product_id, in_stock } = meta;
+  updates.push(async () => {
+   await wooPut(`/products/${wp_product_id}`, {
+    manage_stock: true,
+    stock_quantity: Math.max(0, Math.trunc(in_stock)),
+   });
+  });
+ }
+
+ // VARIANTS -> /products/:parentId/variations/:variantId
+ for (const vr of variantRows) {
+  if (!vr.wp_variant_id) continue;
+  const parent = productIdToWoo.get(vr.product_id);
+  if (!parent) continue;
+  updates.push(async () => {
+   await wooPut(
+    `/products/${parent.wp_product_id}/variations/${vr.wp_variant_id}`,
+    {
+     manage_stock: true,
+     stock_quantity: Math.max(0, Math.trunc(Number(vr.in_stock ?? 0))),
+    }
+   );
+  });
+ }
+
+ // Execute in small batches to be gentle on Woo
+ const BATCH = 6;
+ for (let i = 0; i < updates.length; i += BATCH) {
+  const slice = updates.slice(i, i + BATCH);
+  await Promise.allSettled(slice.map((fn) => fn()));
+  await sleep(120);
+ }
+}
+
+/** Convenience: read order_items for these orders and sync all their products’ stock to Woo. */
+export async function syncWooStockForOrderIds(orderIds: string[]) {
+ if (!orderIds?.length) return;
+ const supabase = await createClient();
+
+ const { data, error } = await supabase
+  .from("order_items")
+  .select("product_id, variants")
+  .in("order_id", orderIds);
+ if (error) throw error;
+
+ const items =
+  (data ?? []).map((d) => ({
+   product_id: d.product_id as string,
+   variants: (d.variants as Json[] | null) ?? null,
+  })) ?? [];
+
+ if (!items.length) return;
+ await syncWooStockForItems(items);
 }

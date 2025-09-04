@@ -131,7 +131,9 @@ const OrderForm = ({
     const { disabled, disabledText } = productDisabledInfo(p);
     return {
      value: String(p.id),
-     label: p.name,
+     label: `${p.name}${
+      !!p.alternative_name ? " / " + p.alternative_name : ""
+     }`,
      disabled,
      disabledText,
      ...p,

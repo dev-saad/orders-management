@@ -333,6 +333,7 @@ export type Database = {
       }
       products: {
         Row: {
+          alternative_name: string | null
           buying_price: number
           category_id: string | null
           created_at: string
@@ -350,6 +351,7 @@ export type Database = {
           wp_product_id: number | null
         }
         Insert: {
+          alternative_name?: string | null
           buying_price: number
           category_id?: string | null
           created_at?: string
@@ -367,6 +369,7 @@ export type Database = {
           wp_product_id?: number | null
         }
         Update: {
+          alternative_name?: string | null
           buying_price?: number
           category_id?: string | null
           created_at?: string
@@ -413,6 +416,13 @@ export type Database = {
       _pv_total_cost: {
         Args: { _buy: number; _product_id: string }
         Returns: number
+      }
+      add_stock_for_products: {
+        Args: { p_delta: number; p_ids: string[] }
+        Returns: {
+          updated_products: number
+          updated_variants: number
+        }[]
       }
       check_customer_existence: {
         Args: { p_name: string; p_phone: string }

@@ -20,9 +20,11 @@ import { toast } from "sonner";
 const CustomersContent = ({
  data,
  totalPages,
+ totalItems,
 }: {
  data: CustomersType;
  totalPages: number;
+ totalItems: number;
 }) => {
  const [selectedRows, setSelectedRows] = useState<string[]>([]);
  const router = useRouter();
@@ -115,7 +117,7 @@ const CustomersContent = ({
      },
     ]}
    />
-   <CustomPagination totalPages={totalPages} />
+   <CustomPagination totalPages={totalPages} totalItems={totalItems} />
   </div>
  );
 };

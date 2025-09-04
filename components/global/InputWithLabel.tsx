@@ -53,7 +53,7 @@ interface InputWithLabelProps extends InputHTMLAttributes<HTMLInputElement> {
   disabledText?: string;
  }[];
  optionStyle?: "badge";
- value?: string;
+ value?: string | number;
  //  defaultValue?: string;
  setValue?: (value?: string) => void;
  btnSize?: "default" | "sm" | undefined;
