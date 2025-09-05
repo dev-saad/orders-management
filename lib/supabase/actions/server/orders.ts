@@ -31,7 +31,7 @@ const ordersData = `
   due,
   steadfast_id,
   note,
-  customer:customers (id, name, phone, alternative_phone, address, city),
+  customer:customers!inner(id, name, phone, alternative_phone, address, city),
   order_items (
     id,
     quantity,
@@ -112,7 +112,7 @@ export const getOrders = async ({
  }
 
  const { data, count, error } = await query;
- if (error) throw error;
+ if (error) throw new Error(error.message);
 
  const total = typeof count === "number" ? count : data?.length ?? 0;
  const totalPages = noPaging ? 1 : Math.max(1, Math.ceil(total / pageSizeN));

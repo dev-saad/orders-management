@@ -67,7 +67,7 @@ const Filters = ({
     defaultValue={searchTerm}
     onChange={(e) => {
      const val = e.target.value;
-     startTransition(() => setSearchTerm(val)); // ⬅ shows spinner while page re-renders
+     setSearchTerm(val);
     }}
     placeholder={searchPlaceholder || "Search"}
     disabled={isPending}
