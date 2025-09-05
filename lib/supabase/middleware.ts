@@ -44,6 +44,16 @@ export async function updateSession(request: NextRequest) {
   const url = request.nextUrl.clone();
   url.pathname = "/auth/login";
   return NextResponse.redirect(url);
+ } else if (
+  user &&
+  (request.nextUrl.pathname.startsWith("/user/products") ||
+   request.nextUrl.pathname.startsWith("/user/orders") ||
+   request.nextUrl.pathname.startsWith("/user/customers")) &&
+  !request.nextUrl.searchParams.get("pageSize")
+ ) {
+  const url = request.nextUrl.clone();
+  url.searchParams.set("pageSize", "40");
+  return NextResponse.redirect(url);
  }
 
  // IMPORTANT: You *must* return the supabaseResponse object as it is.
@@ -61,3 +71,9 @@ export async function updateSession(request: NextRequest) {
 
  return supabaseResponse;
 }
+
+export const config = {
+ matcher: [
+  "/((?!_next/static|_next/image|favicon.ico|api|.*\\.(svg|png|jpg|jpeg|gif|webp)$).*)",
+ ],
+};

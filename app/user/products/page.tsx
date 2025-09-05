@@ -4,6 +4,8 @@ import {
  getProducts,
 } from "@/lib/supabase/actions/server/products";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
+import OrderLoading from "../orders/loading";
 
 const Products = async ({
  searchParams,
@@ -18,34 +20,28 @@ const Products = async ({
 }) => {
  const { search, dateRange, page, category, pageSize } = await searchParams;
  const parsedDateRange = dateRange && JSON.parse(decodeURIComponent(dateRange));
- const [categories, products] = await Promise.all([
-  getCategories(),
-  getProducts({
-   searchTerm: search,
-   dateRange: parsedDateRange,
-   page: page || 1,
-   pageSize: pageSize || 40,
-   category: category,
-  }),
- ]);
+ const categories = await getCategories();
+ const products = await getProducts({
+  searchTerm: search,
+  dateRange: parsedDateRange,
+  page: page || 1,
+  pageSize: pageSize || 40,
+  category: category,
+ });
 
- if (!pageSize) {
-  redirect("?pageSize=40");
- }
  if (!products.rows) {
   redirect("orders");
  }
 
- console.log(products.rows);
  return (
-  <>
+  <Suspense fallback={<OrderLoading />}>
    <ProductsContent
     data={products.rows}
     categories={categories}
     totalPages={products.totalPages}
     totalItems={products.total}
    />
-  </>
+  </Suspense>
  );
 };
 

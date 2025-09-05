@@ -11,37 +11,61 @@ export const getCustomers = async ({
  searchTerm = "",
  page = 1,
  pageSize = 40,
+}: {
+ dateRange?: { from?: string; to?: string };
+ searchTerm?: string;
+ page?: number;
+ pageSize?: number;
 } = {}) => {
  const supabase = await createClient();
 
- const noPaging = page <= 0 || pageSize <= 0; // 👈 special case: fetch all
- const fromItem = (page - 1) * pageSize;
- const toItem = fromItem + pageSize - 1;
+ // Decide noPaging from raw values first
+ const rawPage = Number(page);
+ const rawPageSize = Number(pageSize);
+ const noPaging = rawPage <= 0 || rawPageSize <= 0;
 
- let query = supabase.from("customers").select(customerData);
+ // Clamp only when paging is on
+ const pageN = noPaging ? 1 : Math.max(1, rawPage || 1);
+ const pageSizeN = noPaging
+  ? 40
+  : Math.max(1, Math.min(1000, rawPageSize || 40));
 
- if (searchTerm) {
+ const fromItem = (pageN - 1) * pageSizeN;
+ const toItem = fromItem + pageSizeN - 1;
+
+ // Base select + fast planner count + stable ordering
+ let query = supabase
+  .from("customers")
+  .select(customerData, { count: "planned" })
+  .order("created_at", { ascending: false, nullsFirst: false })
+  .order("id", { ascending: false });
+
+ // Search only when there is a non-empty term
+ const term = (searchTerm ?? "").trim();
+ if (term.length > 0) {
   query = query.or(
-   `name.ilike.%${searchTerm}%,city.ilike.%${searchTerm}%,address.ilike.%${searchTerm}%,phone.ilike.%${searchTerm}%`
+   `name.ilike.%${term}%,city.ilike.%${term}%,address.ilike.%${term}%,phone.ilike.%${term}%`
   );
  }
 
- if (dateRange.from && dateRange.to) {
-  query = query
-   .gte("created_at", new Date(dateRange.from).toISOString())
-   .lte("created_at", new Date(dateRange.to).toISOString());
+ // Date bounds independently
+ if (dateRange?.from) {
+  query = query.gte("created_at", new Date(dateRange.from).toISOString());
+ }
+ if (dateRange?.to) {
+  query = query.lte("created_at", new Date(dateRange.to).toISOString());
  }
 
- // only apply range when paging
+ // Apply range only when paging
  if (!noPaging) {
-  query = query.range(fromItem, toItem);
+  query = query.range(fromItem, toItem); // inclusive
  }
 
  const { data, count, error } = await query;
  if (error) throw error;
 
- const total = count ?? data?.length ?? 0;
- const totalPages = noPaging ? 1 : Math.max(1, Math.ceil(total / pageSize));
+ const total = typeof count === "number" ? count : data?.length ?? 0;
+ const totalPages = noPaging ? 1 : Math.max(1, Math.ceil(total / pageSizeN));
 
  return { rows: data ?? [], total, totalPages };
 };

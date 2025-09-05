@@ -37,11 +37,21 @@ export async function getProducts({
 }) {
  const supabase = await createClient();
 
- const noPaging = page <= 0 || pageSize <= 0;
- const fromItem = (page - 1) * pageSize;
- const toItem = fromItem + pageSize - 1;
+ // ✅ use raw numbers to decide noPaging
+ const rawPage = Number(page);
+ const rawPageSize = Number(pageSize);
+ const noPaging = rawPage <= 0 || rawPageSize <= 0;
 
- // 0) If we got a category filter, resolve it to a category UUID
+ // clamp only if we're paging
+ const pageN = noPaging ? 1 : Math.max(1, rawPage || 1);
+ const pageSizeN = noPaging
+  ? 40
+  : Math.max(1, Math.min(1000, rawPageSize || 40));
+
+ const fromItem = (pageN - 1) * pageSizeN;
+ const toItem = fromItem + pageSizeN - 1;
+
+ // 0) resolve category → UUID
  let categoryIdToFilter: string | null = null;
 
  if (category) {
@@ -55,14 +65,13 @@ export async function getProducts({
     .single();
 
    if (catErr || !catRow) {
-    // slug not found → no products
     return { rows: [], total: 0, totalPages: 1 };
    }
    categoryIdToFilter = catRow.id as string;
   }
  }
 
- // 1) If filtering by category, first fetch product ids from the join table
+ // 1) category → product ids
  let productIdsToKeep: string[] | null = null;
 
  if (categoryIdToFilter) {
@@ -72,7 +81,7 @@ export async function getProducts({
    .eq("category_id", categoryIdToFilter);
 
   if (linkErr) throw new Error(linkErr.message);
-  console.log(links);
+
   const ids = (links ?? []).map((l) => l.product_id as string);
   if (ids.length === 0) {
    return { rows: [], total: 0, totalPages: 1 };
@@ -80,17 +89,20 @@ export async function getProducts({
   productIdsToKeep = ids;
  }
 
- // 2) Base products query (no joins → types stay aligned)
+ // 2) base products query
  let query = supabase
   .from("products")
-  .select(productData, { count: "estimated" })
+  .select(productData, { count: "planned" })
   .order("product_code", { ascending: true });
 
- // search by product code or name
- if (customFormatChecker(PRODUCT_CODE_RE, searchTerm)) {
-  query = query.eq("product_code", searchTerm.toUpperCase());
- } else {
-  query = query.ilike("name", `%${searchTerm}%`);
+ // search (avoid ILIKE '%%')
+ const term = (searchTerm ?? "").trim();
+ if (term) {
+  if (customFormatChecker(PRODUCT_CODE_RE, term)) {
+   query = query.eq("product_code", term.toUpperCase());
+  } else {
+   query = query.ilike("name", `%${term}%`);
+  }
  }
 
  // date filters
@@ -100,12 +112,12 @@ export async function getProducts({
    .lte("created_at", new Date(dateRange.to).toISOString());
  }
 
- // apply category filter via IN(id)
+ // category filter via IN(id)
  if (productIdsToKeep) {
   query = query.in("id", productIdsToKeep);
  }
 
- // paging
+ // paging window only when enabled
  if (!noPaging) {
   query = query.range(fromItem, toItem);
  }
@@ -113,21 +125,23 @@ export async function getProducts({
  const { data, count, error } = await query;
  if (error) throw new Error(error.message);
 
- const total = count ?? data?.length ?? 0;
- const totalPages = noPaging ? 1 : Math.max(1, Math.ceil(total / pageSize));
+ const total = typeof count === "number" ? count : data?.length ?? 0;
+ const totalPages = noPaging ? 1 : Math.max(1, Math.ceil(total / pageSizeN));
 
- const formattedData = (data ?? []).map((product) => {
-  const groupedVariants = groupBy(product.variants ?? [], (v) =>
-   v.name.toLowerCase()
-  );
-  const variants = Object.entries(groupedVariants).map(([name, options]) => ({
-   name: capitalize(name),
-   options,
-  }));
-  return { ...product, variants };
- });
+ // variants grouping (unchanged)
+ const formattedData =
+  (data ?? []).map((product) => {
+   const groupedVariants = groupBy(product.variants ?? [], (v) =>
+    (v.name ?? "").toLowerCase()
+   );
+   const variants = Object.entries(groupedVariants).map(([name, options]) => ({
+    name: capitalize(name),
+    options,
+   }));
+   return { ...product, variants };
+  }) ?? [];
 
- return { rows: formattedData ?? [], total, totalPages };
+ return { rows: formattedData, total, totalPages };
 }
 
 export const getProductVariantOptions = async (id: string) => {

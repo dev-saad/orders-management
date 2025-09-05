@@ -1,6 +1,5 @@
 import CustomersContent from "@/components/pages/customers/CustomersContent";
 import { getCustomers } from "@/lib/supabase/actions/server/customers";
-import { redirect } from "next/navigation";
 
 const CustomersPage = async ({
  searchParams,
@@ -17,11 +16,8 @@ const CustomersPage = async ({
  const customers = await getCustomers({
   dateRange: parsedDateRange,
   searchTerm: search,
+  pageSize: pageSize || 40,
  });
-
- if (!pageSize) {
-  redirect("?pageSize=40");
- }
 
  return (
   <CustomersContent

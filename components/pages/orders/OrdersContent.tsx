@@ -253,7 +253,7 @@ const OrdersContent = ({
         options: [
          {
           label: "All",
-          value: "ALL",
+          value: "all",
          },
          ...statusOptions,
         ],

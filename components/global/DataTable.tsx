@@ -619,26 +619,28 @@ export const DataContextMenu = <TData,>({
   <ContextMenuContent>
    {contextMenuItems &&
     contextMenuItems.map((item, index) => (
-     <>
+     <Fragment key={item.id ?? `${item.name}-${index}`}>
       {item.header && (
-       <div key={`header-${item.header}-${index}`}>
+       <div>
         <ContextMenuLabel>{item.header}</ContextMenuLabel>
         <Separator className="mb-1" />
        </div>
       )}
+
       {item.subItems && (
-       <ContextMenuSub key={`${item.name}-${index}`}>
+       <ContextMenuSub>
         <ContextMenuSubTrigger
          className="gap-2"
          hidden={item.hidden && includesContextOpen}>
          {item.name} {includesContextOpen ? "Selected" : ""}
         </ContextMenuSubTrigger>
+
         <ContextMenuSubContent
          className="w-44"
          hidden={item.hidden && includesContextOpen}>
-         {item.subItems.map(({ action, name, hidden }, index) => (
+         {item.subItems.map(({ action, name, hidden }, subIndex) => (
           <ContextMenuItem
-           key={`${name}-${index}`}
+           key={`${item.name}-${name ?? "sub"}-${subIndex}`}
            onClick={() => {
             action?.({ rowIds: finalRowIds, rows: finalRows });
            }}
@@ -649,9 +651,9 @@ export const DataContextMenu = <TData,>({
         </ContextMenuSubContent>
        </ContextMenuSub>
       )}
+
       {!!!item.subItems && (
        <ContextMenuItem
-        key={`${item.name}-${index}`}
         onClick={() => item.action?.({ rowIds: finalRowIds, rows: finalRows })}
         onMouseOver={() => item.hover?.(row)}
         variant={item.variant ?? "default"}
@@ -671,11 +673,8 @@ export const DataContextMenu = <TData,>({
         )}
        </ContextMenuItem>
       )}
-     </>
+     </Fragment>
     ))}
-   {/* <ContextMenuItem onClick={() => copyToClipboard(row.getValue("id"))}>
-    Copy Id
-   </ContextMenuItem> */}
   </ContextMenuContent>
  );
 };

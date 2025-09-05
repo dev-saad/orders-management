@@ -58,43 +58,64 @@ export const getOrders = async ({
 }) => {
  const supabase = await createClient();
 
- const noPaging = page <= 0 || pageSize <= 0;
- const fromItem = (page - 1) * pageSize;
- const toItem = fromItem + pageSize - 1;
+ // Decide noPaging from raw values
+ const rawPage = Number(page);
+ const rawPageSize = Number(pageSize);
+ const noPaging = rawPage <= 0 || rawPageSize <= 0;
+
+ // Clamp only when paging
+ const pageN = noPaging ? 1 : Math.max(1, rawPage || 1);
+ const pageSizeN = noPaging
+  ? 40
+  : Math.max(1, Math.min(1000, rawPageSize || 40));
+
+ const fromItem = (pageN - 1) * pageSizeN;
+ const toItem = fromItem + pageSizeN - 1;
 
  let query = supabase
   .from("orders")
-  .select(ordersData, { count: "estimated" })
-  .order("invoice", { ascending: false });
+  .select(ordersData, { count: "planned" })
+  // stable ordering avoids rows “sliding” between pages
+  .order("invoice", { ascending: false, nullsFirst: false })
+  .order("id", { ascending: false });
 
- if (customFormatChecker(ORDER_INVOICE_RE, searchTerm)) {
-  query = query.eq("invoice", searchTerm.toUpperCase());
- } else {
-  query = query.or(
-   `name.ilike.%${searchTerm}%,city.ilike.%${searchTerm}%,address.ilike.%${searchTerm}%,phone.ilike.%${searchTerm}%`,
-   { referencedTable: "customers" }
-  );
+ // Search only when there is a term
+ const term = (searchTerm ?? "").trim();
+ if (term.length > 0) {
+  if (customFormatChecker(ORDER_INVOICE_RE, term)) {
+   query = query.eq("invoice", term.toUpperCase());
+  } else {
+   // keep your referencedTable OR on customers
+   query = query.or(
+    `name.ilike.%${term}%,city.ilike.%${term}%,address.ilike.%${term}%,phone.ilike.%${term}%`,
+    { referencedTable: "customers" }
+   );
+  }
  }
 
- if (dateRange.from && dateRange.to) {
-  query = query
-   .gte("created_at", new Date(dateRange.from).toISOString())
-   .lte("created_at", new Date(dateRange.to).toISOString());
+ // Date bounds independently
+ if (dateRange?.from) {
+  query = query.gte("created_at", new Date(dateRange.from).toISOString());
+ }
+ if (dateRange?.to) {
+  query = query.lte("created_at", new Date(dateRange.to).toISOString());
  }
 
+ // Status filter (keep exact behavior; guard undefined)
  if (!!status) {
   query = query.eq("status", status);
  }
 
+ // Pagination window only when enabled
  if (!noPaging) {
-  query = query.range(fromItem, toItem);
+  query = query.range(fromItem, toItem); // inclusive
  }
 
  const { data, count, error } = await query;
  if (error) throw error;
 
- const total = count ?? data?.length ?? 0;
- const totalPages = noPaging ? 1 : Math.max(1, Math.ceil(total / pageSize));
+ const total = typeof count === "number" ? count : data?.length ?? 0;
+ const totalPages = noPaging ? 1 : Math.max(1, Math.ceil(total / pageSizeN));
 
  return { rows: data ?? [], total, totalPages };
 };
