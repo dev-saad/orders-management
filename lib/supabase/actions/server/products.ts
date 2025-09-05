@@ -92,7 +92,7 @@ export async function getProducts({
  // 2) base products query
  let query = supabase
   .from("products")
-  .select(productData, { count: "planned" })
+  .select(productData, { count: "exact" })
   .order("product_code", { ascending: true });
 
  // search (avoid ILIKE '%%')
@@ -101,7 +101,7 @@ export async function getProducts({
   if (customFormatChecker(PRODUCT_CODE_RE, term)) {
    query = query.eq("product_code", term.toUpperCase());
   } else {
-   query = query.ilike("name", `%${term}%`);
+   query = query.or(`name.ilike.%${term}%,alternative_name.ilike.%${term}%`);
   }
  }
 
