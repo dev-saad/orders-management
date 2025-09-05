@@ -53,7 +53,7 @@ export default function OrderItem({
 
  // 👀 Watch all lines (so we can compute allocations across the whole form)
  // 👀 watch all lines so we can subtract allocations
-
+ console.log(productList);
  return (
   <Card key={fieldId} className="@md:col-span-2">
    <CardContent

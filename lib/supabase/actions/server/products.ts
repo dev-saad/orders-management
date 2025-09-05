@@ -92,7 +92,7 @@ export async function getProducts({
  // 2) base products query
  let query = supabase
   .from("products")
-  .select(productData, { count: "exact" })
+  .select(productData, { count: "planned" })
   .order("product_code", { ascending: true });
 
  // search (avoid ILIKE '%%')
@@ -143,6 +143,31 @@ export async function getProducts({
 
  return { rows: formattedData, total, totalPages };
 }
+
+export const getAllProducts = async () => {
+ const supabase = await createClient();
+
+ const { data, error } = await supabase
+  .from("products")
+  .select(productData)
+  .order("name", { ascending: true });
+
+ if (error) throw new Error(error.message);
+
+ const formattedData =
+  (data ?? []).map((product) => {
+   const groupedVariants = groupBy(product.variants ?? [], (v) =>
+    (v.name ?? "").toLowerCase()
+   );
+   const variants = Object.entries(groupedVariants).map(([name, options]) => ({
+    name: capitalize(name),
+    options,
+   }));
+   return { ...product, variants };
+  }) ?? [];
+
+ return formattedData ?? [];
+};
 
 export const getProductVariantOptions = async (id: string) => {
  const supabase = await createClient();

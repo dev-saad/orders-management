@@ -4,7 +4,7 @@ import DashboardLayout from "@/components/global/DashboardLayout";
 import GlobalSheets from "@/components/global/GlobalSheets";
 import { getCities } from "@/lib/server/location";
 import { getCustomers } from "@/lib/supabase/actions/server/customers";
-import { getProducts } from "@/lib/supabase/actions/server/products";
+import { getAllProducts } from "@/lib/supabase/actions/server/products";
 import type { Metadata } from "next";
 
 const defaultUrl = process.env.VERCEL_URL
@@ -23,7 +23,7 @@ export default function RootLayout({
  children: React.ReactNode;
 }) {
  const customersPromise = getCustomers({ page: 0, pageSize: 0 });
- const productsPromise = getProducts({ page: 0, pageSize: 0 });
+ const productsPromise = getAllProducts();
  const citiesPromise = getCities();
 
  return (

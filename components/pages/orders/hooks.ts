@@ -256,7 +256,7 @@ export function useOrderLine(
   // 4) rebuild list (label/value + updated in_stock + per-option in_stock)
   const updated = products.map((p) => ({
    ...p,
-   label: p.name,
+   label: `${p.name}${!!p.alternative_name ? " / " + p.alternative_name : ""}`,
    value: String(p.id),
    disabled: !p.variants?.length
     ? (productAvail.get(p.id) ?? 0) <= 0
