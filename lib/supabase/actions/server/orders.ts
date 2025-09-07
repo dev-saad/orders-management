@@ -24,6 +24,7 @@ const ordersData = `
   total,
   profit,
   created_at,
+  updated_at,
   delivery_charge,
   discount,
   subtotal,
@@ -31,6 +32,7 @@ const ordersData = `
   due,
   steadfast_id,
   note,
+  printed,
   customer:customers!inner(id, name, phone, alternative_phone, address, city),
   order_items (
     id,
@@ -397,5 +399,18 @@ export const updateOrderSteadfastId = async (
  // If you really want to force-sync anyway, uncomment:
  // try { await syncWooStockForOrderIds([id]); } catch {}
 
+ return data;
+};
+
+export const updatePrinted = async (id: string, printed: boolean) => {
+ const supabase = await createClient();
+
+ const { data, error } = await supabase
+  .from("orders")
+  .update({ printed })
+  .eq("id", id)
+  .select();
+
+ if (error) throw new Error(error.message);
  return data;
 };

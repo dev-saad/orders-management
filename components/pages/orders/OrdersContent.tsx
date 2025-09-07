@@ -10,6 +10,7 @@ import {
  deleteOrders,
  updateBulkOrderStatus,
  updateOrderSteadfastId,
+ updatePrinted,
 } from "@/lib/supabase/actions/server/orders";
 import { orderColumns } from "@/lib/tables/orderTableCols";
 import { OrderRow, OrdersType } from "@/lib/types/orderTypes";
@@ -40,14 +41,16 @@ const OrdersContent = ({
  const buildHref = useBuildHref();
 
  const [selectedRows, setSelectedRows] = useState<string[]>([]);
+
+ const [selectedOrderRows, setSelectedOrderRows] = useState<
+  Row<OrderRow>[] | boolean
+ >();
  const [selectedOrderIds, setSelectedOrderIds] = useState<string[]>([]);
  const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
  const [openSteadfastDialog, setOpenSteadfastDialog] = useState(false);
 
- // For Steadfast confirm step
- const [selectedOrderRows, setSelectedOrderRows] = useState<
-  Row<OrderRow>[] | boolean
- >();
+ // NEW: Ask user to confirm marking printed after print dialog closes
+ const [confirmPrintedOpen, setConfirmPrintedOpen] = useState(false);
 
  // IMPORTANT: do NOT hide with display:none. Keep it in the DOM but off-screen.
  const ordersRef = useRef<HTMLDivElement>(null);
@@ -60,7 +63,10 @@ const OrdersContent = ({
  const reactToPrint = useReactToPrint({
   contentRef: ordersRef,
   documentTitle: ordersCount ? `Invoices-${ordersCount}` : "Invoices",
-  onAfterPrint: () => setSelectedOrderRows([]),
+  onAfterPrint: () => {
+   // Show a simple confirmation step. If the user cancelled, they'll click "No/Close".
+   setConfirmPrintedOpen(true);
+  },
  });
 
  /** ---------- Helpers ---------- */
@@ -216,6 +222,32 @@ const OrdersContent = ({
   [refresh]
  );
 
+ /** ---------- Mark printed (confirmed) ---------- */
+ const markSelectedAsPrinted = useCallback(async () => {
+  if (!Array.isArray(selectedOrderRows) || selectedOrderRows.length === 0) {
+   setConfirmPrintedOpen(false);
+   return;
+  }
+
+  const id = "print-count";
+  toast.loading("Updating print count…", { id });
+  try {
+   await Promise.all(
+    selectedOrderRows.map((row) => updatePrinted(row.original.id, true))
+   );
+   toast.success("Print count updated", { id });
+   setSelectedOrderRows([]);
+  } catch (error) {
+   toast.error(
+    error instanceof Error ? error.message : "Failed to update print count",
+    { id }
+   );
+  } finally {
+   setConfirmPrintedOpen(false);
+   refresh();
+  }
+ }, [refresh, selectedOrderRows]);
+
  /** ---------- Derived values ---------- */
 
  const hasSelected = selectedRows.length > 0;
@@ -279,7 +311,11 @@ const OrdersContent = ({
     noBtn
     customOpen={!!openSteadfastDialog}
     setCustomOpen={setOpenSteadfastDialog}
-    alertBtn="steadfast"
+    alertBtn={{
+     name: "Send",
+     Img: "/steadfast-logo.png",
+     className: "bg-steadfast dark:text-white",
+    }}
     onClick={() => {
      if (Array.isArray(selectedOrderRows)) {
       void sendToSteadfast(selectedOrderRows);
@@ -297,6 +333,19 @@ const OrdersContent = ({
     onClick={confirmDeleteSelected}
    />
 
+   {/* Printed confirm */}
+   <CustomAlertDialog
+    title="Mark as printed?"
+    subtitle="Did the invoice(s) actually print?"
+    noBtn
+    alertBtn={{ name: "Yes" }}
+    cancelBtn={{ name: "No" }}
+    customOpen={confirmPrintedOpen}
+    setCustomOpen={setConfirmPrintedOpen}
+    onClick={markSelectedAsPrinted}
+    onCancel={() => setSelectedOrderRows([])}
+   />
+
    <DataTable<OrderRow, unknown>
     data={data}
     columns={orderColumns}
@@ -304,9 +353,9 @@ const OrdersContent = ({
     variant="cards"
     visibleCardCols={8}
     cardHeaderAccessor="invoice"
-    badges={["steadfast_id"]}
+    badges={["steadfast_id", "printed"]}
     headerActions={["view-order", "edit-order"]}
-    hiddenColumns={["invoice", "steadfast_id"]}
+    hiddenColumns={["invoice", "steadfast_id", "printed"]}
     contextMenuItems={[
      {
       header: "Actions",

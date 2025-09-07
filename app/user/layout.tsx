@@ -34,7 +34,7 @@ export default function RootLayout({
      productsPromise={productsPromise}
      citiesPromise={citiesPromise}
     />
-    <div className="flex flex-col gap-7">{children}</div>
+    <div className="">{children}</div>
    </DashboardLayout>
   </div>
  );

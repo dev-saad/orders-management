@@ -27,7 +27,19 @@ interface Props {
  customOpen?: boolean;
  setCustomOpen?: (open: boolean) => void;
  noBtn?: boolean;
- alertBtn?: "steadfast";
+ onCancel?: () => void;
+ alertBtn?: {
+  name: string;
+  Icon?: LucideIcon;
+  Img?: string;
+  className?: string;
+ };
+ cancelBtn?: {
+  name: string;
+  Icon?: LucideIcon;
+  Img?: string;
+  className?: string;
+ };
 }
 
 const CustomAlertDialog = ({
@@ -38,6 +50,8 @@ const CustomAlertDialog = ({
  setCustomOpen,
  noBtn,
  alertBtn,
+ cancelBtn,
+ onCancel,
 }: Props) => {
  const [open, setOpen] = useState(false);
  const openType = customOpen
@@ -65,23 +79,43 @@ const CustomAlertDialog = ({
      {subtitle && <AlertDialogDescription>{subtitle}</AlertDialogDescription>}
     </AlertDialogHeader>
     <AlertDialogFooter>
-     <AlertDialogCancel className={cn(buttonVariants({ variant: "ghost" }))}>
-      Cancel
+     <AlertDialogCancel
+      className={cn(
+       !!cancelBtn ? cancelBtn?.className : buttonVariants({ variant: "ghost" })
+      )}
+      onClick={onCancel}>
+      {!!cancelBtn ? (
+       <>
+        {cancelBtn?.Icon && <cancelBtn.Icon />}
+        {cancelBtn?.Img && (
+         <Img src={cancelBtn.Img} alt="alert-btn-img" className="size-5" />
+        )}
+        {cancelBtn?.name}
+       </>
+      ) : (
+       "Cancel"
+      )}
      </AlertDialogCancel>
-     {alertBtn === "steadfast" ? (
-      <AlertDialogAction
-       className={cn("bg-steadfast dark:text-white")}
-       onClick={onClick}>
-       <Img src="/steadfast-logo.png" alt="steadfast-logo" className="size-5" />
-       Send
-      </AlertDialogAction>
-     ) : (
-      <AlertDialogAction
-       className={cn(buttonVariants({ variant: "destructive" }))}
-       onClick={onClick}>
-       Delete
-      </AlertDialogAction>
-     )}
+
+     <AlertDialogAction
+      className={cn(
+       alertBtn
+        ? alertBtn?.className
+        : buttonVariants({ variant: "destructive" })
+      )}
+      onClick={onClick}>
+      {!!alertBtn ? (
+       <>
+        {alertBtn?.Icon && <alertBtn.Icon />}
+        {alertBtn?.Img && (
+         <Img src={alertBtn.Img} alt="alert-btn-img" className="size-5" />
+        )}
+        {alertBtn?.name}
+       </>
+      ) : (
+       "Delete"
+      )}
+     </AlertDialogAction>
     </AlertDialogFooter>
    </AlertDialogContent>
   </AlertDialog>

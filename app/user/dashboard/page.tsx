@@ -35,7 +35,7 @@ const DashboardPage = async ({
  }
  // const products = await getProducts({});
  return (
-  <>
+  <div className="flex flex-col gap-7">
    <div className="flex justify-between items-center">
     {/* <H2>{DateTitleMaker(parsedDateRange)}</H2> */}
     <InputWithLabel
@@ -55,7 +55,7 @@ const DashboardPage = async ({
     customers={customers.rows}
     dateRange={parsedDateRange}
    />
-  </>
+  </div>
  );
 };
 

@@ -43,9 +43,19 @@ export const orderColumns: ColumnDef<OrderRow, unknown>[] = [
       href={`https://steadfast.com.bd/user/consignment/${steadfastId}`}
       target="_blank"
       className={cn(badgeVariants({}), "bg-steadfast dark:text-white")}>
-      Steadfast
+      SF
      </Link>
     );
+   }
+  },
+ },
+ {
+  accessorKey: "printed",
+  header: "Printed Count",
+  cell: ({ row }) => {
+   const printed = row.original.printed;
+   if (!!printed) {
+    return <Badge className="bg-blue-500">Printed</Badge>;
    }
   },
  },
@@ -88,6 +98,9 @@ export const orderColumns: ColumnDef<OrderRow, unknown>[] = [
       onSelectChange={async (val) => {
        const id = row.original.id;
        try {
+        toast.loading("Updating order status...", {
+         id: "update-order-status",
+        });
         await updateOrderStatus(id, val as OrderRow["status"]);
         // ✅ optimistic UI update
         // eslint-disable-next-line @typescript-eslint/no-explicit-any

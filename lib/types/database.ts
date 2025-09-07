@@ -166,6 +166,7 @@ export type Database = {
           invoice: string | null
           note: string | null
           paid: number
+          printed: boolean | null
           profit: number
           status: Database["public"]["Enums"]["status"]
           steadfast_id: number | null
@@ -190,6 +191,7 @@ export type Database = {
           invoice?: string | null
           note?: string | null
           paid?: number
+          printed?: boolean | null
           profit?: number
           status?: Database["public"]["Enums"]["status"]
           steadfast_id?: number | null
@@ -214,6 +216,7 @@ export type Database = {
           invoice?: string | null
           note?: string | null
           paid?: number
+          printed?: boolean | null
           profit?: number
           status?: Database["public"]["Enums"]["status"]
           steadfast_id?: number | null
