@@ -23,10 +23,7 @@ export type ApiFetchOptions = {
 };
 
 export async function apiGet<T>(path: string, opts: ApiFetchOptions = {}) {
- const url = new URL(
-  path,
-  process.env.NEXT_PUBLIC_API_BASE || "http://localhost:3000"
- );
+ const url = new URL(path, process.env.VERCEL_URL || "http://localhost:3000");
 
  if (opts.params) {
   Object.entries(opts.params).forEach(([k, v]) => {
