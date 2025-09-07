@@ -41,52 +41,55 @@ export const pathsName = [
  },
 ];
 
-export const PAYMENT_FREQUENCIES = ["monthly", "yearly"];
+export const ordersData = `
+  id,
+  invoice,
+  delivery_address,
+  delivery_city,
+  delivery_city_id,
+  delivery_area,
+  delivery_area_id,
+  status,
+  total,
+  profit,
+  created_at,
+  updated_at,
+  delivery_charge,
+  discount,
+  subtotal,
+  paid,
+  due,
+  steadfast_id,
+  note,
+  printed,
+  customer:customers!inner(id, name, phone, alternative_phone, address, city),
+  order_items (
+    id,
+    quantity,
+    product:product_id (id, product_code, name, selling_price, buying_price, packaging_cost, extra_cost, in_stock),
+    variants,
+    selling_price,
+    total,
+    profit
+  )
+`;
 
-export interface PricingTier {
- name: string;
- id: string;
- price: Record<string, number | string>;
- description: string;
- features: string[];
- cta: string;
- highlighted?: boolean;
- popular?: boolean;
-}
+export const productData = `
+  *,
+  category: category_id(id, name),
+  variants: product_variants (
+    id,
+    name,
+    option_name,
+    buying_price_delta,
+    selling_price_delta,
+    buying_price,
+    selling_price,
+    wp_variant_id,
+    in_stock,
+    total_cost,
+    profit
+  )`;
 
-export const TIERS: PricingTier[] = [
- {
-  id: "individuals",
-  name: "Individuals",
-  price: {
-   monthly: 20,
-   yearly: 16,
-  },
-  description: "If you have only one business",
-  features: [
-   "Free email alerts",
-   "Keep track of your orders, products and customers",
-   "Basic analytics",
-  ],
-  cta: "Get started",
- },
- {
-  id: "corporation",
-  name: "Corporation",
-  price: {
-   monthly: 32,
-   yearly: 27,
-  },
-  description: "If you have multiple businesses",
-  features: [
-   "Free email alerts",
-   "Keep track of your orders, products and customers",
-   "Keep track of your businesses sales",
-   "Compare your businesses profits, sales, etc",
-   "Access to our AI",
-   "Advance analytics",
-  ],
-  cta: "Get started",
-  popular: true,
- },
-];
+export const customerData =
+ "id, name, phone, alternative_phone, address, city, city_id, area, area_id, created_at";

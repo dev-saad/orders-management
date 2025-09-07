@@ -2,11 +2,11 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { ColumnDef } from "@tanstack/react-table";
 import { format } from "date-fns";
 import Link from "next/link";
-import { CustomerType } from "../types/customerTypes";
+import { CustomerRow } from "../types/customerTypes";
 import { cn } from "../utils";
 import { defaultSort } from "./utils/sorts";
 
-export const customerColumns: ColumnDef<CustomerType>[] = [
+export const customerColumns: ColumnDef<CustomerRow, unknown>[] = [
  {
   accessorKey: "id",
   header: "Order ID",

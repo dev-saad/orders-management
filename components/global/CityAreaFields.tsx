@@ -4,7 +4,7 @@ import { Area } from "@/app/api/cities/[cityId]/areas/route";
 import { City } from "@/app/api/cities/route";
 import CustomCombobox from "@/components/global/CustomCombobox";
 import { FormField } from "@/components/ui/form";
-import { getAreasByCityId, getCities } from "@/lib/server/location";
+import { getAreasByCityId, getCities } from "@/lib/api/server/location";
 import { useEffect, useMemo, useState } from "react";
 import type {
  Control,
@@ -70,7 +70,7 @@ export default function CityAreaFields<TFormValues extends FieldValues>({
   };
  }, [citiesProp]);
 
-useEffect(() => {
+ useEffect(() => {
   let mounted = true;
   (async () => {
    if (!selectedCityId) {
@@ -83,7 +83,7 @@ useEffect(() => {
   return () => {
    mounted = false;
   };
-}, [selectedCityId]);
+ }, [selectedCityId]);
 
  const cityItems = useMemo(
   () =>

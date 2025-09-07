@@ -14,8 +14,8 @@ import { CustomerRow, CustomersType } from "@/lib/types/customerTypes";
 import { OrderFormInput, OrderRow } from "@/lib/types/orderTypes";
 import {
  ProductOptionType,
+ ProductRow,
  ProductsType,
- ProductType,
 } from "@/lib/types/productTypes";
 
 import { useRemoveParam } from "@/hooks/useRemoveParam";
@@ -88,7 +88,7 @@ const OrderForm = ({
     id: item.id,
     productId: item.product.id,
     quantity: item.quantity,
-    variants: (item.variants as ProductType["variants"]) || [],
+    variants: (item.variants as ProductRow["variants"]) || [],
    })) || [{ productId: "", quantity: 1 }],
    orderStatus: order?.status ?? Status.Processing,
    customerId: order?.customer.id ?? "",
@@ -183,11 +183,11 @@ const OrderForm = ({
     address: data.customerAddress,
     name: data.customerName,
     phone: data.customerPhone,
-    alternative_phone: data.customerAlternativePhone ?? null,
+    alternative_phone: data.customerAlternativePhone ?? undefined,
     city: data.customerCity,
     city_id: Number(data.customerCityId),
     area: data.customerArea ?? "",
-    area_id: data.customerAreaId ?? null,
+    area_id: data.customerAreaId ?? undefined,
    });
 
    if ((id && !data.id) || !customer?.id) {

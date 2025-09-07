@@ -66,7 +66,7 @@ const CustomerForm = ({
     city: data.city,
     city_id: Number(data.city_id),
     area: data.area ?? "",
-    area_id: data.area_id ?? null,
+    area_id: data.area_id ?? undefined,
    });
 
    toast.success(

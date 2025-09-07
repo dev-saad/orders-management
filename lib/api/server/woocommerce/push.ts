@@ -1,7 +1,7 @@
 // lib/server/woocommerce/push.ts
 "use server";
 
-import { wooFetch, wooPut } from "@/lib/client/woocommerce/client";
+import { wooFetch, wooPut } from "@/lib/api/client/woocommerce/client";
 import { createClient } from "@/lib/supabase/server";
 import { Json } from "@/lib/types/database";
 import { sleep } from "@/lib/utils";

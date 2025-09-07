@@ -1,6 +1,6 @@
 import { CityApiStructured } from "@/app/api/cities/route";
 import { CustomersApiStructured } from "@/lib/types/customerTypes";
-import { ProductRow } from "@/lib/types/productTypes";
+import { ProductsType } from "@/lib/types/productTypes";
 import { use } from "react";
 import CustomerSheet from "../pages/customers/CustomerSheet";
 import OrderSheet from "../pages/orders/OrderSheet";
@@ -12,7 +12,7 @@ const GlobalSheets = ({
  citiesPromise,
 }: {
  customerPromise: Promise<CustomersApiStructured>;
- productsPromise: Promise<ProductRow[]>;
+ productsPromise: Promise<ProductsType>;
  citiesPromise: Promise<CityApiStructured>;
 }) => {
  const customers = use(customerPromise);

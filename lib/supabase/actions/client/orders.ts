@@ -1,33 +1,24 @@
-import { supabase } from "../../client";
+import { apiGet } from "@/lib/api/base";
+import { Status } from "@/lib/enums/orderEnums";
+import type { OrderRow, OrdersApiStructured } from "@/lib/types/orderTypes";
+import { DateRange } from "react-day-picker";
 
-export const getOrderById = async (id: string) => {
- const { data, error } = await supabase
-  .from("orders")
-  .select(
-   `
-   id,
-   invoice,
-   delivery_address,
-   delivery_city,
-   status,
-   total,
-   profit,
-   created_at,
-   customer:customers!inner (id, name, phone, address, city),
-   order_items (
-     id,
-     quantity,
-     product:product_id (id, product_code, name, selling_price, buying_price, packaging_cost, extra_cost),
-     variants,
-     selling_price,
-     total,
-     profit
-   )
-     `
-  )
-  .eq("id", id)
-  .single();
+export async function fetchOrders(opts: {
+ searchTerm?: string;
+ dateRange?: DateRange;
+ status?: Status;
+ page?: number;
+ pageSize?: number;
+}) {
+ return apiGet<OrdersApiStructured>("/api/orders", {
+  params: {
+   ...opts,
+   dateFrom: opts.dateRange?.from,
+   dateTo: opts.dateRange?.to,
+  },
+ });
+}
 
- if (error) throw error;
- return data;
-};
+export async function fetchOrderById(id: string) {
+ return apiGet<OrderRow>(`/api/orders/${id}`);
+}

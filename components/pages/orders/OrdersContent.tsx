@@ -2,10 +2,10 @@
 
 import CustomPagination from "@/components/global/CustomPagination";
 import { useBuildHref } from "@/hooks/useBuildHref";
+import { createSteadfastOrder } from "@/lib/api/server/steadfast";
 import { orderSheetParam } from "@/lib/config";
 import { Status } from "@/lib/enums/orderEnums";
 import { statusOptions } from "@/lib/options";
-import { createSteadfastOrder } from "@/lib/server/steadfast";
 import {
  deleteOrders,
  updateBulkOrderStatus,
@@ -391,6 +391,7 @@ const OrdersContent = ({
         `&id=${row.getValue("id")}&edit=true`,
        shallow: true,
        prefetch: true,
+       replace: true,
        scroll: false,
       },
       hidden: hasSelected && selectedRows.length > 1,

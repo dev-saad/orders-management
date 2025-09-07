@@ -4,7 +4,7 @@ import {
  deleteWooProductById,
  upsertWooCategoryById,
  upsertWooProductById,
-} from "@/lib/server/woocommerce/syncOne";
+} from "@/lib/api/server/woocommerce/syncOne";
 import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 

@@ -1,8 +1,8 @@
 import InputWithLabel from "@/components/global/InputWithLabel";
 import Overview from "@/components/pages/dashboard/Overview";
 import { dateRanges } from "@/lib/options";
-import { getCustomers } from "@/lib/supabase/actions/server/customers";
-import { getOrders } from "@/lib/supabase/actions/server/orders";
+import { fetchCustomers } from "@/lib/supabase/actions/client/customers";
+import { fetchOrders } from "@/lib/supabase/actions/client/orders";
 import { endOfToday, startOfToday } from "date-fns";
 import { redirect } from "next/navigation";
 
@@ -21,10 +21,10 @@ const DashboardPage = async ({
      from: startOfToday(),
      to: endOfToday(),
     };
- const orders = await getOrders({
+ const orders = await fetchOrders({
   dateRange: parsedDateRange,
  });
- const customers = await getCustomers({ dateRange: parsedDateRange });
+ const customers = await fetchCustomers({ dateRange: parsedDateRange });
  if (!dateRange) {
   redirect(
    `/user/dashboard?dateRange=${JSON.stringify({

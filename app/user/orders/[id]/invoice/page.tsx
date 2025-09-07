@@ -1,12 +1,7 @@
-// app/orders/[id]/invoice/page.tsx
-import { getOrderById } from "@/lib/supabase/actions/server/orders";
-
-// shadcn/ui
-
-// your existing table for items
 import AutoPrint from "@/components/pages/orders/invoice/autoPrint";
 import InvoiceDocument from "@/components/pages/orders/invoice/InvoiceDocument";
 import PrintBar from "@/components/pages/orders/invoice/printBar";
+import { fetchOrderById } from "@/lib/supabase/actions/client/orders";
 
 const InvoicePage = async ({
  params,
@@ -16,7 +11,7 @@ const InvoicePage = async ({
  searchParams: Promise<{ print: string }>;
 }) => {
  const { id } = await params;
- const order = await getOrderById(id);
+ const order = await fetchOrderById(id);
  const { print } = await searchParams;
  const shouldPrint = print === "1";
 

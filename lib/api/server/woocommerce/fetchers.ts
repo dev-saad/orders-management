@@ -1,12 +1,12 @@
 // lib/woocommerce/fetchers.ts
 "use server";
 
-import { wooGet } from "../../client/woocommerce/client";
 import {
  WooCategory,
  WooProduct,
  WooVariation,
-} from "../../schemas/woocommerceShemas";
+} from "../../../schemas/woocommerceShemas";
+import { wooGet } from "../../client/woocommerce/client";
 
 /** tiny util */
 const isArr = (v: unknown): v is unknown[] => Array.isArray(v);

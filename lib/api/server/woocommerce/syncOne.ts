@@ -5,7 +5,7 @@ import {
  fetchWooCategory,
  fetchWooProduct,
  fetchWooVariations,
-} from "@/lib/server/woocommerce/fetchers";
+} from "@/lib/api/server/woocommerce/fetchers";
 import { createServiceClient, getSystemUserId } from "@/lib/supabase/service";
 
 const toNum = (s?: string | null) => (s ? Number(s) : 0);

@@ -1,51 +1,22 @@
-// import { IdType } from "@/lib/types";
-// import { CustomerType } from "@/lib/types/customerTypes";
-// import { supabase } from "../../client";
+import { apiGet } from "@/lib/api/base";
+import { CustomerRow, CustomersApiStructured } from "@/lib/types/customerTypes";
+import { DateRange } from "react-day-picker";
 
-// export const getCustomerById = async (id: string) => {
-//  const { data, error } = await supabase
-//   .from("customers")
-//   .select("id, name, phone, address, city, created_at")
-//   .eq("id", id)
-//   .single(); // returns single object instead of array
+export async function fetchCustomers(opts: {
+ searchTerm?: string;
+ dateRange?: DateRange;
+ page?: number;
+ pageSize?: number;
+}) {
+ return apiGet<CustomersApiStructured>("/api/customers", {
+  params: {
+   ...opts,
+   dateFrom: opts.dateRange?.from,
+   dateTo: opts.dateRange?.to,
+  },
+ });
+}
 
-//  if (error) throw new Error();
-//  return data;
-// };
-
-// export async function updateCustomer(
-//  id: string,
-//  customer: Omit<CustomerType, "created_at" | "id">
-// ) {
-//  const { data, error } = await supabase
-//   .from("customers")
-//   .update(customer)
-//   .eq("id", id)
-//   .select();
-
-//  if (error) throw new Error(error.message || "There seems to be problem");
-//  return data;
-// }
-
-// export const deleteCustomers = async (ids: IdType[]) => {
-//  const { data, error } = await supabase
-//   .from("customers")
-//   .delete()
-//   .in("id", ids);
-
-//  if (error) throw error;
-//  return data;
-// };
-
-// export async function addCustomer(
-//  customer: Omit<CustomerType, "created_at" | "id">
-// ) {
-//  const { data, error } = await supabase
-//   .from("customers")
-//   .insert([customer])
-//   .select()
-//   .single();
-
-//  if (error) throw new Error(error.message || "There seems to be problem");
-//  return data;
-// }
+export async function fetchCustomerById(id: string) {
+ return apiGet<CustomerRow>(`/api/customers/${id}`);
+}

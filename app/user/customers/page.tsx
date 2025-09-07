@@ -1,5 +1,5 @@
 import CustomersContent from "@/components/pages/customers/CustomersContent";
-import { getCustomers } from "@/lib/supabase/actions/server/customers";
+import { fetchCustomers } from "@/lib/supabase/actions/client/customers";
 
 const CustomersPage = async ({
  searchParams,
@@ -13,7 +13,7 @@ const CustomersPage = async ({
  const { search, dateRange, pageSize } = await searchParams;
  const parsedDateRange = dateRange && JSON.parse(decodeURIComponent(dateRange));
 
- const customers = await getCustomers({
+ const customers = await fetchCustomers({
   dateRange: parsedDateRange,
   searchTerm: search,
   pageSize: pageSize || 40,

@@ -82,7 +82,7 @@ export function useQueryState<T extends QueryValue>(
     }
 
     if (options?.debounce) {
-     router.push(`?${params.toString()}`, { scroll: false });
+     router.replace(`?${params.toString()}`, { scroll: false });
      setPendingValue(val);
     } else {
      window.history.pushState(null, "", `?${params.toString()}`);

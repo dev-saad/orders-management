@@ -5,7 +5,7 @@ import FormSkeleton from "@/components/global/Skeletons/FormSkeleton";
 import { Sheet } from "@/components/ui/sheet";
 import { useQueryState } from "@/hooks/useQueryState";
 import { customerSheetParam } from "@/lib/config";
-import { getCustomerById } from "@/lib/supabase/actions/server/customers";
+import { fetchCustomerById } from "@/lib/supabase/actions/client/customers";
 import { CustomerRow } from "@/lib/types/customerTypes";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
@@ -34,7 +34,7 @@ const CustomerSheet = ({ cities }: { cities: City[] }) => {
    (async () => {
     setLoading(true);
     try {
-     const response = await getCustomerById(id);
+     const response = await fetchCustomerById(id);
      console.log(response);
      setCustomer(response);
     } catch (error) {

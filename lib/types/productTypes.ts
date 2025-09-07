@@ -1,21 +1,6 @@
 import { z } from "zod";
 import { ProductSchema } from "../schemas/productSchemas";
-import {
- getCategories,
- getProducts,
-} from "../supabase/actions/server/products";
-
-export type ProductType = {
- id: string;
- name: string;
- buying_price?: string;
- selling_price?: string;
- packaging_cost: string;
- in_stock?: string;
- extra_cost?: string | undefined;
- profit: string;
- variants?: ProductVariantGroup[];
-};
+import { Database } from "./database";
 
 export type VariantOption = {
  name: string;
@@ -37,9 +22,19 @@ export type ProductOptionType = {
  disabledText?: string;
 };
 
-export type ProductsType = Awaited<ReturnType<typeof getProducts>>["rows"];
-export type ProductsApiStructured = Awaited<ReturnType<typeof getProducts>>;
+export type ProductsType = (Database["public"]["Tables"]["products"]["Row"] & {
+ variants: ({ name: string } & {
+  options: Database["public"]["Tables"]["product_variants"]["Row"][];
+ })[];
+})[];
 export type ProductRow = ProductsType[number];
+
+// export type ProductsType = Awaited<ReturnType<typeof getProducts>>["rows"];
+export type ProductsApiStructured = {
+ rows: ProductsType;
+ total: number;
+ totalPages: number;
+};
 export type ProductFormInput = z.infer<typeof ProductSchema>;
 
-export type CategoriesType = Awaited<ReturnType<typeof getCategories>>;
+export type CategoryType = Database["public"]["Tables"]["categories"]["Row"];

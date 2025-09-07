@@ -69,6 +69,7 @@ type ContextMenuItemsType<TData> = {
   shallow?: boolean;
   prefetch?: boolean;
   scroll?: boolean;
+  replace?: boolean;
  };
  variant?: "default" | "destructive";
  hidden?: boolean;
@@ -261,9 +262,9 @@ export function DataTable<TData, TValue>({
    )}
    <div
     className={cn(
-     "h-auto overflow-x-auto w-full",
+     "h-auto w-full ",
      className,
-     variant === "table" && "rounded-md border"
+     variant === "table" && "rounded-md border overflow-x-auto"
     )}
     {...props}>
     {variant === "table" ? (
@@ -665,7 +666,8 @@ export const DataContextMenu = <TData,>({
           href={item.href.link(row)}
           prefetch={item.href.prefetch}
           shallow={item.href.shallow}
-          scroll={item.href.scroll}>
+          scroll={item.href.scroll}
+          replace={item.href.replace}>
           {item.Icon && <item.Icon />}
           {item.name} {includesContextOpen ? "Selected" : ""}
          </Link>

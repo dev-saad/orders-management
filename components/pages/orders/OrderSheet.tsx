@@ -6,7 +6,7 @@ import OrderForm from "@/components/pages/orders/OrderForm";
 import { Sheet } from "@/components/ui/sheet";
 import { useQueryState } from "@/hooks/useQueryState";
 import { orderSheetParam } from "@/lib/config";
-import { getOrderById } from "@/lib/supabase/actions/server/orders";
+import { fetchOrderById } from "@/lib/supabase/actions/client/orders";
 import { CustomersType } from "@/lib/types/customerTypes";
 import { OrderRow } from "@/lib/types/orderTypes";
 import { ProductsType } from "@/lib/types/productTypes";
@@ -44,7 +44,7 @@ const OrderSheet = ({
    (async () => {
     setLoading(true);
     try {
-     const response = await getOrderById(id);
+     const response = await fetchOrderById(id);
      setOrder(response);
     } catch (error) {
      setOpen(false);
@@ -117,24 +117,3 @@ const OrderSheet = ({
 };
 
 export default OrderSheet;
-
-// export const EditOrderSheet = ({
-//  products,
-//  customers,
-// }: {
-//  products: ProductsType;
-//  customers: CustomersType;
-// }) => {
-//  const [open, setOpen] = useQueryState<boolean>("editOrderSheet", {
-//   defaultValue: false,
-//   removeParam: ["id"],
-//  });
-//  return (
-//   <Sheet open={open} onOpenChange={setOpen}>
-//    <CustomSheetContent>
-//     <CustomSheetHeader title="Edit order" description="Edit order details" />
-//     <EditOrderForm products={products} customers={customers} />
-//    </CustomSheetContent>
-//   </Sheet>
-//  );
-// };

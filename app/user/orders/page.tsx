@@ -1,9 +1,7 @@
-"use server";
-
 import LiveOrdersRefresher from "@/components/pages/orders/LiveOrderRefresher";
 import OrdersContent from "@/components/pages/orders/OrdersContent";
 import { Status } from "@/lib/enums/orderEnums";
-import { getOrders } from "@/lib/supabase/actions/server/orders";
+import { fetchOrders } from "@/lib/supabase/actions/client/orders";
 import { Suspense } from "react";
 import OrderLoading from "./loading";
 
@@ -21,7 +19,7 @@ const OrdersPage = async ({
  const { search, dateRange, status, page, pageSize } = await searchParams;
  const parsedDateRange = dateRange && JSON.parse(decodeURIComponent(dateRange));
 
- const orders = await getOrders({
+ const orders = await fetchOrders({
   searchTerm: search,
   dateRange: parsedDateRange,
   status: status,
