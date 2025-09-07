@@ -23,10 +23,7 @@ export type ApiFetchOptions = {
 };
 
 export async function apiGet<T>(path: string, opts: ApiFetchOptions = {}) {
- const url = new URL(
-  path,
-  "https://orders-management-p5yfqi2db-saad-karims-projects-6b7882e9.vercel.app/"
- );
+ const url = new URL(path, "https://orders-management-liart.vercel.app");
 
  if (opts.params) {
   Object.entries(opts.params).forEach(([k, v]) => {
