@@ -261,7 +261,7 @@ export function DataTable<TData, TValue>({
    )}
    <div
     className={cn(
-     "h-auto overflow-hidden w-full",
+     "h-auto overflow-x-auto w-full",
      className,
      variant === "table" && "rounded-md border"
     )}
@@ -666,10 +666,14 @@ export const DataContextMenu = <TData,>({
           prefetch={item.href.prefetch}
           shallow={item.href.shallow}
           scroll={item.href.scroll}>
+          {item.Icon && <item.Icon />}
           {item.name} {includesContextOpen ? "Selected" : ""}
          </Link>
         ) : (
-         item.name + ` ${includesContextOpen ? "Selected" : ""}`
+         <>
+          {item.Icon && <item.Icon />}
+          {item.name + ` ${includesContextOpen ? "Selected" : ""}`}
+         </>
         )}
        </ContextMenuItem>
       )}

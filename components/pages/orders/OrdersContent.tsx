@@ -10,13 +10,21 @@ import {
  deleteOrders,
  updateBulkOrderStatus,
  updateOrderSteadfastId,
- updatePrinted,
+ updatePaid,
+ updatePrintedBulk,
 } from "@/lib/supabase/actions/server/orders";
 import { orderColumns } from "@/lib/tables/orderTableCols";
 import { OrderRow, OrdersType } from "@/lib/types/orderTypes";
 import { cn } from "@/lib/utils";
 import { Row } from "@tanstack/react-table";
-import { EditIcon, EyeIcon, Grid2X2PlusIcon } from "lucide-react";
+import {
+ EditIcon,
+ EyeIcon,
+ Grid2X2PlusIcon,
+ Printer,
+ Trash2Icon,
+ WalletIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Suspense, useCallback, useMemo, useRef, useState } from "react";
@@ -221,6 +229,9 @@ const OrdersContent = ({
   },
   [refresh]
  );
+ if (Array.isArray(selectedOrderRows)) {
+  console.log(selectedOrderRows.map((row) => row.original.id));
+ }
 
  /** ---------- Mark printed (confirmed) ---------- */
  const markSelectedAsPrinted = useCallback(async () => {
@@ -228,18 +239,17 @@ const OrdersContent = ({
    setConfirmPrintedOpen(false);
    return;
   }
+  const selectedOrderRowsId = selectedOrderRows.map((row) => row.original.id);
 
   const id = "print-count";
-  toast.loading("Updating print count…", { id });
+  toast.loading("Updating print status…", { id });
   try {
-   await Promise.all(
-    selectedOrderRows.map((row) => updatePrinted(row.original.id, true))
-   );
-   toast.success("Print count updated", { id });
+   await updatePrintedBulk(selectedOrderRowsId, true);
+   toast.success("Print count status", { id });
    setSelectedOrderRows([]);
   } catch (error) {
    toast.error(
-    error instanceof Error ? error.message : "Failed to update print count",
+    error instanceof Error ? error.message : "Failed to update print status",
     { id }
    );
   } finally {
@@ -353,9 +363,9 @@ const OrdersContent = ({
     variant="cards"
     visibleCardCols={8}
     cardHeaderAccessor="invoice"
-    badges={["steadfast_id", "printed"]}
+    badges={["steadfast_id", "printed", "paid_badge"]}
     headerActions={["view-order", "edit-order"]}
-    hiddenColumns={["invoice", "steadfast_id", "printed"]}
+    hiddenColumns={["invoice", "steadfast_id", "printed", "paid_badge"]}
     contextMenuItems={[
      {
       header: "Actions",
@@ -411,7 +421,33 @@ const OrdersContent = ({
       ],
      },
      {
+      name: "Mark as paid",
+      Icon: WalletIcon,
+      action: async ({ rows }) => {
+       if (!!rows) {
+        toast.loading("Marking order as paid...", { id: "update-order-paid" });
+        try {
+         await Promise.all(
+          rows.map((row) => {
+           const due = row.original.due;
+           if (due > 0) {
+            updatePaid(row.original.id, row.original.paid + due);
+           }
+          })
+         );
+         toast.success("Order marked as paid", { id: "update-order-paid" });
+        } catch (error) {
+         toast.error(
+          error instanceof Error ? error.message : "Failed to update",
+          { id: "update-order-paid" }
+         );
+        }
+       }
+      },
+     },
+     {
       name: "Delete",
+      Icon: Trash2Icon,
       variant: "destructive",
       action: async ({ rowIds }) => {
        setSelectedOrderIds(rowIds);
@@ -428,6 +464,7 @@ const OrdersContent = ({
      },
      {
       name: "Print",
+      Icon: Printer,
       action: ({ rows }) => {
        // 1) Put rows into state so <InvoiceDocument/> renders inside the print container.
        setSelectedOrderRows(rows);

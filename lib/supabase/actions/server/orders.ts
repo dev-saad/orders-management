@@ -402,14 +402,28 @@ export const updateOrderSteadfastId = async (
  return data;
 };
 
-export const updatePrinted = async (id: string, printed: boolean) => {
+export const updatePrintedBulk = async (id: string[], printed: boolean) => {
  const supabase = await createClient();
 
  const { data, error } = await supabase
   .from("orders")
   .update({ printed })
-  .eq("id", id)
+  .in("id", id)
   .select();
+
+ if (error) throw new Error(error.message);
+ return data;
+};
+
+export const updatePaid = async (id: string, paid: number) => {
+ const supabase = await createClient();
+
+ const { data, error } = await supabase
+  .from("orders")
+  .update({ paid })
+  .eq("id", id)
+  .select()
+  .single();
 
  if (error) throw new Error(error.message);
  return data;

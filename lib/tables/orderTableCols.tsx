@@ -6,6 +6,7 @@ import { Badge, badgeVariants } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ColumnDef } from "@tanstack/react-table";
 import { format } from "date-fns";
+import { DollarSignIcon, PrinterCheckIcon } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { statusOptions } from "../options";
@@ -51,11 +52,15 @@ export const orderColumns: ColumnDef<OrderRow, unknown>[] = [
  },
  {
   accessorKey: "printed",
-  header: "Printed Count",
+  header: "Printed",
   cell: ({ row }) => {
    const printed = row.original.printed;
    if (!!printed) {
-    return <Badge className="bg-blue-500">Printed</Badge>;
+    return (
+     <Badge className="bg-blue-500" variant="rounded">
+      <PrinterCheckIcon className="!size-4" />
+     </Badge>
+    );
    }
   },
  },
@@ -203,6 +208,20 @@ export const orderColumns: ColumnDef<OrderRow, unknown>[] = [
   header: "Paid",
   cell: ({ row }) => {
    return <span className="font-medium">{formatPrice(row.original.paid)}</span>;
+  },
+ },
+ {
+  accessorKey: "paid_badge",
+  header: "Paid",
+  cell: ({ row }) => {
+   const due = row.original.due;
+   if (due <= 0) {
+    return (
+     <Badge variant={"rounded"} className="bg-green-600">
+      <DollarSignIcon className="" />
+     </Badge>
+    );
+   }
   },
  },
  {
