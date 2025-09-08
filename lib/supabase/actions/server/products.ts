@@ -282,7 +282,6 @@ export const updateProduct = async (id: string, product: ProductFormInput) => {
   .from("product_variants")
   .select("id")
   .eq("product_id", id);
- console.log("Existing options:", existingOptions);
 
  if (fetchError) throw fetchError;
 

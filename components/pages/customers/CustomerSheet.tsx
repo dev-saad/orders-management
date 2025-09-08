@@ -35,7 +35,6 @@ const CustomerSheet = ({ cities }: { cities: City[] }) => {
     setLoading(true);
     try {
      const response = await fetchCustomerById(id);
-     console.log(response);
      setCustomer(response);
     } catch (error) {
      setOpen(false);

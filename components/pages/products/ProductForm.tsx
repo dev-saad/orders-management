@@ -112,7 +112,6 @@ const ProductForm = ({ id, product, type = "default", className }: Props) => {
   });
 
   try {
-   console.log(values);
    await upsertProduct({
     id: values.id,
     product: {

@@ -47,7 +47,6 @@ const ProductSheet = () => {
   }
   // eslint-disable-next-line react-hooks/exhaustive-deps
  }, [open]);
- console.log(product);
 
  const commonFormProps = {
   type: "sheet" as const,

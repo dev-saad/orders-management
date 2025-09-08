@@ -118,3 +118,26 @@ export function clampText(
 export function sleep(ms: number) {
  return new Promise((r) => setTimeout(r, ms));
 }
+
+// lib/utils/getBaseUrl.ts
+export function getBaseUrl() {
+ // 1) Client: use the real browser origin
+ if (typeof window !== "undefined") {
+  return window.location.origin;
+ }
+
+ // 2) Server: prefer an explicit public site URL if you have one
+ if (process.env.NEXT_PUBLIC_SITE_URL) {
+  // should include protocol, e.g. https://my-site.com
+  return process.env.NEXT_PUBLIC_SITE_URL;
+ }
+
+ // 3) Vercel: preview/prod exposes VERCEL_URL (no protocol)
+ if (process.env.NEXT_PUBLIC_VERCEL_URL) {
+  return `https://${process.env.NEXT_PUBLIC_VERCEL_URL}`;
+ }
+
+ // 4) Local dev fallback
+ const port = process.env.PORT ?? 3000;
+ return `http://localhost:${port}`;
+}

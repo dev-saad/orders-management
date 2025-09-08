@@ -3,7 +3,6 @@ import {
  fetchCategories,
  fetchProducts,
 } from "@/lib/supabase/actions/client/products";
-import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import OrderLoading from "../orders/loading";
 
@@ -28,11 +27,6 @@ const Products = async ({
   pageSize: pageSize || 40,
   category: category,
  });
-
- if (!products.rows) {
-  redirect("orders");
- }
-
  return (
   <Suspense fallback={<OrderLoading />}>
    <ProductsContent

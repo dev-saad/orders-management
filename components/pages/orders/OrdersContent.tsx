@@ -229,10 +229,6 @@ const OrdersContent = ({
   },
   [refresh]
  );
- if (Array.isArray(selectedOrderRows)) {
-  console.log(selectedOrderRows.map((row) => row.original.id));
- }
-
  /** ---------- Mark printed (confirmed) ---------- */
  const markSelectedAsPrinted = useCallback(async () => {
   if (!Array.isArray(selectedOrderRows) || selectedOrderRows.length === 0) {

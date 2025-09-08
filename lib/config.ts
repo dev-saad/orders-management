@@ -93,3 +93,7 @@ export const productData = `
 
 export const customerData =
  "id, name, phone, alternative_phone, address, city, city_id, area, area_id, created_at";
+
+export const defaultUrl = process.env.LOCALHOST
+ ? process.env.LOCALHOST
+ : `https://orders-management-liart.vercel.app`;

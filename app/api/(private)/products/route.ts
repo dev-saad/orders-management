@@ -1,34 +1,20 @@
 // app/api/products/route.ts
+import { productData } from "@/lib/config";
 import { createClient } from "@/lib/supabase/server"; // your server client
-import { isUuid } from "@/lib/utils"; // or bring your own checker
+import { capitalize, isUuid } from "@/lib/utils"; // or bring your own checker
+import { groupBy } from "lodash";
 import { NextResponse } from "next/server";
 
-// lightweight helpers (avoid importing big util files)
-const groupBy = <T, K extends string | number | symbol>(
- arr: T[],
- keyFn: (x: T) => K
-) =>
- arr.reduce((acc, cur) => {
-  const k = keyFn(cur);
-  (acc[k] ||= []).push(cur);
-  return acc;
- }, {} as Record<K, T[]>);
-
-const capitalize = (s?: string) =>
- (s ?? "").charAt(0).toUpperCase() + (s ?? "").slice(1);
-
-// GET /api/products?page=&pageSize=&search=&dateFrom=&dateTo=&category=
 export async function GET(req: Request) {
  const supabase = await createClient();
  const { searchParams } = new URL(req.url);
 
  const rawPage = Number(searchParams.get("page") ?? "1");
  const rawPageSize = Number(searchParams.get("pageSize") ?? "40");
- const searchTerm = (searchParams.get("search") ?? "").trim();
+ const searchTerm = (searchParams.get("searchTerm") ?? "").trim();
  const dateFrom = searchParams.get("dateFrom") ?? "";
  const dateTo = searchParams.get("dateTo") ?? "";
  const category = (searchParams.get("category") ?? "").trim();
-
  // no paging if <= 0 (matches your existing behavior)
  const noPaging = rawPage <= 0 || rawPageSize <= 0;
  const pageN = noPaging ? 1 : Math.max(1, rawPage || 1);
@@ -76,7 +62,7 @@ export async function GET(req: Request) {
  // 2) base products query (+ relation for variants)
  let query = supabase
   .from("products")
-  .select("*, variants:product_variants(*)", { count: "planned" })
+  .select(productData, { count: "planned" })
   .order("product_code", { ascending: true });
 
  // search

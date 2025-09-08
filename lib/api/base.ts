@@ -1,36 +1,15 @@
-// lib/utils/getBaseUrl.ts
-// export function getBaseUrl() {
-//  // 1. Client side → use browser origin directly
-//  if (typeof window !== "undefined") {
-//   return window.location.origin;
-//  }
+import { getBaseUrl } from "../utils";
 
-//  // 2. Server side (Production / Preview / Dev)
-//  // Prefer explicit NEXT_PUBLIC_SITE_URL if set
-//  if (process.env.NEXT_PUBLIC_SITE_URL) {
-//   return process.env.NEXT_PUBLIC_SITE_URL;
-//  }
-
-//  // On Vercel we often have VERCEL_URL (no protocol)
-//  if (process.env.VERCEL_URL) {
-//   return `https://${process.env.VERCEL_URL}`;
-//  }
-
-//  // 3. Fallback → localhost
-//  return "http://localhost:3000";
-// }
-
-// lib/api/client.ts
 export type ApiFetchOptions = {
  // eslint-disable-next-line @typescript-eslint/no-explicit-any
  params?: Record<string, any>;
- cache?: RequestCache; // "force-cache" | "no-store" | "reload" | "default"
+ cache?: RequestCache;
  next?: { revalidate?: number | false };
  headers?: HeadersInit;
 };
 
 export async function apiGet<T>(path: string, opts: ApiFetchOptions = {}) {
- const base = "https://orders-management-liart.vercel.app";
+ const base = getBaseUrl();
  const url = new URL(path, base);
 
  if (opts.params) {
