@@ -1,14 +1,23 @@
+// lib/utils/getBaseUrl.ts
 export function getBaseUrl() {
- // Client
- if (typeof window !== "undefined") return "";
+ // 1. Client side → use browser origin directly
+ if (typeof window !== "undefined") {
+  return window.location.origin;
+ }
 
- // Server (Vercel / other)
- const host = process.env.VERCEL_URL ?? "http://localhost:3000";
+ // 2. Server side (Production / Preview / Dev)
+ // Prefer explicit NEXT_PUBLIC_SITE_URL if set
+ if (process.env.NEXT_PUBLIC_SITE_URL) {
+  return process.env.NEXT_PUBLIC_SITE_URL;
+ }
 
- if (!host) return "http://localhost:3000";
+ // On Vercel we often have VERCEL_URL (no protocol)
+ if (process.env.VERCEL_URL) {
+  return `https://${process.env.VERCEL_URL}`;
+ }
 
- const url = host.startsWith("http") ? host : `https://${host}`;
- return url;
+ // 3. Fallback → localhost
+ return "http://localhost:3000";
 }
 
 // lib/api/client.ts
@@ -21,7 +30,7 @@ export type ApiFetchOptions = {
 };
 
 export async function apiGet<T>(path: string, opts: ApiFetchOptions = {}) {
- const base = process.env.VERCEL_URL ?? "http://localhost:3000";
+ const base = getBaseUrl();
  const url = new URL(path, base);
 
  if (opts.params) {
