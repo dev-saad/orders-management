@@ -30,7 +30,7 @@ export type ApiFetchOptions = {
 };
 
 export async function apiGet<T>(path: string, opts: ApiFetchOptions = {}) {
- const base = "https://orders-management-liart.vercel.app/";
+ const base = "https://orders-management-liart.vercel.app";
  const url = new URL(path, base);
 
  if (opts.params) {
