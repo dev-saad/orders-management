@@ -91,7 +91,7 @@ const OrdersContent = ({
     pageSelector: "section",
     format: "a4",
     orientation: "portrait",
-    marginMm: 0, // ← align with your @page rule
+    marginMm: 3, // ← align with your @page rule
     overlapPx: 7,
     // (fit defaults to "width" in my helper, which is what you want)
    });
@@ -110,7 +110,7 @@ const OrdersContent = ({
     pageSelector: "section",
     format: "a4",
     orientation: "portrait",
-    marginMm: 0,
+    marginMm: 3,
     overlapPx: 7,
    });
   },

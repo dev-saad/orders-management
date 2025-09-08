@@ -6,32 +6,21 @@ import { jsPDF } from "jspdf";
 type PdfFormat = "a4" | "letter" | "legal" | "a3" | "a5" | [number, number];
 
 export type BuildPdfOptions = {
- /** Root element (print container) */
  rootSelector?: string; // default: "#invoice-root"
- /** Each match becomes 1..N PDF pages depending on height */
  pageSelector?: string; // default: "section"
- /** PDF page format/orientation/margins (match your @page) */
  format?: PdfFormat; // default: "a4"
  orientation?: "portrait" | "landscape"; // default: "portrait"
- marginMm?: number; // default: 12 (matches your CSS)
- /** Canvas scale for quality */
+ marginMm?: number; // default: 12
  scale?: number; // default: Math.min(2, devicePixelRatio || 1.5)
- /**
-  * Force per-section width (mm). If omitted, we auto use the printable width:
-  * pageWidthMm - 2 * marginMm. DO NOT set above printable width.
-  */
+ /** If omitted, we auto-use printable width (page - margins) */
  forceSectionWidthMm?: number;
- /** Pixel overlap between page slices to avoid clipping text at the split */
  overlapPx?: number; // default: 6
- /**
-  * Max slice height (px) for each PDF page image. Mobile viewers may crop giant images.
-  * Keeping this ~2000–3200px is safer on iOS/Android.
-  */
+ /** Clamp tall page images for mobile share viewers */
  maxSlicePx?: number; // default: 3000
- /**
-  * Use JPEG for page images (smaller + safer on mobile). Recommended: true.
-  */
+ /** Prefer JPEG (safer on mobile) */
  preferJpeg?: boolean; // default: true
+ /** 💡 New: force a wide viewport so desktop media queries apply */
+ forceViewportWidthPx?: number; // e.g. 1280; default: 1200
 };
 
 const PX_PER_MM = 96 / 25.4;
@@ -62,15 +51,31 @@ export async function pdfBlob(
   orientation = "portrait",
   marginMm = 12,
   scale = Math.min(2, window.devicePixelRatio || 1.5),
-  forceSectionWidthMm, // <- now optional, we auto-compute if missing
+  forceSectionWidthMm, // auto if missing
   overlapPx = 6,
-  maxSlicePx = 3000, // <- mobile-safe default
-  preferJpeg = true, // <- safer for mobile viewers
+  maxSlicePx = 3000,
+  preferJpeg = true,
+  forceViewportWidthPx = 1200, // 👈 default wide viewport
  }: BuildPdfOptions = {}
 ): Promise<Blob> {
  const doc = printIframe.contentDocument;
  const win = doc?.defaultView ?? null;
  if (!doc || !win) throw new Error("No iframe document/view");
+
+ // --- Force a desktop viewport so Tailwind breakpoints apply ---
+ const prevIframeWidth = printIframe.style.width;
+ const prevHtmlStyle = doc.documentElement.getAttribute("style");
+ const prevBodyStyle = doc.body.getAttribute("style");
+ if (forceViewportWidthPx) {
+  printIframe.style.width = `${forceViewportWidthPx}px`;
+  doc.documentElement.style.width = `${forceViewportWidthPx}px`;
+  doc.documentElement.style.minWidth = `${forceViewportWidthPx}px`;
+  doc.body.style.width = `${forceViewportWidthPx}px`;
+  doc.body.style.minWidth = `${forceViewportWidthPx}px`;
+  // Also avoid accidental scaling/cropping
+  doc.documentElement.style.overflow = "visible";
+  doc.body.style.overflow = "visible";
+ }
 
  // Wait for fonts/images inside the iframe
  await doc.fonts?.ready?.catch(() => {});
@@ -97,10 +102,9 @@ export async function pdfBlob(
  const printableWidthMm = Math.max(1, pageWidthMm - marginMm * 2);
  const printableHeightMm = Math.max(1, pageHeightMm - marginMm * 2);
 
- // Use printable width if not provided (safest)
  const targetSectionWidthMm = forceSectionWidthMm ?? printableWidthMm;
 
- // Normalize each section width to printable width to avoid shrink/crop
+ // Normalize each section width to printable width so nothing shrinks
  const cleanup: Array<() => void> = [];
  {
   const cssWidthPx = targetSectionWidthMm * PX_PER_MM;
@@ -128,7 +132,6 @@ export async function pdfBlob(
  const pageW = pdf.internal.pageSize.getWidth();
  const maxW = pageW - marginMm * 2;
 
- // helper to add image (JPEG preferred for mobile)
  const addSlice = (slice: HTMLCanvasElement, isFirstPage: boolean) => {
   const renderW = maxW;
   const renderH = (slice.height / slice.width) * renderW;
@@ -190,14 +193,13 @@ export async function pdfBlob(
   const swAll = r.width * scale;
   const shAll = r.height * scale;
 
-  // Pixel height that fits one PDF page when fitting to width:
-  // pxPerPage = printableHeightMm * (sectionWidthPx / printableWidthMm)
+  // Pixel height that fits one PDF page when fitting to width
   const sectionWidthPx = swAll;
   const pxPerPageIdeal = Math.max(
    1,
    Math.floor((printableHeightMm * sectionWidthPx) / printableWidthMm)
   );
-  const pxPerPage = Math.min(pxPerPageIdeal, maxSlicePx); // clamp for mobile safety
+  const pxPerPage = Math.min(pxPerPageIdeal, maxSlicePx);
 
   for (let y = 0; y < shAll; y += pxPerPage) {
    const yStart = Math.max(0, y - (y > 0 ? overlapPx : 0));
@@ -231,7 +233,14 @@ export async function pdfBlob(
 
  cleanup.forEach((fn) => fn());
 
- // Return blob (no download)
- const blob = pdf.output("blob") as Blob;
- return blob;
+ // restore viewport changes
+ if (forceViewportWidthPx) {
+  printIframe.style.width = prevIframeWidth;
+  if (prevHtmlStyle === null) doc.documentElement.removeAttribute("style");
+  else doc.documentElement.setAttribute("style", prevHtmlStyle);
+  if (prevBodyStyle === null) doc.body.removeAttribute("style");
+  else doc.body.setAttribute("style", prevBodyStyle);
+ }
+
+ return pdf.output("blob") as Blob;
 }
