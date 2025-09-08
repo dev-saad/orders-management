@@ -10,14 +10,25 @@ import {
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { OrderRow } from "@/lib/types/orderTypes";
+import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import Link from "next/link";
 
-const InvoiceDocument = ({ order }: { order: OrderRow }) => {
+const InvoiceDocument = ({
+ order,
+ pdf,
+}: {
+ order: OrderRow;
+ pdf?: boolean;
+}) => {
  const printDate = format(new Date(order.created_at), "PPP");
 
  return (
-  <div className="mx-auto max-w-[794px] print:max-w-none print:w-[220mm] p-6 sm:p-8 rounded-lg shadow print:shadow-none print:p-0 print:rounded-none flex flex-col gap-6 print:gap-0">
+  <div
+   className={cn(
+    "mx-auto max-w-[794px] print:max-w-none print:w-[220mm] p-6 sm:p-8 rounded-lg shadow print:shadow-none print:p-0 print:rounded-none flex flex-col gap-6 print:gap-0",
+    pdf && "shadow-none"
+   )}>
    {/* Top: Brand + Meta */}
    <Card className="border-0 shadow-none py-0">
     <CardHeader className="p-0">
@@ -32,7 +43,11 @@ const InvoiceDocument = ({ order }: { order: OrderRow }) => {
 
    {/* Parties */}
    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 print:gap-3">
-    <Card className="border print:border-none print:shadow-none gap-4">
+    <Card
+     className={cn(
+      "border print:border-none print:shadow-none gap-4",
+      pdf && "shadow-none"
+     )}>
      <CardHeader className="">
       <div className="flex justify-between">
        <div>
@@ -72,7 +87,11 @@ const InvoiceDocument = ({ order }: { order: OrderRow }) => {
      </CardContent>
     </Card>
 
-    <Card className="border print:border-none print:shadow-none gap-4">
+    <Card
+     className={cn(
+      "border print:border-none print:shadow-none gap-4",
+      pdf && "shadow-none"
+     )}>
      <CardHeader className="">
       <div className="flex w-full justify-between">
        <div>
@@ -84,7 +103,9 @@ const InvoiceDocument = ({ order }: { order: OrderRow }) => {
          src="/pallibangla-logo.png"
          alt="Palli Bangla"
          className="w-9 aspect-square"
-         crossOrigin="anonymous"
+         loading="eager"
+         decoding="sync"
+         priority
         />
        </div>
       </div>
@@ -102,7 +123,11 @@ const InvoiceDocument = ({ order }: { order: OrderRow }) => {
    <Separator className="print:hidden" />
 
    {/* Items */}
-   <Card className="border print:border-none print:shadow-none gap-2">
+   <Card
+    className={cn(
+     "border print:border-none print:shadow-none gap-2",
+     pdf && "shadow-none"
+    )}>
     <CardHeader className="">
      <CardTitle className="text-base">Order items</CardTitle>
     </CardHeader>
@@ -114,7 +139,11 @@ const InvoiceDocument = ({ order }: { order: OrderRow }) => {
 
    {/* Notes */}
    <div className="">
-    <Card className="border print:border-none gap-2 print:shadow-none">
+    <Card
+     className={cn(
+      "border print:border-none gap-2 print:shadow-none",
+      pdf && "shadow-none"
+     )}>
      <CardHeader className="">
       <CardTitle className="text-base">Thank you</CardTitle>
      </CardHeader>

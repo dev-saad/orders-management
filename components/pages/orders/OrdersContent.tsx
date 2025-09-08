@@ -17,11 +17,16 @@ import { orderColumns } from "@/lib/tables/orderTableCols";
 import { OrderRow, OrdersType } from "@/lib/types/orderTypes";
 import { cn } from "@/lib/utils";
 import { Row } from "@tanstack/react-table";
+
+import { downloadPDF } from "@/hooks/pdf-download";
+import { sharePdf } from "@/hooks/share-pdf";
 import {
+ DownloadIcon,
  EditIcon,
  EyeIcon,
  Grid2X2PlusIcon,
  Printer,
+ Share2Icon,
  Trash2Icon,
  WalletIcon,
 } from "lucide-react";
@@ -70,10 +75,45 @@ const OrdersContent = ({
 
  const reactToPrint = useReactToPrint({
   contentRef: ordersRef,
-  documentTitle: ordersCount ? `Invoices-${ordersCount}` : "Invoices",
+  documentTitle: ordersCount ? `Invoices-${ordersCount}` : "Invoice",
   onAfterPrint: () => {
    // Show a simple confirmation step. If the user cancelled, they'll click "No/Close".
    setConfirmPrintedOpen(true);
+  },
+ });
+ const reactToPDF = useReactToPrint({
+  contentRef: ordersRef,
+  documentTitle: ordersCount ? `Invoices-${ordersCount}` : "Invoice",
+  print: async (printIframe) => {
+   await downloadPDF(printIframe, {
+    filename: ordersCount ? `Invoices-${ordersCount}.pdf` : "Invoice.pdf",
+    rootSelector: "#invoice-root",
+    pageSelector: "section",
+    format: "a4",
+    orientation: "portrait",
+    marginMm: 4, // ← align with your @page rule
+    forceSectionWidthMm: 240,
+    overlapPx: 6,
+    // (fit defaults to "width" in my helper, which is what you want)
+   });
+  },
+ });
+ const reactToShare = useReactToPrint({
+  contentRef: ordersRef,
+  documentTitle: ordersCount ? `Invoices-${ordersCount}` : "Invoice",
+  print: async (printIframe: HTMLIFrameElement) => {
+   await sharePdf(printIframe, {
+    filename: ordersCount ? `Invoices-${ordersCount}.pdf` : "Invoice.pdf",
+    shareTitle: "Invoices",
+    shareText: "Sharing invoice(s)",
+    // keep these aligned with your print CSS:
+    rootSelector: "#invoice-root",
+    pageSelector: "section",
+    format: "a4",
+    orientation: "portrait",
+    marginMm: 4,
+    forceSectionWidthMm: 240,
+   });
   },
  });
 
@@ -270,7 +310,7 @@ const OrdersContent = ({
       selectedOrderRows.length > 0 &&
       selectedOrderRows.map((row) => (
        <section key={row.id} className="break-after-page last:break-after-auto">
-        <InvoiceDocument order={row.original} />
+        <InvoiceDocument order={row.original} pdf />
        </section>
       ))}
     </div>
@@ -469,6 +509,24 @@ const OrdersContent = ({
        setTimeout(() => {
         reactToPrint?.();
        }, 0);
+      },
+     },
+     {
+      name: "Save as PDF",
+      Icon: DownloadIcon,
+      action: ({ rows }) => {
+       // 1) Put rows into state so <InvoiceDocument/> renders inside the print container.
+       setSelectedOrderRows(rows);
+       // 2) Wait one tick so the DOM updates, then trigger print.
+       setTimeout(() => reactToPDF?.(), 0);
+      },
+     },
+     {
+      name: "Share PDF",
+      Icon: Share2Icon, // or a Share icon
+      action: ({ rows }) => {
+       setSelectedOrderRows(rows);
+       setTimeout(() => reactToShare?.(), 0); // ensure DOM updates first
       },
      },
      {
