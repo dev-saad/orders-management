@@ -1,5 +1,10 @@
+// lib/supabase/actions/client/customers.ts
 import { apiGet } from "@/lib/api/base";
-import { CustomerRow, CustomersApiStructured } from "@/lib/types/customerTypes";
+import {
+ CustomerRow,
+ CustomersApiStructured,
+ CustomersType,
+} from "@/lib/types/customerTypes";
 import { DateRange } from "react-day-picker";
 
 export async function fetchCustomers(opts: {
@@ -19,4 +24,8 @@ export async function fetchCustomers(opts: {
 
 export async function fetchCustomerById(id: string) {
  return apiGet<CustomerRow>(`/api/customers/${id}`);
+}
+
+export async function fetchAllCustomers() {
+ return apiGet<CustomersType>("/api/customers/all");
 }

@@ -3,7 +3,7 @@
 import DashboardLayout from "@/components/global/DashboardLayout";
 import GlobalSheets from "@/components/global/GlobalSheets";
 import { getCities } from "@/lib/api/server/location";
-import { fetchCustomers } from "@/lib/supabase/actions/client/customers";
+import { fetchAllCustomers } from "@/lib/supabase/actions/client/customers";
 import { fetchAllProducts } from "@/lib/supabase/actions/client/products";
 import type { Metadata } from "next";
 
@@ -22,7 +22,7 @@ export default function RootLayout({
 }: {
  children: React.ReactNode;
 }) {
- const customersPromise = fetchCustomers({ page: 0, pageSize: 0 });
+ const customersPromise = fetchAllCustomers();
  const productsPromise = fetchAllProducts();
  const citiesPromise = getCities();
 

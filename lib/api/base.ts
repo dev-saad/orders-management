@@ -1,17 +1,15 @@
-// lib/api/base.ts
+export function getBaseUrl() {
+ // Client
+ if (typeof window !== "undefined") return "";
 
-// export function getBaseUrl() {
-//  // Client
-//  if (typeof window !== "undefined") return "";
+ // Server (Vercel / other)
+ const host = process.env.VERCEL_URL ?? "http://localhost:3000";
 
-//  // Server (Vercel / other)
-//  const host = "http://localhost:3000";
+ if (!host) return "http://localhost:3000";
 
-//  if (!host) return "http://localhost:3000";
-
-//  const url = host.startsWith("http") ? host : `https://${host}`;
-//  return url;
-// }
+ const url = host.startsWith("http") ? host : `https://${host}`;
+ return url;
+}
 
 // lib/api/client.ts
 export type ApiFetchOptions = {
@@ -23,7 +21,8 @@ export type ApiFetchOptions = {
 };
 
 export async function apiGet<T>(path: string, opts: ApiFetchOptions = {}) {
- const url = new URL(path, "https://orders-management-liart.vercel.app");
+ const base = process.env.VERCEL_URL ?? "http://localhost:3000";
+ const url = new URL(path, base);
 
  if (opts.params) {
   Object.entries(opts.params).forEach(([k, v]) => {
