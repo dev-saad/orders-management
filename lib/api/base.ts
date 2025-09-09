@@ -1,3 +1,5 @@
+import { getBaseUrl } from "../utils";
+
 export type ApiFetchOptions = {
  // eslint-disable-next-line @typescript-eslint/no-explicit-any
  params?: Record<string, any>;
@@ -7,8 +9,8 @@ export type ApiFetchOptions = {
 };
 
 export async function apiGet<T>(path: string, opts: ApiFetchOptions = {}) {
- // const base = getBaseUrl();
- const base = "http://localhost:3000";
+ const base = getBaseUrl();
+ // const base = "http://localhost:3000";
  const url = new URL(path, base);
 
  if (opts.params) {
