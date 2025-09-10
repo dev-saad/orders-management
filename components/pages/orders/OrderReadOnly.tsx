@@ -87,7 +87,7 @@ export default function OrderReadOnly({ order, className }: Props) {
     {/* Customer + Delivery */}
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
      <Card>
-      <CardHeader className="pb-2">
+      <CardHeader>
        <div className="flex items-center gap-2">
         <User2 className="size-4 text-muted-foreground" />
         <CardTitle>Customer</CardTitle>
@@ -121,7 +121,7 @@ export default function OrderReadOnly({ order, className }: Props) {
      </Card>
 
      <Card>
-      <CardHeader className="pb-2">
+      <CardHeader>
        <div className="flex items-center gap-2">
         <MapPin className="h-4 w-4 text-muted-foreground" />
         <CardTitle className="">Delivery</CardTitle>
@@ -140,10 +140,21 @@ export default function OrderReadOnly({ order, className }: Props) {
     {/* Items */}
     <Card>
      <CardHeader className="pb-2">
-      <CardTitle className="text-base">Items</CardTitle>
+      <CardTitle className="">Items</CardTitle>
      </CardHeader>
      <CardContent>{order && <OrderTableView order={order} />}</CardContent>
     </Card>
+
+    {!!order.note && (
+     <Card>
+      <CardHeader>
+       <CardTitle className="">Note</CardTitle>
+      </CardHeader>
+      <CardContent>
+       <p>{order.note}</p>
+      </CardContent>
+     </Card>
+    )}
    </div>
    <CustomSheetFooter
     closeBtnName="Close"

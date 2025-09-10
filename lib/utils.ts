@@ -133,7 +133,7 @@ export function getBaseUrl() {
  }
 
  // 3) Vercel: preview/prod exposes VERCEL_URL (no protocol)
- if (process.env.NEXT_PUBLIC_VERCEL_URL) {
+ if (!!process.env.NEXT_PUBLIC_VERCEL_URL) {
   return `https://${process.env.NEXT_PUBLIC_VERCEL_URL}`;
  }
 

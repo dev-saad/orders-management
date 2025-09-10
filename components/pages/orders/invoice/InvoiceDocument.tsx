@@ -62,7 +62,8 @@ const InvoiceDocument = ({
         {!!order?.steadfast_id && (
          <CardDescription className="text-xs">
           <Link
-           href={`https://steadfast.com.bd/user/consignment/${order.steadfast_id}`}>
+           href={`https://steadfast.com.bd/user/consignment/${order.steadfast_id}`}
+           target="_blank">
            Steadfast Id: {order?.steadfast_id}
           </Link>
          </CardDescription>
@@ -134,6 +135,11 @@ const InvoiceDocument = ({
     <CardContent className="pt-0">
      {/* Your existing, already-styled table component */}
      <OrderTableView order={order} />
+     {!!order.note && (
+      <p className="text-sm mt-3">
+       <b>Note:</b> {order.note}
+      </p>
+     )}
     </CardContent>
    </Card>
 
@@ -141,7 +147,7 @@ const InvoiceDocument = ({
    <div className="">
     <Card
      className={cn(
-      "border print:border-none gap-2 print:shadow-none",
+      "border print:border-none print:py-0 gap-2 print:shadow-none",
       pdf && "shadow-none"
      )}>
      <CardHeader className="">

@@ -17,10 +17,12 @@ export function buildOverviewData(
  customers: CustomersType
 ) {
  // Grouping and filtering
-
+ console.log("orders", orders);
  const groupedOrders = groupBy(orders, (item) =>
   format(item.created_at, "yyyy-MM-dd hh:mm:ss")
  );
+
+ console.log(groupedOrders);
  const groupedCustomers = groupBy(customers, (item) =>
   format(item.created_at, "yyyy-MM-dd")
  );
