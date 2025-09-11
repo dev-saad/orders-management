@@ -10,11 +10,12 @@ export async function GET(req: Request) {
 
   const from = searchParams.get("dateFrom") ?? "";
   const to = searchParams.get("dateTo") ?? "";
+  const toBeFetch = searchParams.get("data") ?? customerData;
 
   // Pull whatever fields you normally use (swap "*" for your `customerData` if you have it)
   let query = supabase
    .from("customers")
-   .select(customerData)
+   .select(toBeFetch)
    .order("name", { ascending: true });
 
   if (from) query = query.gte("created_at", new Date(from).toISOString());

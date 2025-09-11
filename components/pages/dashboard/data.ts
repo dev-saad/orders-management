@@ -11,20 +11,26 @@ import type { OrdersType } from "@/lib/types/orderTypes";
 import { formatPrice } from "@/lib/utils";
 import { format } from "date-fns";
 import { groupBy } from "lodash";
+import { DateRange } from "react-day-picker";
 
 export function buildOverviewData(
  orders: OrdersType,
- customers: CustomersType
+ customers: CustomersType,
+ dateRange: DateRange
 ) {
+ const formatDate =
+  !!dateRange.from &&
+  !!dateRange.to &&
+  format(dateRange.from, "yyyy-MM-dd") === format(dateRange.to, "yyyy-MM-dd")
+   ? "yyyy-MM-dd HH:MMMM"
+   : "yyyy-MM-dd";
  // Grouping and filtering
- console.log("orders", orders);
  const groupedOrders = groupBy(orders, (item) =>
-  format(item.created_at, "yyyy-MM-dd hh:mm:ss")
+  format(item.created_at, formatDate)
  );
 
- console.log(groupedOrders);
  const groupedCustomers = groupBy(customers, (item) =>
-  format(item.created_at, "yyyy-MM-dd")
+  format(item.created_at, formatDate)
  );
 
  // Top lists

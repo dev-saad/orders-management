@@ -18,6 +18,7 @@ import { OrderRow, OrdersType } from "@/lib/types/orderTypes";
 import { cn } from "@/lib/utils";
 import { Row } from "@tanstack/react-table";
 
+import LoadingOverlay from "@/components/global/LoadingOverlay";
 import { downloadPDF } from "@/hooks/pdf-download";
 import { sharePdf } from "@/hooks/share-pdf";
 import {
@@ -391,153 +392,155 @@ const OrdersContent = ({
     onCancel={() => setSelectedOrderRows([])}
    />
 
-   <DataTable<OrderRow, unknown>
-    data={data}
-    columns={orderColumns}
-    setSelectedRows={setSelectedRows}
-    variant="cards"
-    visibleCardCols={8}
-    cardHeaderAccessor="invoice"
-    badges={["steadfast_id", "printed", "paid_badge"]}
-    headerActions={["view-order", "edit-order"]}
-    hiddenColumns={["invoice", "steadfast_id", "printed", "paid_badge"]}
-    contextMenuItems={[
-     {
-      header: "Actions",
-      name: "View",
-      id: "view-order",
-      Icon: EyeIcon,
-      href: {
-       link: (row) =>
-        buildHref(orderSheetParam, "true") + `&id=${row.getValue("id")}`,
-       shallow: true,
-       prefetch: true,
-       scroll: false,
+   <LoadingOverlay name="filter" activeClass="max-h-[90dvh] overflow-hidden">
+    <DataTable<OrderRow, unknown>
+     data={data}
+     columns={orderColumns}
+     setSelectedRows={setSelectedRows}
+     variant="cards"
+     visibleCardCols={8}
+     cardHeaderAccessor="invoice"
+     badges={["steadfast_id", "printed", "paid_badge"]}
+     headerActions={["view-order", "edit-order"]}
+     hiddenColumns={["invoice", "steadfast_id", "printed", "paid_badge"]}
+     contextMenuItems={[
+      {
+       header: "Actions",
+       name: "View",
+       id: "view-order",
+       Icon: EyeIcon,
+       href: {
+        link: (row) =>
+         buildHref(orderSheetParam, "true") + `&id=${row.getValue("id")}`,
+        shallow: true,
+        prefetch: true,
+        scroll: false,
+       },
+       hidden: hasSelected && selectedRows.length > 1,
       },
-      hidden: hasSelected && selectedRows.length > 1,
-     },
-     {
-      name: "Edit",
-      id: "edit-order",
-      Icon: EditIcon,
-      href: {
-       link: (row) =>
-        buildHref(orderSheetParam, "true") +
-        `&id=${row.getValue("id")}&edit=true`,
-       shallow: true,
-       prefetch: true,
-       replace: true,
-       scroll: false,
+      {
+       name: "Edit",
+       id: "edit-order",
+       Icon: EditIcon,
+       href: {
+        link: (row) =>
+         buildHref(orderSheetParam, "true") +
+         `&id=${row.getValue("id")}&edit=true`,
+        shallow: true,
+        prefetch: true,
+        replace: true,
+        scroll: false,
+       },
+       hidden: hasSelected && selectedRows.length > 1,
       },
-      hidden: hasSelected && selectedRows.length > 1,
-     },
-     {
-      name: "Change Status",
-      subItems: [
-       {
-        name: "Processing",
-        action: async ({ rowIds }) =>
-         changeOrderStatus(rowIds, Status.Processing),
-       },
-       {
-        name: "Delivered",
-        action: async ({ rowIds }) =>
-         changeOrderStatus(rowIds, Status.Delivered),
-       },
-       {
-        name: "Canceled",
-        action: async ({ rowIds }) =>
-         changeOrderStatus(rowIds, Status.Canceled),
-       },
-       {
-        name: "Returned",
-        action: async ({ rowIds }) =>
-         changeOrderStatus(rowIds, Status.Returned),
-       },
-      ],
-     },
-     {
-      name: "Mark as paid",
-      Icon: WalletIcon,
-      action: async ({ rows }) => {
-       if (!!rows) {
-        toast.loading("Marking order as paid...", { id: "update-order-paid" });
-        try {
-         await Promise.all(
-          rows.map((row) => {
-           const due = row.original.due;
-           if (due > 0) {
-            updatePaid(row.original.id, row.original.paid + due);
-           }
-          })
-         );
-         toast.success("Order marked as paid", { id: "update-order-paid" });
-        } catch (error) {
-         toast.error(
-          error instanceof Error ? error.message : "Failed to update",
-          { id: "update-order-paid" }
-         );
+      {
+       name: "Change Status",
+       subItems: [
+        {
+         name: "Processing",
+         action: async ({ rowIds }) =>
+          changeOrderStatus(rowIds, Status.Processing),
+        },
+        {
+         name: "Delivered",
+         action: async ({ rowIds }) =>
+          changeOrderStatus(rowIds, Status.Delivered),
+        },
+        {
+         name: "Canceled",
+         action: async ({ rowIds }) =>
+          changeOrderStatus(rowIds, Status.Canceled),
+        },
+        {
+         name: "Returned",
+         action: async ({ rowIds }) =>
+          changeOrderStatus(rowIds, Status.Returned),
+        },
+       ],
+      },
+      {
+       name: "Mark as paid",
+       Icon: WalletIcon,
+       action: async ({ rows }) => {
+        if (!!rows) {
+         toast.loading("Marking order as paid...", { id: "update-order-paid" });
+         try {
+          await Promise.all(
+           rows.map((row) => {
+            const due = row.original.due;
+            if (due > 0) {
+             updatePaid(row.original.id, row.original.paid + due);
+            }
+           })
+          );
+          toast.success("Order marked as paid", { id: "update-order-paid" });
+         } catch (error) {
+          toast.error(
+           error instanceof Error ? error.message : "Failed to update",
+           { id: "update-order-paid" }
+          );
+         }
         }
-       }
+       },
       },
-     },
-     {
-      name: "Delete",
-      Icon: Trash2Icon,
-      variant: "destructive",
-      action: async ({ rowIds }) => {
-       setSelectedOrderIds(rowIds);
-       setOpenDeleteDialog(true);
+      {
+       name: "Delete",
+       Icon: Trash2Icon,
+       variant: "destructive",
+       action: async ({ rowIds }) => {
+        setSelectedOrderIds(rowIds);
+        setOpenDeleteDialog(true);
+       },
       },
-     },
-     {
-      header: "Invoice",
-      name: "View",
-      href: {
-       link: (row) => `orders/${row.original.id}/invoice`,
+      {
+       header: "Invoice",
+       name: "View",
+       href: {
+        link: (row) => `orders/${row.original.id}/invoice`,
+       },
+       hidden: hasSelected && selectedRows.length > 1,
       },
-      hidden: hasSelected && selectedRows.length > 1,
-     },
-     {
-      name: "Print",
-      Icon: Printer,
-      action: ({ rows }) => {
-       // 1) Put rows into state so <InvoiceDocument/> renders inside the print container.
-       setSelectedOrderRows(rows);
-       // 2) Wait one tick so the DOM updates, then trigger print.
-       setTimeout(() => {
-        reactToPrint?.();
-       }, 0);
+      {
+       name: "Print",
+       Icon: Printer,
+       action: ({ rows }) => {
+        // 1) Put rows into state so <InvoiceDocument/> renders inside the print container.
+        setSelectedOrderRows(rows);
+        // 2) Wait one tick so the DOM updates, then trigger print.
+        setTimeout(() => {
+         reactToPrint?.();
+        }, 0);
+       },
       },
-     },
-     {
-      name: "Save as PDF",
-      Icon: DownloadIcon,
-      action: ({ rows }) => {
-       // 1) Put rows into state so <InvoiceDocument/> renders inside the print container.
-       setSelectedOrderRows(rows);
-       // 2) Wait one tick so the DOM updates, then trigger print.
-       setTimeout(() => reactToPDF?.(), 0);
+      {
+       name: "Save as PDF",
+       Icon: DownloadIcon,
+       action: ({ rows }) => {
+        // 1) Put rows into state so <InvoiceDocument/> renders inside the print container.
+        setSelectedOrderRows(rows);
+        // 2) Wait one tick so the DOM updates, then trigger print.
+        setTimeout(() => reactToPDF?.(), 0);
+       },
       },
-     },
-     {
-      name: "Share PDF",
-      Icon: Share2Icon, // or a Share icon
-      action: ({ rows }) => {
-       setSelectedOrderRows(rows);
-       setTimeout(() => reactToShare?.(), 0); // ensure DOM updates first
+      {
+       name: "Share PDF",
+       Icon: Share2Icon, // or a Share icon
+       action: ({ rows }) => {
+        setSelectedOrderRows(rows);
+        setTimeout(() => reactToShare?.(), 0); // ensure DOM updates first
+       },
       },
-     },
-     {
-      header: "Steadfast",
-      name: "Send",
-      action: ({ rows }) => {
-       setSelectedOrderRows(rows);
-       setOpenSteadfastDialog(true);
+      {
+       header: "Steadfast",
+       name: "Send",
+       action: ({ rows }) => {
+        setSelectedOrderRows(rows);
+        setOpenSteadfastDialog(true);
+       },
       },
-     },
-    ]}
-   />
+     ]}
+    />
+   </LoadingOverlay>
 
    <CustomPagination totalPages={totalPages} totalItems={totalItems} />
   </Suspense>

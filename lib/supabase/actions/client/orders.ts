@@ -13,6 +13,7 @@ export async function fetchOrders(opts: {
  status?: Status;
  page?: number;
  pageSize?: number;
+ data?: string;
 }) {
  return apiGet<OrdersApiStructured>("/api/orders", {
   params: {
@@ -27,12 +28,15 @@ export async function fetchOrderById(id: string) {
  return apiGet<OrderRow>(`/api/orders/${id}`);
 }
 
-export async function fetchAllOrders(opts: { dateRange: DateRange }) {
+export async function fetchAllOrders(opts: {
+ dateRange?: DateRange;
+ data?: string;
+}) {
  return apiGet<OrdersType>(`/api/orders/all`, {
   params: {
    ...opts,
-   dateFrom: opts.dateRange.from,
-   dateTo: opts.dateRange.to,
+   dateFrom: opts?.dateRange?.from,
+   dateTo: opts?.dateRange?.to,
   },
  });
 }

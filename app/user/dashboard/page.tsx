@@ -1,10 +1,10 @@
 import InputWithLabel from "@/components/global/InputWithLabel";
 import Overview from "@/components/pages/dashboard/Overview";
+import LiveOrdersRefresher from "@/components/pages/orders/LiveOrderRefresher";
 import { dateRanges } from "@/lib/options";
-import { fetchCustomers } from "@/lib/supabase/actions/client/customers";
+import { fetchAllCustomers } from "@/lib/supabase/actions/client/customers";
 import { fetchAllOrders } from "@/lib/supabase/actions/client/orders";
 import { endOfToday, startOfToday } from "date-fns";
-import { redirect } from "next/navigation";
 
 const DashboardPage = async ({
  searchParams,
@@ -15,25 +15,31 @@ const DashboardPage = async ({
  }>;
 }) => {
  const { dateRange } = await searchParams;
- const parsedDateRange = dateRange
-  ? JSON.parse(dateRange)
-  : {
-     from: startOfToday(),
-     to: endOfToday(),
-    };
+ const parsedDateRange =
+  !!dateRange && dateRange
+   ? JSON.parse(decodeURIComponent(dateRange))
+   : {
+      from: startOfToday(),
+      to: endOfToday(),
+     };
  const orders = await fetchAllOrders({
   dateRange: parsedDateRange,
+  data:
+   "id, invoice, status, total, profit, created_at, customer:customers!inner(id, name, phone, created_at), order_items (id, quantity, product:product_id (id, product_code, name, selling_price, in_stock, created_at),total,profit)",
  });
- const customers = await fetchCustomers({ dateRange: parsedDateRange });
+ const customers = await fetchAllCustomers({
+  dateRange: parsedDateRange,
+  data: "id, name, phone, created_at",
+ });
 
- if (!dateRange) {
-  redirect(
-   `/user/dashboard?dateRange=${JSON.stringify({
-    from: startOfToday(),
-    to: endOfToday(),
-   })}`
-  );
- }
+ //  if (!dateRange) {
+ //   redirect(
+ //    `/user/dashboard?dateRange=${JSON.stringify({
+ //     from: startOfToday(),
+ //     to: endOfToday(),
+ //    })}`
+ //   );
+ //  }
  // const products = await getProducts({});
  return (
   <div className="flex flex-col gap-7">
@@ -49,11 +55,13 @@ const DashboardPage = async ({
      defaultValue={JSON.stringify(parsedDateRange)}
      updateParam={{ paramName: "dateRange" }}
      mainClass="max-w-[140px]"
+     channel="overview"
     />
    </div>
+   <LiveOrdersRefresher />
    <Overview
     orders={orders}
-    customers={customers.rows}
+    customers={customers}
     dateRange={parsedDateRange}
    />
   </div>

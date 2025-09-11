@@ -11,11 +11,12 @@ export async function GET(req: Request) {
   // keep date filters (ISO strings or empty)
   const from = searchParams.get("dateFrom") ?? "";
   const to = searchParams.get("dateTo") ?? "";
+  const teBeFetch = searchParams.get("data") ?? ordersData;
 
   // base query (no pagination)
   let query = supabase
    .from("orders")
-   .select(ordersData)
+   .select(teBeFetch)
    .order("invoice", { ascending: false, nullsFirst: false })
    .order("id", { ascending: false });
 

@@ -26,6 +26,15 @@ export async function fetchCustomerById(id: string) {
  return apiGet<CustomerRow>(`/api/customers/${id}`);
 }
 
-export async function fetchAllCustomers() {
- return apiGet<CustomersType>("/api/customers/all");
+export async function fetchAllCustomers(opts?: {
+ dateRange?: DateRange;
+ data?: string;
+}) {
+ return apiGet<CustomersType>("/api/customers/all", {
+  params: {
+   ...opts,
+   dateFrom: opts?.dateRange?.from,
+   dateTo: opts?.dateRange?.to,
+  },
+ });
 }

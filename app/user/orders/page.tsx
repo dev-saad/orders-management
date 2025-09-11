@@ -25,6 +25,8 @@ const OrdersPage = async ({
   status: status,
   page: page || 1,
   pageSize: pageSize || 40,
+  data:
+   "id,invoice,delivery_address,delivery_city,delivery_area,status,total,created_at,updated_at,paid,due,steadfast_id,printed,customer:customers!inner(id, name, phone, alternative_phone)",
  });
 
  return (

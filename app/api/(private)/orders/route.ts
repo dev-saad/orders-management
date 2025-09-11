@@ -16,6 +16,7 @@ export async function GET(req: Request) {
   const to = searchParams.get("dateTo") ?? "";
   const page = Number(searchParams.get("page") ?? 1);
   const pageSize = Number(searchParams.get("pageSize") ?? 40);
+  const toBeFetch = searchParams.get("data") ?? ordersData;
 
   const noPaging = page <= 0 || pageSize <= 0;
   const pageN = noPaging ? 1 : Math.max(1, page || 1);
@@ -25,7 +26,7 @@ export async function GET(req: Request) {
   const buildBaseQuery = () => {
    let q = supabase
     .from("orders")
-    .select(ordersData, { count: "planned" })
+    .select(toBeFetch, { count: "planned" })
     .order("invoice", { ascending: false, nullsFirst: false })
     .order("id", { ascending: false });
 

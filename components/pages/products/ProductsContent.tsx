@@ -3,6 +3,7 @@
 
 import CustomPagination from "@/components/global/CustomPagination";
 import InputWithLabel from "@/components/global/InputWithLabel";
+import LoadingOverlay from "@/components/global/LoadingOverlay";
 import { Button, buttonVariants } from "@/components/ui/button"; // 👈 use Button
 import {
  Dialog,
@@ -188,56 +189,58 @@ const ProductsContent = ({
     </DialogContent>
    </Dialog>
 
-   <DataTable<ProductRow, unknown>
-    columns={productColumns}
-    data={data}
-    setSelectedRows={setSelectedRows}
-    variant="cards"
-    maxCardHeight="max-h-[400px]"
-    cardHeaderAccessor="product_code"
-    hiddenColumns={["product_code"]}
-    contextMenuItems={[
-     {
-      header: "Actions",
-      name: "View",
-      href: {
-       link: (row) =>
-        buildHref("productSheet", "true") + `&id=${row.getValue("id")}`,
-       shallow: true,
-       prefetch: true,
-       scroll: false,
+   <LoadingOverlay name="filter" activeClass="max-h-[90dvh]">
+    <DataTable<ProductRow, unknown>
+     columns={productColumns}
+     data={data}
+     setSelectedRows={setSelectedRows}
+     variant="cards"
+     maxCardHeight="max-h-[400px]"
+     cardHeaderAccessor="product_code"
+     hiddenColumns={["product_code"]}
+     contextMenuItems={[
+      {
+       header: "Actions",
+       name: "View",
+       href: {
+        link: (row) =>
+         buildHref("productSheet", "true") + `&id=${row.getValue("id")}`,
+        shallow: true,
+        prefetch: true,
+        scroll: false,
+       },
+       hidden: selectedRows.length > 1,
       },
-      hidden: selectedRows.length > 1,
-     },
-     {
-      name: "Edit",
-      href: {
-       link: (row) =>
-        buildHref("productSheet", "true") +
-        `&id=${row.getValue("id")}&edit=true`,
-       shallow: true,
-       prefetch: true,
-       scroll: false,
+      {
+       name: "Edit",
+       href: {
+        link: (row) =>
+         buildHref("productSheet", "true") +
+         `&id=${row.getValue("id")}&edit=true`,
+        shallow: true,
+        prefetch: true,
+        scroll: false,
+       },
+       hidden: selectedRows.length > 1,
       },
-      hidden: selectedRows.length > 1,
-     },
-     {
-      name: "Add stock", // 👈 fixed label
-      action: async ({ rowIds }) => {
-       setSelectedProductIds(rowIds);
-       setOpenStockDialog(true);
+      {
+       name: "Add stock", // 👈 fixed label
+       action: async ({ rowIds }) => {
+        setSelectedProductIds(rowIds);
+        setOpenStockDialog(true);
+       },
       },
-     },
-     {
-      name: "Delete",
-      variant: "destructive",
-      action: async ({ rowIds }) => {
-       setSelectedProductIds(rowIds);
-       setOpenDeleteDialog(true);
+      {
+       name: "Delete",
+       variant: "destructive",
+       action: async ({ rowIds }) => {
+        setSelectedProductIds(rowIds);
+        setOpenDeleteDialog(true);
+       },
       },
-     },
-    ]}
-   />
+     ]}
+    />
+   </LoadingOverlay>
 
    <CustomPagination totalPages={totalPages} totalItems={totalItems} />
   </div>

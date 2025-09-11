@@ -1,13 +1,29 @@
+// components/global/InputWithLabel.tsx
 "use client";
 
 import { useBuildHref } from "@/hooks/useBuildHref";
+import { useLoading } from "@/lib/loading";
 import { dateRanges } from "@/lib/options";
 import { cn } from "@/lib/utils";
 import { endOfDay, format, startOfDay } from "date-fns";
-import { CalendarIcon, LucideIcon, MinusIcon, PlusIcon } from "lucide-react";
+import {
+ CalendarIcon,
+ Loader2,
+ LucideIcon,
+ MinusIcon,
+ PlusIcon,
+} from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { FC, InputHTMLAttributes } from "react";
-import { DateRange, isDateRange } from "react-day-picker";
+import {
+ FC,
+ InputHTMLAttributes,
+ useCallback,
+ useEffect,
+ useMemo,
+ useRef,
+ useTransition,
+} from "react";
+import { DateRange } from "react-day-picker";
 import { ControllerRenderProps } from "react-hook-form";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
@@ -32,6 +48,23 @@ import {
 import { Separator } from "../ui/separator";
 import { Textarea } from "../ui/textarea";
 
+function tryParseDateRange(val: string | null): DateRange | null {
+ if (!val) return null;
+ try {
+  const parsed = JSON.parse(val) as DateRange;
+  if (parsed && ("from" in parsed || "to" in parsed)) return parsed;
+ } catch {}
+ return null;
+}
+
+/** Coerce parsed values (string/Date) into Dates so format() & Calendar are happy */
+function coerceToDateRange(r: DateRange | null): DateRange | undefined {
+ if (!r) return undefined;
+ const from = r.from ? new Date(r.from as unknown as string) : undefined;
+ const to = r.to ? new Date(r.to as unknown as string) : undefined;
+ return { from, to };
+}
+
 interface InputWithLabelProps extends InputHTMLAttributes<HTMLInputElement> {
  label?: string;
  id: string;
@@ -54,7 +87,6 @@ interface InputWithLabelProps extends InputHTMLAttributes<HTMLInputElement> {
  }[];
  optionStyle?: "badge";
  value?: string | number;
- //  defaultValue?: string;
  setValue?: (value?: string) => void;
  btnSize?: "default" | "sm" | undefined;
  required?: boolean;
@@ -65,6 +97,11 @@ interface InputWithLabelProps extends InputHTMLAttributes<HTMLInputElement> {
  numberButtons?: boolean;
  unselectable?: "on" | "off" | undefined;
  side?: "bottom" | "left" | "right" | "top";
+
+ /** Loader options */
+ channel?: string; // which channel to toggle (e.g., "overview")
+ pushOnChange?: boolean; // for text/number inputs: push query as you type
+ debounceMs?: number; // debounce for pushOnChange
 }
 
 const InputWithLabel: FC<InputWithLabelProps> = ({
@@ -92,17 +129,87 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
  onCheckedChange,
  numberButtons,
  side,
- //  defaultValue,
- // dateType = "single",
+ channel,
+ pushOnChange = false,
+ debounceMs = 350,
  ...inputProps
 }) => {
  const buildHref = useBuildHref();
  const router = useRouter();
  const searchParams = useSearchParams();
- const isForm = formType === "form" || field;
+ const isForm = formType === "form" || !!field;
  const Item = isForm ? FormItem : "div";
  const FLabel = isForm ? FormLabel : Label;
  const Control = isForm ? FormControl : "div";
+
+ const { begin, end } = useLoading();
+ const [isPending, startTransition] = useTransition();
+
+ // 🔧 counter so every begin gets an end
+ const pendingNavCountRef = useRef(0);
+ const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+ // stop the channel when the transition settles after we initiated one
+ useEffect(() => {
+  if (!channel) return;
+  if (!isPending && pendingNavCountRef.current > 0) {
+   while (pendingNavCountRef.current > 0) {
+    end(channel);
+    pendingNavCountRef.current -= 1;
+   }
+  }
+ }, [channel, end, isPending]);
+
+ /** Push/replace URL and toggle the channel */
+ const navWithLoader = useCallback(
+  (href: string) => {
+   if (!href) return;
+   if (channel) {
+    begin(channel);
+    pendingNavCountRef.current += 1; // count this start
+   }
+   startTransition(() => {
+    router.replace(href, { scroll: false });
+   });
+  },
+  [begin, channel, router]
+ );
+
+ const debouncedNav = useCallback(
+  (href: string) => {
+   if (!href) return;
+   if (debounceRef.current) clearTimeout(debounceRef.current);
+   debounceRef.current = setTimeout(() => navWithLoader(href), debounceMs);
+  },
+  [debounceMs, navWithLoader]
+ );
+
+ /** Small inline spinner */
+ const InlineSpinner = useMemo(
+  () =>
+   function InlineSpinnerCmp({ className: extra }: { className?: string }) {
+    return (
+     <Loader2
+      aria-hidden="true"
+      className={cn(
+       "absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-muted-foreground",
+       extra
+      )}
+     />
+    );
+   },
+  []
+ );
+
+ // === NEW: resolve date range from URL when updateParam exists ===
+ const urlDateRange = updateParam?.paramName
+  ? coerceToDateRange(
+     tryParseDateRange(searchParams.get(updateParam.paramName))
+    )
+  : undefined;
+ const effectiveDateRange: DateRange | undefined =
+  urlDateRange || date || (field?.value as unknown as DateRange | undefined);
+
  return (
   <Item
    className={cn(
@@ -124,6 +231,7 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
      {required && <span className="text-red-500">*</span>}
     </FLabel>
    )}
+
    <div className="relative">
     {type === "textarea" ? (
      <Control>
@@ -136,12 +244,8 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
        id={id}
        checked={field ? field.value : inputProps.checked}
        onCheckedChange={(checked) => {
-        if (field) {
-         field.onChange(checked);
-        }
-        if (onCheckedChange) {
-         onCheckedChange(checked);
-        }
+        field?.onChange(checked);
+        onCheckedChange?.(checked);
        }}
        {...field}
       />
@@ -160,19 +264,28 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
        <Control>
         <Button
          className={cn(
-          "w-full pl-3 text-left font-normal text-foreground",
-          !field?.value && "text-muted-foreground"
+          "w-full pl-3 text-left font-normal text-foreground relative justify-between",
+          !effectiveDateRange && "text-muted-foreground",
+          isPending && channel && "pr-8"
          )}
-         variant="outline">
-         {field?.value || date ? (
-          `${format(field?.value || `${date?.from}`, "PP")} - ${format(
-           field?.value || `${date?.to}`,
-           "PP"
-          )}`
+         variant="outline"
+         disabled={isPending && !!channel}>
+         {effectiveDateRange ? (
+          `${
+           effectiveDateRange.from ? format(effectiveDateRange.from, "PP") : ""
+          }${
+           effectiveDateRange.to
+            ? ` - ${format(effectiveDateRange.to, "PP")}`
+            : ""
+          }`
          ) : (
           <span>{placeholder || "Pick a date"}</span>
          )}
-         <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+         {isPending && channel ? (
+          <InlineSpinner />
+         ) : (
+          <CalendarIcon className="h-4 w-4 opacity-50" />
+         )}
         </Button>
        </Control>
       </PopoverTrigger>
@@ -181,8 +294,8 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
         <CardContent>
          <Calendar
           mode="range"
-          defaultMonth={date?.from}
-          selected={date || field?.value}
+          defaultMonth={effectiveDateRange?.from ?? effectiveDateRange?.to}
+          selected={effectiveDateRange}
           onSelect={(range?: DateRange) => {
            const normalized: DateRange | undefined = range
             ? {
@@ -191,38 +304,45 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
               }
             : undefined;
 
-           // send to whichever handler you’re using
            (setDate ?? field?.onChange)?.(normalized);
+
+           if (updateParam) {
+            // Push raw JSON (no encode) to match server JSON.parse
+            const payload =
+             normalized && normalized.from && normalized.to
+              ? JSON.stringify(normalized)
+              : "";
+            const href = buildHref(updateParam.paramName, payload);
+            navWithLoader(href);
+           }
           }}
           captionLayout="dropdown"
           numberOfMonths={numberOfMonth}
           className="p-0"
-          disabled={(date) =>
-           date > new Date() || date < new Date("1900-01-01")
-          }
+          disabled={(d) => d > new Date() || d < new Date("1900-01-01")}
          />
         </CardContent>
         <Separator />
         <CardFooter>
          <div className="max-w-[220px] md:max-w-[450px] w-full flex flex-wrap gap-3">
           {dateRanges.map((preset, index) => {
-           const activeDate = decodeURIComponent(
-            searchParams.get("dateRange") ?? ""
-           );
+           const activeDate = searchParams.get("dateRange") ?? "";
+           const isActive = activeDate === JSON.stringify(preset.value);
            return (
             <Button
              key={index}
              variant="outline"
              size="sm"
-             className={cn(
-              activeDate === JSON.stringify(preset.value) && "ring-2"
-             )}
+             className={cn(isActive && "ring-2")}
+             disabled={isPending && !!channel}
              onClick={() => {
-              if (setDate) {
-               setDate(preset.value);
-               if (activeDate === JSON.stringify(preset.value)) {
-                setDate(undefined);
-               }
+              const next = isActive ? undefined : (preset.value as DateRange);
+              if (setDate) setDate(next);
+
+              if (updateParam) {
+               const payload = next ? JSON.stringify(next) : "";
+               const href = buildHref(updateParam.paramName, payload);
+               navWithLoader(href);
               }
              }}>
              {preset.label}
@@ -237,21 +357,19 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
     ) : type === "select" ? (
      <Select
       onValueChange={(val) => {
-       if (field) field.onChange(val);
-       if (setValue) setValue(val);
-       if (onSelectChange) onSelectChange(val);
+       field?.onChange(val);
+       setValue?.(val);
+       onSelectChange?.(val);
+
        if (updateParam) {
-        router.push(
-         buildHref(
-          updateParam.paramName,
-          val === typeof isDateRange
-           ? JSON.stringify(val)
-           : val === "all"
-           ? ""
-           : val
-         ),
-         { scroll: false }
-        );
+        const maybeRange = tryParseDateRange(val);
+        const valueToPush = maybeRange
+         ? JSON.stringify(maybeRange)
+         : val === "all"
+         ? ""
+         : val;
+        const href = buildHref(updateParam.paramName, valueToPush);
+        navWithLoader(href);
        }
       }}
       defaultValue={(inputProps.defaultValue as string) || ""}
@@ -265,9 +383,19 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
       <Control>
        <SelectTrigger
         id={id}
-        className={cn("w-full", className)}
-        size={btnSize || "default"}>
+        className={cn(
+         "w-full relative",
+         className,
+         isPending && channel && "pr-8"
+        )}
+        size={btnSize || "default"}
+        disabled={isPending && !!channel}>
         <SelectValue placeholder={placeholder} />
+        {isPending && channel && (
+         <span className="pointer-events-none">
+          <InlineSpinner />
+         </span>
+        )}
        </SelectTrigger>
       </Control>
       <SelectContent side={side}>
@@ -303,9 +431,7 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
          size="icon"
          className="absolute right-0"
          type="button"
-         onClick={() => {
-          field?.onChange(field.value + 1);
-         }}>
+         onClick={() => field?.onChange((Number(field?.value) || 0) + 1)}>
          <PlusIcon />
         </Button>
        )}
@@ -313,61 +439,75 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
         type={type}
         min={inputProps.min || 0}
         id={id}
-        //  defaultValue={defaultValue || ""}
         placeholder={placeholder || ""}
         className={cn(
          !!Icon && "pr-7!",
          className,
          type === "number" && numberButtons && "pl-9 pr-9 text-center",
          inputProps.readOnly &&
-          "border-none ring-0 outline-0 shadow-none focus-visible:ring-0"
+          "border-none ring-0 outline-0 shadow-none focus-visible:ring-0",
+         isPending && channel && "pr-9"
         )}
+        // keep input editable while loading
+        disabled={inputProps.disabled}
         {...field}
         {...inputProps}
         onChange={(e) => {
-         field?.onChange(type === "number" ? Number(e.target.value) : e);
-         if (inputProps.onChange) {
-          inputProps?.onChange(e);
+         if (field)
+          field.onChange(type === "number" ? Number(e.target.value) : e);
+         inputProps.onChange?.(e);
+
+         if (pushOnChange && updateParam) {
+          const raw = (e.target as HTMLInputElement).value;
+          const href = buildHref(updateParam.paramName, raw === "" ? "" : raw);
+          debouncedNav(href);
          }
         }}
         onFocus={(e) => {
          setTimeout(() => {
-          if (type === "number" && e.target.value === "0") {
+          if (
+           type === "number" &&
+           (e.target as HTMLInputElement).value === "0"
+          ) {
            field?.onChange("");
           }
-          if (inputProps.onFocus) {
-           inputProps.onFocus(e);
-          }
+          inputProps.onFocus?.(e);
          }, 10);
         }}
         onBlur={(e) => {
-         if (type === "number" && e.target.value === "") {
+         if (type === "number" && (e.target as HTMLInputElement).value === "") {
           field?.onChange(0);
          }
-         if (inputProps.onBlur) {
-          inputProps.onBlur(e);
-         }
+         inputProps.onBlur?.(e);
         }}
+        defaultValue={
+         (!!updateParam?.paramName
+          ? searchParams.get(updateParam?.paramName)
+          : inputProps.defaultValue ?? undefined) ?? undefined
+        }
        />
+       {Icon && !(isPending && channel) && (
+        <Icon className="absolute right-2 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+       )}
+       {isPending && channel && <InlineSpinner />}
        {type === "number" && numberButtons && (
         <Button
          variant="ghost"
          size="icon"
          className="absolute left-0 bottom-0"
          type="button"
-         onClick={() => {
-          field?.onChange(field.value - 1);
-         }}>
+         onClick={() => field?.onChange((Number(field?.value) || 0) - 1)}>
          <MinusIcon />
         </Button>
        )}
       </div>
      </Control>
     )}
-    {Icon && (
+    {!["number", "text"].includes(type) && Icon && (
      <Icon className="absolute right-2 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
     )}
    </div>
+
    {isForm && <FormMessage />}
   </Item>
  );

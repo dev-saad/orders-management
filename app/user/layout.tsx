@@ -23,7 +23,10 @@ export default function RootLayout({
  children: React.ReactNode;
 }) {
  const customersPromise = fetchAllCustomers();
- const productsPromise = fetchAllProducts();
+ const productsPromise = fetchAllProducts({
+  data:
+   "id, name, alternative_name, selling_price, in_stock, variants: product_variants(id, name, option_name, selling_price_delta, selling_price, in_stock)",
+ });
  const citiesPromise = getCities();
 
  return (

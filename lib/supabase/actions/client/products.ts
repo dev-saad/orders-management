@@ -24,8 +24,17 @@ export async function fetchProducts(opts: {
  });
 }
 
-export async function fetchAllProducts() {
- return apiGet<ProductsType>("/api/products/all");
+export async function fetchAllProducts(opts?: {
+ dateRange?: DateRange;
+ data?: string;
+}) {
+ return apiGet<ProductsType>("/api/products/all", {
+  params: {
+   ...opts,
+   dateFrom: opts?.dateRange?.from,
+   dateTo: opts?.dateRange?.to,
+  },
+ });
 }
 
 export async function fetchProductById(id: string) {

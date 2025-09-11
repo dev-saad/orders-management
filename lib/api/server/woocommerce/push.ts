@@ -3,6 +3,7 @@
 
 import { wooFetch, wooPut } from "@/lib/api/client/woocommerce/client";
 import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/service";
 import { Json } from "@/lib/types/database";
 import { sleep } from "@/lib/utils";
 
@@ -41,7 +42,6 @@ async function wooPostJson<T>(path: string, body: unknown) {
   body: JSON.stringify(body),
  });
 }
-
 async function wooPutJson<T>(path: string, body: unknown) {
  return wooFetch<T>(path, {
   method: "PUT",
@@ -49,12 +49,10 @@ async function wooPutJson<T>(path: string, body: unknown) {
   body: JSON.stringify(body),
  });
 }
-
 /** Read local product + variants + category Woo IDs for push */
 async function readLocalForWoo(productId: string) {
- const supabase = await createClient();
+ const supabase = createServiceClient(); // ⬅️ service client
 
- // base product
  const { data: prod, error: prodErr } = await supabase
   .from("products")
   .select("id, name, selling_price, in_stock, wp_product_id")
@@ -62,14 +60,14 @@ async function readLocalForWoo(productId: string) {
   .single();
  if (prodErr) throw prodErr;
 
- // flat variant rows
  const { data: variants, error: varErr } = await supabase
   .from("product_variants")
-  .select("id, name, option_name, selling_price, in_stock, wp_variant_id")
+  .select(
+   "id, name, option_name, selling_price, in_stock, wp_variant_id, product_id"
+  )
   .eq("product_id", productId);
  if (varErr) throw varErr;
 
- // category links → resolve to Woo category ids
  const { data: links, error: linkErr } = await supabase
   .from("product_categories")
   .select("category_id")
@@ -92,14 +90,9 @@ async function readLocalForWoo(productId: string) {
    .filter((n): n is number => Number.isFinite(n));
  }
 
- return {
-  product: prod,
-  variants: variants ?? [],
-  categoryWpIds: wpCatIds,
- };
+ return { product: prod, variants: variants ?? [], categoryWpIds: wpCatIds };
 }
 
-/** Build single attribute from variant groups (we use one attribute in Woo) */
 function decideAttributeName(variants: Array<{ name: string | null }>) {
  const names = new Set(
   variants.map((v) => (v.name || "Variant").trim()).filter(Boolean)
@@ -233,7 +226,7 @@ async function pushVariationsToWoo(args: {
 
 /** Public: push one local product (and its variants/categories) to Woo */
 export async function syncOneProductToWoo(productId: string) {
- const supabase = await createClient();
+ const supabase = createServiceClient(); // ⬅️ service client
  const { product, variants, categoryWpIds } = await readLocalForWoo(productId);
 
  const isVariable = (variants?.length ?? 0) > 0;
@@ -244,7 +237,6 @@ export async function syncOneProductToWoo(productId: string) {
     )
   : undefined;
 
- // 1) create/update Woo product
  const wpProductId = await pushProductCoreToWoo({
   name: product.name as string,
   price: Number(product.selling_price ?? 0),
@@ -256,7 +248,7 @@ export async function syncOneProductToWoo(productId: string) {
   attributeOptions,
  });
 
- // Save wp_product_id if it was created just now
+ // Write back wp_product_id if created now
  if (!product.wp_product_id || Number(product.wp_product_id) !== wpProductId) {
   const { error: updErr } = await supabase
    .from("products")
@@ -265,7 +257,6 @@ export async function syncOneProductToWoo(productId: string) {
   if (updErr) throw updErr;
  }
 
- // 2) variations (only if variable)
  if (isVariable && attributeName) {
   const variationInputs = variants.map((v) => ({
    localId: v.id as string,
@@ -281,19 +272,17 @@ export async function syncOneProductToWoo(productId: string) {
    options: variationInputs,
   });
 
-  // write back new wp_variant_id for rows created now
+  // ⬇️ Use UPDATE-by-id instead of UPSERT to avoid accidental inserts
   if (idMap.size) {
-   const updateRows = Array.from(idMap.entries()).map(([localId, wpId]) => ({
-    id: localId,
-    wp_variant_id: wpId,
-    updated_at: nowIso(),
-   }));
-
-   const { error: saveErr } = await supabase
-    .from("product_variants")
-    // @ts-expect-error type error
-    .upsert(updateRows, { onConflict: "id" });
-   if (saveErr) throw saveErr;
+   const updates = Array.from(idMap.entries()).map(([localId, wpId]) =>
+    supabase
+     .from("product_variants")
+     .update({ wp_variant_id: wpId, updated_at: nowIso() })
+     .eq("id", localId)
+   );
+   const results = await Promise.all(updates);
+   const err = results.find((r) => r.error)?.error;
+   if (err) throw err;
   }
  }
 }

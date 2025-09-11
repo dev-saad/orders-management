@@ -4,6 +4,7 @@ import DeleteAlertDialog from "@/components/global/CustomAlertDialog";
 import CustomPagination from "@/components/global/CustomPagination";
 import { DataTable, DataTableHeader } from "@/components/global/DataTable";
 import Filters from "@/components/global/Filters";
+import LoadingOverlay from "@/components/global/LoadingOverlay";
 import { buttonVariants } from "@/components/ui/button";
 import { useBuildHref } from "@/hooks/useBuildHref";
 import { customerSheetParam } from "@/lib/config";
@@ -70,53 +71,55 @@ const CustomersContent = ({
      )}
     </div>
    </DataTableHeader>
-   <DataTable
-    columns={customerColumns}
-    data={data}
-    setSelectedRows={setSelectedRows}
-    contextMenuItems={[
-     {
-      name: "View",
-      href: {
-       link: (row) =>
-        buildHref(customerSheetParam, "true") + `&id=${row.original.id}`,
-       shallow: true,
-       prefetch: true,
-       scroll: false,
+   <LoadingOverlay name="filter" activeClass="max-h-[90dvh]">
+    <DataTable
+     columns={customerColumns}
+     data={data}
+     setSelectedRows={setSelectedRows}
+     contextMenuItems={[
+      {
+       name: "View",
+       href: {
+        link: (row) =>
+         buildHref(customerSheetParam, "true") + `&id=${row.original.id}`,
+        shallow: true,
+        prefetch: true,
+        scroll: false,
+       },
       },
-     },
-     {
-      name: "Edit",
-      href: {
-       link: (row) =>
-        buildHref(customerSheetParam, "true") +
-        `&id=${row.original.id}&edit=true`,
-       shallow: true,
-       prefetch: true,
-       scroll: false,
+      {
+       name: "Edit",
+       href: {
+        link: (row) =>
+         buildHref(customerSheetParam, "true") +
+         `&id=${row.original.id}&edit=true`,
+        shallow: true,
+        prefetch: true,
+        scroll: false,
+       },
       },
-     },
-     {
-      name: "Delete",
-      action: async ({ rowIds }) => {
-       try {
-        toast.loading("Deleting customer", { id: "delete-customer" });
-        await deleteCustomers(rowIds);
-        toast.success("Customer deleted successfully", {
-         id: "delete-customer",
-        });
-       } catch (error) {
-        toast.error(error instanceof Error && error.message, {
-         id: "delete-customer",
-        });
-       } finally {
-        router.refresh();
-       }
+      {
+       name: "Delete",
+       action: async ({ rowIds }) => {
+        try {
+         toast.loading("Deleting customer", { id: "delete-customer" });
+         await deleteCustomers(rowIds);
+         toast.success("Customer deleted successfully", {
+          id: "delete-customer",
+         });
+        } catch (error) {
+         toast.error(error instanceof Error && error.message, {
+          id: "delete-customer",
+         });
+        } finally {
+         router.refresh();
+        }
+       },
+       variant: "destructive",
       },
-      variant: "destructive",
-     },
-    ]}
-   />
+     ]}
+    />
+   </LoadingOverlay>
    <CustomPagination totalPages={totalPages} totalItems={totalItems} />
   </div>
  );

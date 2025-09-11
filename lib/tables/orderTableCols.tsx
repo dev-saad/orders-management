@@ -232,69 +232,6 @@ export const orderColumns: ColumnDef<OrderRow, unknown>[] = [
   },
  },
  {
-  accessorKey: "subtotal",
-  header: "Subtotal",
-  cell: ({ row }) => {
-   return (
-    <span className="font-medium">{formatPrice(row.original.subtotal)}</span>
-   );
-  },
- },
- {
-  accessorKey: "delivery_charge",
-  header: "Delivery charge",
-  cell: ({ row }) => {
-   return (
-    <span className="font-medium">
-     {formatPrice(row.original.delivery_charge)}
-    </span>
-   );
-  },
- },
- {
-  accessorKey: "discount",
-  header: "Discount",
-  cell: ({ row }) => {
-   return (
-    <span className="font-medium">{formatPrice(row.original.discount)}</span>
-   );
-  },
- },
- {
-  accessorKey: "profit",
-  header: "Profit",
-  cell: ({ row }) => {
-   return <span>{formatPrice(row.original.profit)}</span>;
-  },
- },
- {
-  accessorKey: "order_items",
-  header: "Products",
-  cell: ({ row }) => {
-   const orderItems = row.original.order_items;
-   return (
-    <ul className="text-sm list-decimal ml-4 space-y-2">
-     {orderItems.map((item, i) => (
-      <li key={i}>
-       <Badge variant="outline" className="max-w-full py-2">
-        <span className="whitespace-normal">
-         {item?.product?.name}{" "}
-         {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          item.variants?.map((variant: any, index) => (
-           <span key={index}>({variant?.option_name})</span>
-          ))
-         }{" "}
-         × {item.quantity} = {formatPrice(item.total)}
-        </span>
-       </Badge>{" "}
-      </li>
-     ))}
-    </ul>
-   );
-  },
- },
- {
   accessorKey: "created_at",
   header: ({ column }) => {
    return (
