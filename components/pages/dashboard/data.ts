@@ -8,7 +8,6 @@ import {
 } from "@/lib/formatChartData";
 import type { CustomersType } from "@/lib/types/customerTypes";
 import type { OrdersType } from "@/lib/types/orderTypes";
-import { formatPrice } from "@/lib/utils";
 import { format } from "date-fns";
 import { groupBy } from "lodash";
 import { DateRange } from "react-day-picker";
@@ -67,7 +66,7 @@ export function buildOverviewData(
    (acc, row) => acc + (row[key]?.totalAmount ?? 0),
    0
   );
-  return { count, totalAmount: formatPrice(totalAmountRaw) };
+  return { count, totalAmount: totalAmountRaw };
  };
 
  // Chart config for every series you render
@@ -122,7 +121,7 @@ export function buildOverviewData(
   {
    id: "total-profit",
    title: "Total Profit",
-   stat: formatPrice(totalProfit),
+   stat: totalProfit,
    chartData: orderChartData,
    dataKeys: [{ key: "totalProfit" }] as const,
   },

@@ -1,3 +1,4 @@
+import { continuous } from "@number-flow/react";
 import { City } from "country-state-city";
 import {
  CircleGaugeIcon,
@@ -10,6 +11,18 @@ export const cities = City.getCitiesOfCountry("BD")?.map((city) => ({
  label: city.name,
  value: city.name,
 }));
+
+export const NumberFlowPrice = {
+ format: {
+  style: "currency",
+  currency: "BDT",
+  trailingZeroDisplay: "stripIfInteger",
+  currencyDisplay: "narrowSymbol",
+ },
+ locales: "en-BD",
+ className: "inline-flex items-center flex-row-reverse",
+ plugins: [continuous],
+};
 
 export const securedPath = "/user";
 export const loginPath = "/auth/login";

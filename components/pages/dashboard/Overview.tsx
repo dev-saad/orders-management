@@ -3,6 +3,7 @@
 
 import CopyElement from "@/components/global/CopyElement";
 import LoadingOverlay from "@/components/global/LoadingOverlay";
+import NumberFlowPrice from "@/components/global/NumberFlowPrice";
 import H3 from "@/components/global/typography/H3";
 import {
  Card,
@@ -23,6 +24,7 @@ import {
 import type { CustomersType } from "@/lib/types/customerTypes";
 import type { OrdersType } from "@/lib/types/orderTypes";
 import { formatPrice, makeSmartDateFormatter } from "@/lib/utils";
+import NumberFlow from "@number-flow/react";
 import { DateRange } from "react-day-picker";
 import Chart from "./Chart";
 import { buildOverviewData } from "./data"; // 👈 import
@@ -54,11 +56,20 @@ const Overview = ({
      <CardHeader>
       <CardDescription>{card.title}</CardDescription>
       <CardTitle>
-       <H3>{card.stat}</H3>
+       <H3>
+        {card.id === "total-profit" ? (
+         <NumberFlowPrice value={card.stat} />
+        ) : (
+         <NumberFlow value={card.stat} />
+        )}
+       </H3>
       </CardTitle>
       {"sub" in card && card.sub ? (
        <CardDescription className="text-primary text-base">
-        {card.sub.label}: <span className="font-bold">{card.sub.value}</span>
+        {card.sub.label}:{" "}
+        <span className="font-bold">
+         <NumberFlowPrice value={card.sub.value} />
+        </span>
        </CardDescription>
       ) : null}
      </CardHeader>

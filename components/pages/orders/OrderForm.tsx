@@ -19,10 +19,11 @@ import {
 } from "@/lib/types/productTypes";
 
 import { useRemoveParam } from "@/hooks/useRemoveParam";
-import { cn, discountPercent, formatPrice } from "@/lib/utils";
+import { cn, discountPercent } from "@/lib/utils";
 
 import { City } from "@/app/api/cities/route";
 import CityAreaFields from "@/components/global/CityAreaFields";
+import NumberFlowPrice from "@/components/global/NumberFlowPrice";
 import {
  Table,
  TableBody,
@@ -31,6 +32,7 @@ import {
  TableRow,
 } from "@/components/ui/table";
 import { statusOptions } from "@/lib/options";
+import NumberFlow from "@number-flow/react";
 import { SquarePlusIcon } from "lucide-react";
 import CustomCombobox from "../../global/CustomCombobox";
 import CustomForm from "../../global/CustomForm";
@@ -120,6 +122,8 @@ const OrderForm = ({
   if (subtotal >= 3000) {
    setDeliveryEditable(false);
    form.setValue("deliveryCharge", 0);
+  } else {
+   form.setValue("deliveryCharge", 130);
   }
   // eslint-disable-next-line react-hooks/exhaustive-deps
  }, [subtotal]);
@@ -415,7 +419,7 @@ const OrderForm = ({
        <TableRow>
         <TableCell className="text-muted-foreground">Subtotal</TableCell>
         <TableCell className="text-base text-right">
-         {formatPrice(form.getValues("subtotal"))}
+         <NumberFlowPrice value={form.getValues("subtotal")} trailingZero />
         </TableCell>
        </TableRow>
        <TableRow>
@@ -442,7 +446,10 @@ const OrderForm = ({
            onDoubleClick={() =>
             !(subtotal >= 3000) && setDeliveryEditable(true)
            }>
-           {formatPrice(form.getValues("deliveryCharge"))}
+           <NumberFlowPrice
+            value={form.getValues("deliveryCharge")}
+            trailingZero
+           />
           </span>
          )}
         </TableCell>
@@ -450,11 +457,23 @@ const OrderForm = ({
        <TableRow className="border-b-primary border-dashed">
         <TableCell className="text-muted-foreground">
          Discount (
-         {discountPercent(
-          form.watch("subtotal") ?? 0,
-          form.watch("discount") ?? 0
-         )}
-         % )
+         <NumberFlow
+          value={Number(
+           discountPercent(
+            form.watch("subtotal") ?? 0,
+            form.watch("discount") ?? 0
+           )
+          )}
+          suffix="%"
+          format={{
+           style: "decimal",
+           minimumFractionDigits: 2,
+           maximumFractionDigits: 2,
+           roundingMode: "trunc",
+           trailingZeroDisplay: "auto",
+          }}
+         />
+         )
         </TableCell>
         <TableCell className="text-base text-right">
          {discountEditable ? (
@@ -488,7 +507,7 @@ const OrderForm = ({
           />
          ) : (
           <span onDoubleClick={() => setDiscountEditable(true)}>
-           {formatPrice(form.getValues("discount"))}
+           <NumberFlowPrice value={form.getValues("discount")} trailingZero />
           </span>
          )}
         </TableCell>
@@ -496,7 +515,7 @@ const OrderForm = ({
        <TableRow>
         <TableCell className="text-muted-foreground">Total</TableCell>
         <TableCell className="text-base text-right font-bold">
-         {formatPrice(total)}
+         <NumberFlowPrice value={total} trailingZero />
         </TableCell>
        </TableRow>
        <TableRow>
@@ -531,7 +550,7 @@ const OrderForm = ({
           />
          ) : (
           <span onDoubleClick={() => setPaidEditable(true)}>
-           {formatPrice(form.getValues("paid"))}
+           <NumberFlowPrice value={form.getValues("paid")} trailingZero />
           </span>
          )}
         </TableCell>
@@ -541,7 +560,7 @@ const OrderForm = ({
        <TableRow>
         <TableCell className="text-muted-foreground">Due</TableCell>
         <TableCell className="font-bold text-lg text-right">
-         {formatPrice(total - form.watch("paid"))}
+         <NumberFlowPrice value={total - form.watch("paid")} trailingZero />
         </TableCell>
        </TableRow>
       </TableFooter>
