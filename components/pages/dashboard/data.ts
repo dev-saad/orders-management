@@ -8,15 +8,24 @@ import {
 } from "@/lib/formatChartData";
 import type { CustomersType } from "@/lib/types/customerTypes";
 import type { OrdersType } from "@/lib/types/orderTypes";
-import { format } from "date-fns";
+import { format, isSameDay } from "date-fns";
 import { groupBy } from "lodash";
+import { DateRange } from "react-day-picker";
 
 export function buildOverviewData(
  orders: OrdersType,
- customers: CustomersType
+ customers: CustomersType,
+ dateRange: DateRange
 ) {
- const formatDate = "yyyy-MMM-dd hh:mm";
-
+ const formatDate =
+  !!dateRange.from &&
+  !!dateRange.to &&
+  isSameDay(
+   new Date(dateRange.from).toISOString(),
+   new Date(dateRange.to).toISOString()
+  )
+   ? "yyyy-MMM-dd hh:mm"
+   : "yyyy-MMM-dd";
  // Grouping and filtering
  const groupedOrders = groupBy(orders, (item) =>
   format(new Date(item.created_at).toISOString(), formatDate)
