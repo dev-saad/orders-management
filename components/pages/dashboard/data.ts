@@ -21,15 +21,15 @@ export function buildOverviewData(
   !!dateRange.from &&
   !!dateRange.to &&
   format(dateRange.from, "yyyy-MM-dd") === format(dateRange.to, "yyyy-MM-dd")
-   ? "yyyy-MM-dd HH:MMMM"
+   ? "yyyy-MM-dd HH:MM"
    : "yyyy-MM-dd";
  // Grouping and filtering
  const groupedOrders = groupBy(orders, (item) =>
-  format(item.created_at, formatDate)
+  format(new Date(item.created_at), formatDate)
  );
 
  const groupedCustomers = groupBy(customers, (item) =>
-  format(item.created_at, formatDate)
+  format(new Date(item.created_at), formatDate)
  );
 
  // Top lists
