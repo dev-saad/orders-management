@@ -74,16 +74,16 @@ export function makeSmartDateFormatter(dateRange?: DateRange) {
 
   // If Today/Yesterday (i.e., single-day selection) → show hours
   if (singleDay) {
-   return format(d.toISOString(), "ha"); // use "ha" if you prefer 12h, e.g. "1PM"
+   return format(d, "HH:mm"); // use "ha" if you prefer 12h, e.g. "1PM"
   }
 
   // If not current month → "MM dd"
   if (!isSameMonth(d, now)) {
-   return format(d.toISOString(), "MMM dd");
+   return format(d, "MM dd");
   }
 
   // Otherwise (current month range) → "dd"
-  return format(d.toISOString(), "MMM dd");
+  return format(d, "dd");
  };
 }
 
