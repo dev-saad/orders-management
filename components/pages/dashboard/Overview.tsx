@@ -40,8 +40,7 @@ const Overview = ({
 }) => {
  const { chartConfig, overviewCards, overviewTables } = buildOverviewData(
   orders,
-  customers,
-  dateRange
+  customers
  );
 
  const topProducts = overviewTables.find((t) => t.id === "top-products")!.rows;

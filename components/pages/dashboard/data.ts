@@ -10,12 +10,10 @@ import type { CustomersType } from "@/lib/types/customerTypes";
 import type { OrdersType } from "@/lib/types/orderTypes";
 import { format } from "date-fns";
 import { groupBy } from "lodash";
-import { DateRange } from "react-day-picker";
 
 export function buildOverviewData(
  orders: OrdersType,
- customers: CustomersType,
- dateRange: DateRange
+ customers: CustomersType
 ) {
  const formatDate = "yyyy-MMM-dd hh:mm";
 
