@@ -17,7 +17,7 @@ export function buildOverviewData(
  //  dateRange: DateRange
 ) {
  const groupedOrders = groupBy(orders, (item) =>
-  format(item.created_at, "yyyy-MM-dd hh:mm:ss")
+  format(item.created_at, "yyyy-MM-dd HH:mm")
  );
 
  const groupedCustomers = groupBy(customers, (item) =>

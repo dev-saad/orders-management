@@ -62,10 +62,9 @@ export function isPBCode(input: string): boolean {
  return PB_CODE_RE.test(v);
 }
 
-export function makeSmartDateFormatter(dateRange?: DateRange) {
- const toDate = (v?: Date | string) => (v ? new Date(v) : undefined);
- const from = toDate(dateRange?.from);
- const to = toDate(dateRange?.to) ?? from;
+export function makeSmartDateFormatter(dateRange: DateRange) {
+ const from = format(dateRange?.from as string, "yyyy-MM-dd HH:mm");
+ const to = format(dateRange?.to as string, "yyyy-MM-dd HH:mm");
  const singleDay = !!(from && to && isSameDay(from, to));
  const now = new Date();
 
@@ -74,16 +73,16 @@ export function makeSmartDateFormatter(dateRange?: DateRange) {
 
   // If Today/Yesterday (i.e., single-day selection) → show hours
   if (singleDay) {
-   return format(d, "HH:mm"); // use "ha" if you prefer 12h, e.g. "1PM"
+   return format(d, "hh:mm a"); // use "ha" if you prefer 12h, e.g. "1PM"
   }
 
   // If not current month → "MM dd"
   if (!isSameMonth(d, now)) {
-   return format(d, "MM dd");
+   return format(d, "MMM dd");
   }
 
   // Otherwise (current month range) → "dd"
-  return format(d, "dd");
+  return format(d, "MMM dd");
  };
 }
 
