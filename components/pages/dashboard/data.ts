@@ -8,39 +8,31 @@ import {
 } from "@/lib/formatChartData";
 import type { CustomersType } from "@/lib/types/customerTypes";
 import type { OrdersType } from "@/lib/types/orderTypes";
-import { format } from "date-fns";
+import { format, isSameDay } from "date-fns";
 import { groupBy } from "lodash";
 import { DateRange } from "react-day-picker";
-
-function toDate(v?: Date | string) {
- if (!v) return undefined;
- return v instanceof Date ? v : new Date(v);
-}
-
-/** Compare local calendar day (robust against TZ and time parts) */
-function isSameLocalDay(a?: Date | string, b?: Date | string) {
- const da = toDate(a);
- const db = toDate(b);
- if (!da || !db || Number.isNaN(+da) || Number.isNaN(+db)) return false;
- return format(da, "yyyy-MM-dd") === format(db, "yyyy-MM-dd");
-}
 
 export function buildOverviewData(
  orders: OrdersType,
  customers: CustomersType,
  dateRange: DateRange
 ) {
- // ✅ If single calendar day, group by hour:minute; else by day
- const singleDay = isSameLocalDay(dateRange.from, dateRange.to);
- const keyFmt = singleDay ? "yyyy-MM-dd HH:mm" : "yyyy-MM-dd"; // ✅ minutes = mm
-
+ const formatDate =
+  !!dateRange.from &&
+  !!dateRange.to &&
+  isSameDay(
+   new Date(dateRange.from).toISOString(),
+   new Date(dateRange.to).toISOString()
+  )
+   ? "yyyy-MMM-dd hh:mm"
+   : "yyyy-MMM-dd";
  // Grouping and filtering
  const groupedOrders = groupBy(orders, (item) =>
-  format(new Date(item.created_at), keyFmt)
+  format(new Date(item.created_at).toISOString(), formatDate)
  );
 
  const groupedCustomers = groupBy(customers, (item) =>
-  format(new Date(item.created_at), keyFmt)
+  format(new Date(item.created_at).toISOString(), formatDate)
  );
 
  // Top lists
@@ -164,6 +156,13 @@ export function buildOverviewData(
     ] as const,
    };
   })(),
+  // {
+  //  id: "total-sales",
+  //  title: "Total Sales",
+  //  stat: formatPrice(totalSales),
+  //  chartData: orderChartData,
+  //  dataKeys: [{ key: "totalSales" }] as const,
+  // },
   {
    id: "new-customers",
    title: "New Customers",
