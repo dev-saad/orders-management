@@ -1,5 +1,5 @@
 import { clsx, type ClassValue } from "clsx";
-import { format, isSameDay, isSameMonth } from "date-fns";
+import { format } from "date-fns";
 import { toast } from "sonner";
 import { twMerge } from "tailwind-merge";
 
@@ -63,26 +63,28 @@ export function isPBCode(input: string): boolean {
 }
 
 export function makeSmartDateFormatter(dateRange?: DateRange) {
- const toDate = (v?: Date | string) => (v ? new Date(v) : undefined);
+ const toDate = (v?: Date | string) =>
+  v ? (v instanceof Date ? v : new Date(v)) : undefined;
+
  const from = toDate(dateRange?.from);
  const to = toDate(dateRange?.to) ?? from;
- const singleDay = !!(from && to && isSameDay(from, to));
- const now = new Date();
+
+ // robust single-day: compare local calendar day strings
+ const sameLocalDay =
+  from && to && !Number.isNaN(+from) && !Number.isNaN(+to)
+   ? format(from, "yyyy-MM-dd") === format(to, "yyyy-MM-dd")
+   : false;
 
  return (v: string | number | Date) => {
   const d = v instanceof Date ? v : new Date(v);
+  if (Number.isNaN(+d)) return ""; // guard bad inputs
 
-  // If Today/Yesterday (i.e., single-day selection) → show hours
-  if (singleDay) {
-   return format(d, "h a"); // use "ha" if you prefer 12h, e.g. "1PM"
+  if (sameLocalDay) {
+   // show time for a single-day selection
+   return format(d, "h:mm a");
   }
 
-  // If not current month → "MM dd"
-  if (!isSameMonth(d, now)) {
-   return format(d, "MMM dd");
-  }
-
-  // Otherwise (current month range) → "dd"
+  // both branches in your code returned "MMM dd", keeping it the same:
   return format(d, "MMM dd");
  };
 }
