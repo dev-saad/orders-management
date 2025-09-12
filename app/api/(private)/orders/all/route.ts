@@ -21,8 +21,8 @@ export async function GET(req: Request) {
    .order("id", { ascending: false });
 
   // apply date bounds if provided
-  if (from) query = query.gte("created_at", new Date(from).toISOString());
-  if (to) query = query.lte("created_at", new Date(to).toISOString());
+  if (from) query = query.gte("created_at", new Date(from));
+  if (to) query = query.lte("created_at", new Date(to));
 
   const { data, error } = await query;
 
