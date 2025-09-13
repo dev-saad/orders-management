@@ -68,6 +68,8 @@ export function makeSmartDateFormatter(dateRange: DateRange) {
  const singleDay = !!(from && to && isSameDay(from, to));
  const now = new Date();
 
+ console.log("single day", singleDay);
+
  return (v: string | number | Date) => {
   const d = v instanceof Date ? v : new Date(v);
 

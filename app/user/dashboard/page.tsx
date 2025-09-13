@@ -1,7 +1,6 @@
 import InputWithLabel from "@/components/global/InputWithLabel";
 import Overview from "@/components/pages/dashboard/Overview";
 import LiveOrdersRefresher from "@/components/pages/orders/LiveOrderRefresher";
-import { dateRanges } from "@/lib/options";
 import { fetchAllCustomers } from "@/lib/supabase/actions/client/customers";
 import { fetchAllOrders } from "@/lib/supabase/actions/client/orders";
 import { endOfToday, startOfToday } from "date-fns";
@@ -46,6 +45,17 @@ const DashboardPage = async ({
    <div className="flex justify-between items-center">
     {/* <H2>{DateTitleMaker(parsedDateRange)}</H2> */}
     <InputWithLabel
+     type="date"
+     label="Date"
+     id="orderDateRange"
+     numberOfMonth={2}
+     updateParam={{ paramName: "dateRange" }}
+     dateType="range"
+     mainClass="w-full @md:w-fit"
+     placeholder="Filter by date"
+     channel="overview"
+    />
+    {/* <InputWithLabel
      type="select"
      id="filter_by_date"
      options={dateRanges.map((date) => ({
@@ -56,7 +66,7 @@ const DashboardPage = async ({
      updateParam={{ paramName: "dateRange" }}
      mainClass="max-w-[140px]"
      channel="overview"
-    />
+    /> */}
    </div>
    <LiveOrdersRefresher />
    <Overview

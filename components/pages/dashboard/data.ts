@@ -17,11 +17,11 @@ export function buildOverviewData(
  //  dateRange: DateRange
 ) {
  const groupedOrders = groupBy(orders, (item) =>
-  format(item.created_at, "yyyy-MM-dd HH:mm")
+  format(item.created_at, "PPpp")
  );
 
  const groupedCustomers = groupBy(customers, (item) =>
-  format(item.created_at, "yyyy-MM-dd")
+  format(item.created_at, "PPpp")
  );
 
  // Top lists

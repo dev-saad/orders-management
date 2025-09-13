@@ -78,7 +78,6 @@ const Filters = ({
          mainClass="w-full @md:w-fit"
          placeholder="Filter by date"
          channel="filter"
-         pushOnChange
         />
         <Separator />
        </>
