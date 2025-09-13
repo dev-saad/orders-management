@@ -1,5 +1,4 @@
 import { createServerClient } from "@supabase/ssr";
-import { endOfToday, startOfToday } from "date-fns";
 import { NextResponse, type NextRequest } from "next/server";
 
 export async function updateSession(request: NextRequest) {
@@ -55,21 +54,22 @@ export async function updateSession(request: NextRequest) {
   const url = request.nextUrl.clone();
   url.searchParams.set("pageSize", "40");
   return NextResponse.redirect(url);
- } else if (
-  user &&
-  request.nextUrl.pathname.startsWith("/user/dashboard") &&
-  !request.nextUrl.searchParams.get("dateRange")
- ) {
-  const url = request.nextUrl.clone();
-  url.searchParams.set(
-   "dateRange",
-   JSON.stringify({
-    from: startOfToday(),
-    to: endOfToday(),
-   })
-  );
-  return NextResponse.redirect(url);
  }
+ // else if (
+ //  user &&
+ //  request.nextUrl.pathname.startsWith("/user/dashboard") &&
+ //  !request.nextUrl.searchParams.get("dateRange")
+ // ) {
+ //  const url = request.nextUrl.clone();
+ //  url.searchParams.set(
+ //   "dateRange",
+ //   JSON.stringify({
+ //    from: startOfToday(),
+ //    to: endOfToday(),
+ //   })
+ //  );
+ //  return NextResponse.redirect(url);
+ // }
  // IMPORTANT: You *must* return the supabaseResponse object as it is.
  // If you're creating a new response object with NextResponse.next() make sure to:
  // 1. Pass the request in it, like so:

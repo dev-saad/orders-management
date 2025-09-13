@@ -54,6 +54,10 @@ const DashboardPage = async ({
      mainClass="w-full @md:w-fit"
      placeholder="Filter by date"
      channel="overview"
+     date={{
+      from: startOfToday(),
+      to: endOfToday(),
+     }}
     />
     {/* <InputWithLabel
      type="select"
