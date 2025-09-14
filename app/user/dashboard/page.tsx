@@ -46,7 +46,6 @@ const DashboardPage = async ({
     {/* <H2>{DateTitleMaker(parsedDateRange)}</H2> */}
     <InputWithLabel
      type="date"
-     label="Date"
      id="orderDateRange"
      numberOfMonth={2}
      updateParam={{ paramName: "dateRange" }}
@@ -55,8 +54,8 @@ const DashboardPage = async ({
      placeholder="Filter by date"
      channel="overview"
      date={{
-      from: startOfToday(),
-      to: endOfToday(),
+      from: new Date(startOfToday().toISOString()),
+      to: new Date(endOfToday().toISOString()),
      }}
     />
     {/* <InputWithLabel
