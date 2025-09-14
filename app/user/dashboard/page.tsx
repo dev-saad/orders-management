@@ -54,8 +54,8 @@ const DashboardPage = async ({
      placeholder="Filter by date"
      channel="overview"
      date={{
-      from: new Date(startOfToday().toISOString()),
-      to: new Date(endOfToday().toISOString()),
+      from: startOfToday(),
+      to: endOfToday(),
      }}
     />
     {/* <InputWithLabel
