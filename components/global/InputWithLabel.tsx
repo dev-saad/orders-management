@@ -191,10 +191,7 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
     return (
      <Loader2
       aria-hidden="true"
-      className={cn(
-       "absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-muted-foreground",
-       extra
-      )}
+      className={cn("h-4 w-4 animate-spin text-muted-foreground", extra)}
      />
     );
    },
@@ -270,6 +267,11 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
          )}
          variant="outline"
          disabled={isPending && !!channel}>
+         {isPending && channel ? (
+          <InlineSpinner />
+         ) : (
+          <CalendarIcon className="h-4 w-4 opacity-50" />
+         )}
          {effectiveDateRange ? (
           `${
            effectiveDateRange.from ? format(effectiveDateRange.from, "PP") : ""
@@ -280,11 +282,6 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
           }`
          ) : (
           <span>{placeholder || "Pick a date"}</span>
-         )}
-         {isPending && channel ? (
-          <InlineSpinner />
-         ) : (
-          <CalendarIcon className="h-4 w-4 opacity-50" />
          )}
         </Button>
        </Control>

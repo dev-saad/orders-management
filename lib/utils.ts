@@ -75,7 +75,7 @@ export function makeSmartDateFormatter(dateRange: DateRange) {
 
   // If Today/Yesterday (i.e., single-day selection) → show hours
   if (singleDay) {
-   return format(d, "hh:mm a"); // use "ha" if you prefer 12h, e.g. "1PM"
+   return format(d, "ha"); // use "ha" if you prefer 12h, e.g. "1PM"
   }
 
   // If not current month → "MM dd"

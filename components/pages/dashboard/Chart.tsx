@@ -109,9 +109,7 @@ export default function Chart({
      defaultIndex={isMobile ? -1 : 10}
      content={
       <ChartTooltipContent
-       labelFormatter={(value) =>
-        dateFormatter ? dateFormatter(value) : format(toDate(value), "MMM dd")
-       }
+       labelFormatter={(value) => format(toDate(value), "PPp")}
        valueFormatter={valueFormatter}
        indicator="dot"
       />
