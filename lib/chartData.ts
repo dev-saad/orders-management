@@ -12,7 +12,7 @@ import { format, isSameDay } from "date-fns";
 import { groupBy } from "lodash";
 import { DateRange } from "react-day-picker";
 
-export function buildOverviewData(
+export function buildChartData(
  orders: OrdersType,
  customers: CustomersType,
  dateRange: DateRange
@@ -21,7 +21,7 @@ export function buildOverviewData(
  const to = dateRange?.to && format(dateRange?.to, "yyyy-MM-dd HH:mm");
  const singleDay = !!(from && to && isSameDay(from, to));
  const dateFormat = singleDay ? "yyyy-MM-dd HH:MMM" : "yyyy-MM-dd";
- 
+
  const groupedOrders = groupBy(orders, (item) =>
   format(item.created_at, dateFormat)
  );
@@ -195,11 +195,9 @@ export function buildOverviewData(
 }
 
 // Handy exported types if you want them in the component
-export type OverviewCards = ReturnType<
- typeof buildOverviewData
->["overviewCards"];
+export type OverviewCards = ReturnType<typeof buildChartData>["overviewCards"];
 export type OverviewCard = OverviewCards[number];
 export type OverviewTables = ReturnType<
- typeof buildOverviewData
+ typeof buildChartData
 >["overviewTables"];
 export type OverviewTable = OverviewTables[number];

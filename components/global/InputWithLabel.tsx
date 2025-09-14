@@ -48,42 +48,21 @@ import {
 import { Separator } from "../ui/separator";
 import { Textarea } from "../ui/textarea";
 
-// ✅ use your local ISO helpers so we never leak Z/UTC when writing to URL
-import { rangeToLocalISO } from "@/lib/isoLocal";
-
-/** Safe JSON.parse */
-function safeParse<T>(val: string | null): T | null {
+function tryParseDateRange(val: string | null): DateRange | null {
  if (!val) return null;
  try {
-  return JSON.parse(val) as T;
- } catch {
-  return null;
- }
+  const parsed = JSON.parse(val) as DateRange;
+  if (parsed && ("from" in parsed || "to" in parsed)) return parsed;
+ } catch {}
+ return null;
 }
 
-/** Read {from,to} (strings) from URL and return real Date objects */
-function readUrlDateRange(
- searchParams: URLSearchParams,
- param?: string
-): DateRange | undefined {
- if (!param) return undefined;
- const parsed = safeParse<{ from?: string; to?: string }>(
-  searchParams.get(param)
- );
- if (!parsed) return undefined;
-
- const from = parsed.from ? new Date(parsed.from) : undefined;
- const to = parsed.to ? new Date(parsed.to) : undefined;
- if ((from && Number.isNaN(+from)) || (to && Number.isNaN(+to)))
-  return undefined;
-
+/** Coerce parsed values (string/Date) into Dates so format() & Calendar are happy */
+function coerceToDateRange(r: DateRange | null): DateRange | undefined {
+ if (!r) return undefined;
+ const from = r.from ? new Date(r.from as unknown as string) : undefined;
+ const to = r.to ? new Date(r.to as unknown as string) : undefined;
  return { from, to };
-}
-
-/** Helper: stringify a DateRange to local-offset ISO JSON (stable for compare) */
-function stringifyLocal(range?: DateRange): string {
- if (!range) return "";
- return JSON.stringify(rangeToLocalISO(range));
 }
 
 interface InputWithLabelProps extends InputHTMLAttributes<HTMLInputElement> {
@@ -166,7 +145,7 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
  const { begin, end } = useLoading();
  const [isPending, startTransition] = useTransition();
 
- // counter so every begin gets an end
+ // 🔧 counter so every begin gets an end
  const pendingNavCountRef = useRef(0);
  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -212,32 +191,21 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
     return (
      <Loader2
       aria-hidden="true"
-      className={cn(
-       "absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-muted-foreground",
-       extra
-      )}
+      className={cn("h-4 w-4 animate-spin text-muted-foreground", extra)}
      />
     );
    },
   []
  );
 
- // === Resolve date range from URL when updateParam exists (string → Date) ===
+ // === NEW: resolve date range from URL when updateParam exists ===
  const urlDateRange = updateParam?.paramName
-  ? readUrlDateRange(searchParams, updateParam.paramName)
+  ? coerceToDateRange(
+     tryParseDateRange(searchParams.get(updateParam.paramName))
+    )
   : undefined;
-
- // Pick source of truth for selected range (no UTC coercion here)
  const effectiveDateRange: DateRange | undefined =
   urlDateRange || date || (field?.value as unknown as DateRange | undefined);
-
- // For quick-button active state:
- // 1) prefer the value currently in the URL
- // 2) if missing, fall back to the provided `date` prop
- const activeRaw =
-  (updateParam?.paramName
-   ? searchParams.get(updateParam.paramName) ?? ""
-   : "") || stringifyLocal(date);
 
  return (
   <Item
@@ -299,6 +267,11 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
          )}
          variant="outline"
          disabled={isPending && !!channel}>
+         {isPending && channel ? (
+          <InlineSpinner />
+         ) : (
+          <CalendarIcon className="h-4 w-4 opacity-50" />
+         )}
          {effectiveDateRange ? (
           `${
            effectiveDateRange.from ? format(effectiveDateRange.from, "PP") : ""
@@ -309,11 +282,6 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
           }`
          ) : (
           <span>{placeholder || "Pick a date"}</span>
-         )}
-         {isPending && channel ? (
-          <InlineSpinner />
-         ) : (
-          <CalendarIcon className="h-4 w-4 opacity-50" />
          )}
         </Button>
        </Control>
@@ -336,10 +304,10 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
            (setDate ?? field?.onChange)?.(normalized);
 
            if (updateParam) {
-            // 🚫 Never write Z — always local-offset ISO
+            // Push raw JSON (no encode) to match server JSON.parse
             const payload =
              normalized && normalized.from && normalized.to
-              ? JSON.stringify(rangeToLocalISO(normalized))
+              ? JSON.stringify(normalized)
               : "";
             const href = buildHref(updateParam.paramName, payload);
             navWithLoader(href);
@@ -355,9 +323,8 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
         <CardFooter>
          <div className="max-w-[220px] md:max-w-[450px] w-full flex flex-wrap gap-3">
           {dateRanges.map((preset, index) => {
-           const presetISO = stringifyLocal(preset.value as DateRange);
-           const isActive = activeRaw === presetISO;
-
+           const activeDate = searchParams.get("dateRange") ?? "";
+           const isActive = activeDate === JSON.stringify(preset.value);
            return (
             <Button
              key={index}
@@ -367,19 +334,10 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
              disabled={isPending && !!channel}
              onClick={() => {
               const next = isActive ? undefined : (preset.value as DateRange);
-              if (setDate) {
-               setDate(
-                next
-                 ? {
-                    from: next.from ? startOfDay(next.from) : undefined,
-                    to: next.to ? endOfDay(next.to) : undefined,
-                   }
-                 : undefined
-               );
-              }
+              if (setDate) setDate(next);
 
               if (updateParam) {
-               const payload = next ? stringifyLocal(next) : "";
+               const payload = next ? JSON.stringify(next) : "";
                const href = buildHref(updateParam.paramName, payload);
                navWithLoader(href);
               }
@@ -401,21 +359,12 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
        onSelectChange?.(val);
 
        if (updateParam) {
-        // If someone sends a DateRange JSON through a select, still write local ISO
-        const maybeRange = safeParse<{
-         from?: string | Date;
-         to?: string | Date;
-        }>(val);
-        const valueToPush =
-         maybeRange && ("from" in maybeRange || "to" in maybeRange)
-          ? stringifyLocal({
-             from: maybeRange.from ? new Date(maybeRange.from) : undefined,
-             to: maybeRange.to ? new Date(maybeRange.to) : undefined,
-            })
-          : val === "all"
-          ? ""
-          : val;
-
+        const maybeRange = tryParseDateRange(val);
+        const valueToPush = maybeRange
+         ? JSON.stringify(maybeRange)
+         : val === "all"
+         ? ""
+         : val;
         const href = buildHref(updateParam.paramName, valueToPush);
         navWithLoader(href);
        }
@@ -425,8 +374,8 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
        updateParam
         ? searchParams.get(updateParam.paramName) || ""
         : field
-        ? (field?.value as string)
-        : (value as string | undefined)
+        ? field?.value
+        : value
       }>
       <Control>
        <SelectTrigger
@@ -531,8 +480,7 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
         defaultValue={
          (!!updateParam?.paramName
           ? searchParams.get(updateParam?.paramName)
-          : (inputProps.defaultValue as string | undefined) ?? undefined) ??
-         undefined
+          : inputProps.defaultValue ?? undefined) ?? undefined
         }
        />
        {Icon && !(isPending && channel) && (

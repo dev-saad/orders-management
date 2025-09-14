@@ -1,0 +1,190 @@
+// Overview.tsx
+"use client";
+
+import Chart from "@/components/global/Chart";
+import CopyElement from "@/components/global/CopyElement";
+import LoadingOverlay from "@/components/global/LoadingOverlay";
+import NumberFlowPrice from "@/components/global/NumberFlowPrice";
+import H3 from "@/components/global/typography/H3";
+import {
+ Card,
+ CardContent,
+ CardDescription,
+ CardHeader,
+ CardTitle,
+} from "@/components/ui/card";
+import {
+ Table,
+ TableBody,
+ TableCell,
+ TableFooter,
+ TableHead,
+ TableHeader,
+ TableRow,
+} from "@/components/ui/table";
+import { buildChartData } from "@/lib/chartData";
+import type { CustomersType } from "@/lib/types/customerTypes";
+import type { OrdersType } from "@/lib/types/orderTypes";
+import { formatPrice, makeSmartDateFormatter } from "@/lib/utils";
+import NumberFlow from "@number-flow/react";
+import { DateRange } from "react-day-picker";
+
+const Analytics = ({
+ orders,
+ customers,
+ dateRange,
+}: {
+ orders: OrdersType;
+ customers: CustomersType;
+ dateRange: DateRange;
+}) => {
+ const { chartConfig, overviewCards, overviewTables } = buildChartData(
+  orders,
+  customers,
+  dateRange
+ );
+
+ const topProducts = overviewTables.find((t) => t.id === "top-products")!.rows;
+ const topCustomers = overviewTables.find(
+  (t) => t.id === "top-customers"
+ )!.rows;
+
+ return (
+  <div className="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-6 gap-4">
+   {overviewCards.map((card) => (
+    <Card key={card.id} className="2xl:col-span-2 pb-2">
+     <CardHeader>
+      <CardDescription>{card.title}</CardDescription>
+      <CardTitle>
+       <H3>
+        {card.id === "total-profit" ? (
+         <NumberFlowPrice value={card.stat} />
+        ) : (
+         <NumberFlow value={card.stat} />
+        )}
+       </H3>
+      </CardTitle>
+      {"sub" in card && card.sub ? (
+       <CardDescription className="text-primary text-base">
+        {card.sub.label}:{" "}
+        <span className="font-bold">
+         <NumberFlowPrice value={card.sub.value} />
+        </span>
+       </CardDescription>
+      ) : null}
+     </CardHeader>
+     <LoadingOverlay name="overview">
+      <CardContent className="px-2">
+       <Chart
+        chartConfig={chartConfig}
+        chartData={card.chartData}
+        dataKeys={[...card.dataKeys]}
+        dateFormatter={makeSmartDateFormatter(dateRange)}
+       />
+      </CardContent>
+     </LoadingOverlay>
+    </Card>
+   ))}
+
+   <Card className="lg:col-span-2 2xl:col-span-3">
+    <CardHeader>
+     <CardDescription>Products sold</CardDescription>
+    </CardHeader>
+    <LoadingOverlay name="overview">
+     <CardContent className="max-h-[80vh] relative overflow-auto">
+      <Table>
+       {/* <TableCaption>
+       Top sold product in {format(new Date(), "LLLL")}
+      </TableCaption> */}
+       <TableHeader className="sticky top-0 bg-secondary">
+        <TableRow>
+         <TableHead className="w-[100px]">Id</TableHead>
+         <TableHead>Name</TableHead>
+         <TableHead>Quantity</TableHead>
+         <TableHead className="text-right">Amount</TableHead>
+        </TableRow>
+       </TableHeader>
+       <TableBody>
+        {topProducts.map((p) => (
+         <TableRow key={p.productId} className="group">
+          <TableCell className="font-medium">
+           <CopyElement copy={p.productId}>#{p.productCode}</CopyElement>
+          </TableCell>
+          <TableCell>{p.name}</TableCell>
+          <TableCell>{p.totalQuantity}</TableCell>
+          <TableCell className="text-right">
+           {formatPrice(p.totalSold)}
+          </TableCell>
+         </TableRow>
+        ))}
+       </TableBody>
+       <TableFooter className="sticky bottom-0 bg-secondary">
+        <TableRow>
+         <TableCell colSpan={2}>Total</TableCell>
+         <TableCell>
+          {topProducts.reduce((acc, p) => acc + p.totalQuantity, 0)}
+         </TableCell>
+         <TableCell className="text-right">
+          {formatPrice(topProducts.reduce((acc, p) => acc + p.totalSold, 0))}
+         </TableCell>
+        </TableRow>
+       </TableFooter>
+      </Table>
+     </CardContent>
+    </LoadingOverlay>
+   </Card>
+
+   <Card className="lg:col-span-2 2xl:col-span-3">
+    <CardHeader>
+     <CardDescription>Customer served</CardDescription>
+    </CardHeader>
+    <LoadingOverlay name="overview">
+     <CardContent className="max-h-[80vh] relative overflow-auto">
+      <Table>
+       {/* <TableCaption>Top customers in {format(new Date(), "LLLL")}</TableCaption> */}
+       <TableHeader className="sticky top-0 bg-secondary">
+        <TableRow>
+         <TableHead className="w-[100px]">Id</TableHead>
+         <TableHead>Name</TableHead>
+         <TableHead>Phone</TableHead>
+         <TableHead>Orders</TableHead>
+         <TableHead className="text-right">Amount</TableHead>
+        </TableRow>
+       </TableHeader>
+       <TableBody className="">
+        {topCustomers.map((c) => (
+         <TableRow key={c.id} className="group">
+          <TableCell className="font-medium">
+           <CopyElement copy={c.id}>
+            #{c.id.slice(0, 3)}...{c.id.slice(-3)}
+           </CopyElement>
+          </TableCell>
+          <TableCell>{c.name}</TableCell>
+          <TableCell>{c.phone}</TableCell>
+          <TableCell>{c.totalOrders}</TableCell>
+          <TableCell className="text-right">
+           {formatPrice(c.totalSpent)}
+          </TableCell>
+         </TableRow>
+        ))}
+       </TableBody>
+       <TableFooter className="sticky bottom-0 bg-secondary">
+        <TableRow>
+         <TableCell colSpan={3}>Total</TableCell>
+         <TableCell>
+          {topCustomers.reduce((acc, p) => acc + p.totalOrders, 0)}
+         </TableCell>
+         <TableCell className="text-right">
+          {formatPrice(topCustomers.reduce((acc, p) => acc + p.totalSpent, 0))}
+         </TableCell>
+        </TableRow>
+       </TableFooter>
+      </Table>
+     </CardContent>
+    </LoadingOverlay>
+   </Card>
+  </div>
+ );
+};
+
+export default Analytics;

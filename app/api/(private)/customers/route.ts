@@ -22,7 +22,7 @@ export async function GET(req: Request) {
   const buildBaseQuery = () => {
    let q = supabase
     .from("customers")
-    .select(customerData, { count: "planned" })
+    .select(customerData, { count: "estimated" })
     .order("created_at", { ascending: false, nullsFirst: false })
     .order("id", { ascending: false });
 
@@ -32,8 +32,8 @@ export async function GET(req: Request) {
     );
    }
 
-   if (from) q = q.gte("created_at", new Date(from).toISOString());
-   if (to) q = q.lte("created_at", new Date(to).toISOString());
+   if (from) q = q.gte("created_at", from);
+   if (to) q = q.lte("created_at", to);
 
    return q;
   };

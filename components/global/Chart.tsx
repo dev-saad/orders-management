@@ -4,12 +4,8 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { format } from "date-fns";
 import { ReactNode, useMemo } from "react";
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
-import type { ChartConfig } from "../../ui/chart";
-import {
- ChartContainer,
- ChartTooltip,
- ChartTooltipContent,
-} from "../../ui/chart";
+import type { ChartConfig } from "../ui/chart";
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from "../ui/chart";
 
 /**
  * Same props you already use everywhere.

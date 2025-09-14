@@ -64,7 +64,7 @@ export async function GET(req: Request) {
   const buildBaseQuery = () => {
    let q = supabase
     .from("products")
-    .select(productData, { count: "planned" })
+    .select(productData, { count: "estimated" })
     .order("product_code", { ascending: true });
 
    // Text search
@@ -75,8 +75,8 @@ export async function GET(req: Request) {
    }
 
    // Date filters
-   if (dateFrom) q = q.gte("created_at", new Date(dateFrom).toISOString());
-   if (dateTo) q = q.lte("created_at", new Date(dateTo).toISOString());
+   if (dateFrom) q = q.gte("created_at", dateFrom);
+   if (dateTo) q = q.lte("created_at", dateTo);
 
    // Category IN filter
    if (productIdsToKeep) q = q.in("id", productIdsToKeep);

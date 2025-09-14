@@ -21,13 +21,13 @@ import {
  TableHeader,
  TableRow,
 } from "@/components/ui/table";
+import { buildChartData } from "@/lib/chartData";
 import type { CustomersType } from "@/lib/types/customerTypes";
 import type { OrdersType } from "@/lib/types/orderTypes";
 import { formatPrice, makeSmartDateFormatter } from "@/lib/utils";
 import NumberFlow from "@number-flow/react";
 import { DateRange } from "react-day-picker";
-import Chart from "./Chart";
-import { buildOverviewData } from "./data"; // 👈 import
+import Chart from "../../global/Chart";
 
 const Overview = ({
  orders,
@@ -38,7 +38,7 @@ const Overview = ({
  customers: CustomersType;
  dateRange: DateRange;
 }) => {
- const { chartConfig, overviewCards, overviewTables } = buildOverviewData(
+ const { chartConfig, overviewCards, overviewTables } = buildChartData(
   orders,
   customers,
   dateRange
@@ -73,7 +73,7 @@ const Overview = ({
        </CardDescription>
       ) : null}
      </CardHeader>
-     <LoadingOverlay name="overview">
+     <LoadingOverlay name="overview" className="mt-auto">
       <CardContent className="px-2">
        <Chart
         chartConfig={chartConfig}

@@ -18,8 +18,8 @@ export async function GET(req: Request) {
    .select(toBeFetch)
    .order("name", { ascending: true });
 
-  if (from) query = query.gte("created_at", new Date(from).toISOString());
-  if (to) query = query.lte("created_at", new Date(to).toISOString());
+  if (from) query = query.gte("created_at", from);
+  if (to) query = query.lte("created_at", to);
 
   const { data, error } = await query;
 

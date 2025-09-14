@@ -30,6 +30,8 @@ const CustomPagination = ({
  const [currentPage, setCurrentPage] = useState<number>(1);
  const router = useRouter();
 
+ console.log(totalItems, totalPages);
+
  useEffect(() => {
   const page = Number(searchParams.get("page") || "1");
   if (!totalPages) {
