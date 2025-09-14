@@ -48,10 +48,10 @@ import {
 import { Separator } from "../ui/separator";
 import { Textarea } from "../ui/textarea";
 
-// 👇 local-ISO helpers for writing to URL
+// ✅ use your local ISO helpers so we never leak Z/UTC when writing to URL
 import { rangeToLocalISO } from "@/lib/isoLocal";
 
-/** Safely JSON.parse a string */
+/** Safe JSON.parse */
 function safeParse<T>(val: string | null): T | null {
  if (!val) return null;
  try {
@@ -61,7 +61,7 @@ function safeParse<T>(val: string | null): T | null {
  }
 }
 
-/** Read {from,to} (ISO with offset or Z) from URL and return real Date objects */
+/** Read {from,to} (strings) from URL and return real Date objects */
 function readUrlDateRange(
  searchParams: URLSearchParams,
  param?: string
@@ -80,11 +80,10 @@ function readUrlDateRange(
  return { from, to };
 }
 
-/** ✅ Force both dates to UTC representation (“…Z”) while preserving the instant */
-function forceUtcDates(r?: DateRange): DateRange | undefined {
- if (!r) return undefined;
- const toUtc = (d?: Date) => (d ? new Date(d.toISOString()) : undefined);
- return { from: toUtc(r.from), to: toUtc(r.to) };
+/** Helper: stringify a DateRange to local-offset ISO JSON (stable for compare) */
+function stringifyLocal(range?: DateRange): string {
+ if (!range) return "";
+ return JSON.stringify(rangeToLocalISO(range));
 }
 
 interface InputWithLabelProps extends InputHTMLAttributes<HTMLInputElement> {
@@ -228,10 +227,17 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
   ? readUrlDateRange(searchParams, updateParam.paramName)
   : undefined;
 
- // ✅ Always normalize to UTC representation (“…Z”)
- const effectiveDateRange: DateRange | undefined = forceUtcDates(
-  urlDateRange || date || (field?.value as unknown as DateRange | undefined)
- );
+ // Pick source of truth for selected range (no UTC coercion here)
+ const effectiveDateRange: DateRange | undefined =
+  urlDateRange || date || (field?.value as unknown as DateRange | undefined);
+
+ // For quick-button active state:
+ // 1) prefer the value currently in the URL
+ // 2) if missing, fall back to the provided `date` prop
+ const activeRaw =
+  (updateParam?.paramName
+   ? searchParams.get(updateParam.paramName) ?? ""
+   : "") || stringifyLocal(date);
 
  return (
   <Item
@@ -330,7 +336,7 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
            (setDate ?? field?.onChange)?.(normalized);
 
            if (updateParam) {
-            // Keep writing local-offset ISO to URL (unchanged)
+            // 🚫 Never write Z — always local-offset ISO
             const payload =
              normalized && normalized.from && normalized.to
               ? JSON.stringify(rangeToLocalISO(normalized))
@@ -349,11 +355,7 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
         <CardFooter>
          <div className="max-w-[220px] md:max-w-[450px] w-full flex flex-wrap gap-3">
           {dateRanges.map((preset, index) => {
-           const activeRaw =
-            searchParams.get(updateParam?.paramName ?? "dateRange") ?? "";
-           const presetISO = JSON.stringify(
-            rangeToLocalISO(preset.value as DateRange)
-           );
+           const presetISO = stringifyLocal(preset.value as DateRange);
            const isActive = activeRaw === presetISO;
 
            return (
@@ -377,9 +379,7 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
               }
 
               if (updateParam) {
-               const payload = next
-                ? JSON.stringify(rangeToLocalISO(next))
-                : "";
+               const payload = next ? stringifyLocal(next) : "";
                const href = buildHref(updateParam.paramName, payload);
                navWithLoader(href);
               }
@@ -401,22 +401,20 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
        onSelectChange?.(val);
 
        if (updateParam) {
-        const maybeObj = safeParse<{
+        // If someone sends a DateRange JSON through a select, still write local ISO
+        const maybeRange = safeParse<{
          from?: string | Date;
          to?: string | Date;
         }>(val);
-        const isRange = !!maybeObj && ("from" in maybeObj || "to" in maybeObj);
-
-        const valueToPush = isRange
-         ? JSON.stringify(
-            rangeToLocalISO({
-             from: maybeObj.from ? new Date(maybeObj.from) : undefined,
-             to: maybeObj.to ? new Date(maybeObj.to) : undefined,
+        const valueToPush =
+         maybeRange && ("from" in maybeRange || "to" in maybeRange)
+          ? stringifyLocal({
+             from: maybeRange.from ? new Date(maybeRange.from) : undefined,
+             to: maybeRange.to ? new Date(maybeRange.to) : undefined,
             })
-           )
-         : val === "all"
-         ? ""
-         : val;
+          : val === "all"
+          ? ""
+          : val;
 
         const href = buildHref(updateParam.paramName, valueToPush);
         navWithLoader(href);
