@@ -16,7 +16,6 @@ const AnalyticsPage = async ({
 }) => {
  const { dateRange } = await searchParams;
  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-
  const parsedDateRange =
   !!dateRange && dateRange
    ? JSON.parse(decodeURIComponent(dateRange))
