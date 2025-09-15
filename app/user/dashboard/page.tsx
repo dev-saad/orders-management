@@ -44,14 +44,14 @@ const DashboardPage = async ({
  //  }
  // const products = await getProducts({});
  return (
-  <div>
+  <>
    <LiveOrdersRefresher />
    <Overview
     orders={orders}
     customers={customers}
     dateRange={parsedDateRange}
    />
-  </div>
+  </>
  );
 };
 
