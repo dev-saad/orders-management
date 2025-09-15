@@ -1,6 +1,7 @@
 // lib/utils.ts
 import { clsx, type ClassValue } from "clsx";
 import { format, isSameDay, isSameMonth } from "date-fns";
+import { cache } from "react";
 import { DateRange } from "react-day-picker";
 import { toast } from "sonner";
 import { twMerge } from "tailwind-merge";
@@ -152,3 +153,7 @@ export function coerceToDateRange(r: DateRange | null): DateRange | undefined {
  const to = r.to ? new Date(r.to as unknown as string) : undefined;
  return { from, to };
 }
+
+// The first component that calls `getNow()` will
+// trigger the creation of the `Date` instance.
+export const getNow = cache(() => new Date());
