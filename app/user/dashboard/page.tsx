@@ -1,6 +1,7 @@
 import InputWithLabel from "@/components/global/InputWithLabel";
 import Overview from "@/components/pages/dashboard/Overview";
 import LiveOrdersRefresher from "@/components/pages/orders/LiveOrderRefresher";
+import { endOfDayIsoLocal, startOfDayIsoLocal } from "@/lib/isoLocal";
 import { fetchAllCustomers } from "@/lib/supabase/actions/client/customers";
 import { fetchAllOrders } from "@/lib/supabase/actions/client/orders";
 import { getUser } from "@/lib/supabase/actions/server/user";
@@ -58,8 +59,8 @@ const DashboardPage = async ({
      placeholder="Filter by date"
      channel="overview"
      date={{
-      from: startOfToday(),
-      to: endOfToday(),
+      from: new Date(startOfDayIsoLocal()),
+      to: new Date(endOfDayIsoLocal()),
      }}
     />
     {/* <InputWithLabel

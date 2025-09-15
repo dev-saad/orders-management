@@ -334,8 +334,8 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
         <CardFooter>
          <div className="max-w-[220px] md:max-w-[450px] w-full flex flex-wrap gap-3">
           {dateRanges.map((preset, index) => {
-           const activeDate = searchParams.get("dateRange") ?? "";
-           const isActive = activeDate === JSON.stringify(preset.value);
+           const isActive =
+            JSON.stringify(effectiveDateRange) === JSON.stringify(preset.value);
            return (
             <Button
              key={index}

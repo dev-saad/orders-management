@@ -44,6 +44,10 @@ const AnalyticsPage = async ({
      mainClass="w-full @md:w-fit"
      placeholder="Filter by date"
      channel="analytics"
+     date={{
+      from: startOfToday(),
+      to: endOfToday(),
+     }}
     />
     {/* <InputWithLabel
      type="select"
