@@ -3,7 +3,6 @@ import Analytics from "@/components/pages/analytics/Analytics";
 import LiveOrdersRefresher from "@/components/pages/orders/LiveOrderRefresher";
 import { fetchAllCustomers } from "@/lib/supabase/actions/client/customers";
 import { fetchAllOrders } from "@/lib/supabase/actions/client/orders";
-import { formatDate } from "@/lib/utils";
 import { endOfToday, startOfToday } from "date-fns";
 
 const AnalyticsPage = async ({
@@ -45,10 +44,6 @@ const AnalyticsPage = async ({
      mainClass="w-full @md:w-fit"
      placeholder="Filter by date"
      channel="analytics"
-     date={{
-      from: new Date(formatDate(startOfToday())),
-      to: new Date(formatDate(endOfToday())),
-     }}
     />
     {/* <InputWithLabel
      type="select"

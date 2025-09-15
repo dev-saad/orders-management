@@ -1,29 +1,22 @@
+// lib/utils.ts
 import { clsx, type ClassValue } from "clsx";
 import { format, isSameDay, isSameMonth } from "date-fns";
 import { toast } from "sonner";
 import { twMerge } from "tailwind-merge";
 
 type DateLike = Date | string | undefined;
-type DateRange = { from?: DateLike; to?: DateLike };
+type Range = { from?: DateLike; to?: DateLike };
 
 export function cn(...inputs: ClassValue[]) {
  return twMerge(clsx(inputs));
 }
 
-// export const formatPrice = new Intl.NumberFormat("bn-BD", {
-//  style: "currency",
-//  currency: "BDT",
-// });
-
 export const returnBoolean = (val: string | null | undefined) => {
  return val === "true" ? true : val === "false" ? false : false;
 };
 
-export const isOnlyNumbers = (str: string) => {
- return /^\d+$/.test(str);
-};
+export const isOnlyNumbers = (str: string) => /^\d+$/.test(str);
 
-// Reuse a single formatter to avoid repeatedly constructing Intl.NumberFormat
 const priceFormatter = new Intl.NumberFormat("bn-BD", {
  style: "currency",
  currency: "BDT",
@@ -35,9 +28,8 @@ export const formatPrice = (price: string | number | unknown) => {
  return priceFormatter.format(value);
 };
 
-export const capitalize = (val: string) => {
- return String(val).charAt(0).toUpperCase() + String(val).slice(1);
-};
+export const capitalize = (val: string) =>
+ String(val).charAt(0).toUpperCase() + String(val).slice(1);
 
 export const copyToClipboard = async (text: string) => {
  try {
@@ -62,28 +54,24 @@ export function isPBCode(input: string): boolean {
  return PB_CODE_RE.test(v);
 }
 
-export function makeSmartDateFormatter(dateRange: DateRange) {
- const from = format(dateRange?.from as string, "yyyy-MM-dd HH:mm");
- const to = format(dateRange?.to as string, "yyyy-MM-dd HH:mm");
+export function makeSmartDateFormatter(dateRange: Range) {
+ const toDate = (v?: DateLike) =>
+  v ? (v instanceof Date ? v : new Date(v)) : undefined;
+ const from = toDate(dateRange?.from);
+ const to = toDate(dateRange?.to) ?? from;
  const singleDay = !!(from && to && isSameDay(from, to));
  const now = new Date();
-
- console.log("single day", singleDay);
 
  return (v: string | number | Date) => {
   const d = v instanceof Date ? v : new Date(v);
 
-  // If Today/Yesterday (i.e., single-day selection) → show hours
   if (singleDay) {
-   return format(d, "ha"); // use "ha" if you prefer 12h, e.g. "1PM"
+   // hour label when a single day is selected
+   return format(d, "ha");
   }
-
-  // If not current month → "MM dd"
   if (!isSameMonth(d, now)) {
    return format(d, "MMM dd");
   }
-
-  // Otherwise (current month range) → "dd"
   return format(d, "MMM dd");
  };
 }
@@ -95,7 +83,6 @@ export const salePrice = (original: number, percent: number) =>
  original * (1 - percent / 100);
 
 export function normalizePhone(phone: string): string {
- // Remove +88 from the start if present
  return phone.replace(/^\+88/, "");
 }
 
@@ -122,31 +109,21 @@ export function sleep(ms: number) {
 
 // lib/utils/getBaseUrl.ts
 export function getBaseUrl() {
- // 1) Client: use the real browser origin
  if (typeof window !== "undefined") {
   return window.location.origin;
  }
-
- // 2) Server: prefer an explicit public site URL if you have one
  if (process.env.NEXT_PUBLIC_SITE_URL) {
-  // should include protocol, e.g. https://my-site.com
   return process.env.NEXT_PUBLIC_SITE_URL;
  }
-
- // 3) Vercel: preview/prod exposes VERCEL_URL (no protocol)
  if (!!process.env.NEXT_PUBLIC_VERCEL_URL) {
   return `https://${process.env.NEXT_PUBLIC_VERCEL_URL}`;
  }
-
- // 4) Local dev fallback
  const port = process.env.PORT ?? 3000;
  return `http://localhost:${port}`;
 }
 
 export function formatDate(date: Date | undefined) {
- if (!date) {
-  return "";
- }
+ if (!date) return "";
  return date.toLocaleDateString("en-US", {
   day: "2-digit",
   month: "long",
@@ -154,8 +131,6 @@ export function formatDate(date: Date | undefined) {
  });
 }
 export function isValidDate(date: Date | undefined) {
- if (!date) {
-  return false;
- }
+ if (!date) return false;
  return !isNaN(date.getTime());
 }

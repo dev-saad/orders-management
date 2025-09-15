@@ -4,7 +4,6 @@ import LiveOrdersRefresher from "@/components/pages/orders/LiveOrderRefresher";
 import { fetchAllCustomers } from "@/lib/supabase/actions/client/customers";
 import { fetchAllOrders } from "@/lib/supabase/actions/client/orders";
 import { getUser } from "@/lib/supabase/actions/server/user";
-import { formatDate } from "@/lib/utils";
 import { endOfToday, startOfToday } from "date-fns";
 
 const DashboardPage = async ({
@@ -59,8 +58,8 @@ const DashboardPage = async ({
      placeholder="Filter by date"
      channel="overview"
      date={{
-      from: new Date(formatDate(startOfToday())),
-      to: new Date(formatDate(endOfToday())),
+      from: startOfToday(),
+      to: endOfToday(),
      }}
     />
     {/* <InputWithLabel
