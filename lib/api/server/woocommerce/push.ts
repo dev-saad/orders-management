@@ -5,7 +5,7 @@ import { wooFetch, wooPut } from "@/lib/api/client/woocommerce/client";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { Json } from "@/lib/types/database";
-import { sleep } from "@/lib/utils";
+import { getNow, sleep } from "@/lib/utils";
 
 /** Minimal Woo payloads we send/receive */
 type WooProductPayload = {
@@ -32,7 +32,7 @@ type WooVariationPayload = {
  attributes?: Array<{ name: string; option: string }>;
 };
 
-const nowIso = () => new Date().toISOString();
+const nowIso = () => getNow().toISOString();
 
 /** tiny JSON helpers so we don’t repeat stringify/headers */
 async function wooPostJson<T>(path: string, body: unknown) {

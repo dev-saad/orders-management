@@ -12,6 +12,7 @@ type Range = { from?: DateLike; to?: DateLike };
 export function cn(...inputs: ClassValue[]) {
  return twMerge(clsx(inputs));
 }
+export const getNow = cache(() => new Date());
 
 export const returnBoolean = (val: string | null | undefined) => {
  return val === "true" ? true : val === "false" ? false : false;
@@ -62,7 +63,6 @@ export function makeSmartDateFormatter(dateRange: Range) {
  const from = toDate(dateRange?.from);
  const to = toDate(dateRange?.to) ?? from;
  const singleDay = !!(from && to && isSameDay(from, to));
- const now = new Date();
 
  return (v: string | number | Date) => {
   const d = v instanceof Date ? v : new Date(v);
@@ -71,7 +71,7 @@ export function makeSmartDateFormatter(dateRange: Range) {
    // hour label when a single day is selected
    return format(d, "ha");
   }
-  if (!isSameMonth(d, now)) {
+  if (!isSameMonth(d, getNow())) {
    return format(d, "MMM dd");
   }
   return format(d, "MMM dd");
@@ -156,4 +156,3 @@ export function coerceToDateRange(r: DateRange | null): DateRange | undefined {
 
 // The first component that calls `getNow()` will
 // trigger the creation of the `Date` instance.
-export const getNow = cache(() => new Date());

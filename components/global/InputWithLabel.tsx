@@ -251,7 +251,7 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
        <Control>
         <Button
          className={cn(
-          "w-full pl-3 text-left font-normal text-foreground relative justify-between",
+          "w-full pl-3 text-left font-normal text-foreground relative justify-start",
           !effectiveDateRange && "text-muted-foreground",
           isPending && channel && "pr-8"
          )}
@@ -371,15 +371,14 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
        <SelectTrigger
         id={id}
         className={cn(
-         "w-full relative",
-         className,
-         isPending && channel && "pr-8"
+         "w-full relative justify-between [&>svg]:ml-auto",
+         className
         )}
         size={btnSize || "default"}
         disabled={isPending && !!channel}>
         <SelectValue placeholder={placeholder} />
         {isPending && channel && (
-         <span className="pointer-events-none">
+         <span className="pointer-events-none order-1">
           <InlineSpinner />
          </span>
         )}

@@ -11,6 +11,7 @@ import {
  subWeeks,
 } from "date-fns";
 import { Status } from "./enums/orderEnums";
+import { getNow } from "./utils";
 
 export const statusOptions = [
  {
@@ -53,43 +54,43 @@ export const dateRanges = [
  {
   label: "This Week",
   value: {
-   from: startOfWeek(new Date(), { weekStartsOn: 6 }), // Monday
-   to: endOfWeek(new Date(), { weekStartsOn: 6 }),
+   from: startOfWeek(getNow(), { weekStartsOn: 6 }), // Monday
+   to: endOfWeek(getNow(), { weekStartsOn: 6 }),
   },
  },
  {
   label: "Prev Week",
   value: {
-   from: startOfWeek(subWeeks(new Date(), 1), { weekStartsOn: 6 }),
-   to: endOfWeek(subWeeks(new Date(), 1), { weekStartsOn: 6 }),
+   from: startOfWeek(subWeeks(getNow(), 1), { weekStartsOn: 6 }),
+   to: endOfWeek(subWeeks(getNow(), 1), { weekStartsOn: 6 }),
   },
  },
  {
   label: "This Month",
   value: {
-   from: startOfMonth(new Date()),
-   to: endOfMonth(new Date()),
+   from: startOfMonth(getNow()),
+   to: endOfMonth(getNow()),
   },
  },
  {
   label: "Last Month",
   value: {
-   from: startOfMonth(subMonths(new Date(), 1)),
-   to: endOfMonth(subMonths(new Date(), 1)),
+   from: startOfMonth(subMonths(getNow(), 1)),
+   to: endOfMonth(subMonths(getNow(), 1)),
   },
  },
  {
   label: "Last 2 Months",
   value: {
-   from: startOfMonth(subMonths(new Date(), 2)),
-   to: endOfMonth(subMonths(new Date(), 1)),
+   from: startOfMonth(subMonths(getNow(), 2)),
+   to: endOfMonth(subMonths(getNow(), 1)),
   },
  },
  {
   label: "Last 3 Months",
   value: {
-   from: startOfMonth(subMonths(new Date(), 3)),
-   to: endOfMonth(subMonths(new Date(), 1)),
+   from: startOfMonth(subMonths(getNow(), 3)),
+   to: endOfMonth(subMonths(getNow(), 1)),
   },
  },
 ];

@@ -7,9 +7,10 @@ import {
  fetchWooVariations,
 } from "@/lib/api/server/woocommerce/fetchers";
 import { createServiceClient, getSystemUserId } from "@/lib/supabase/service";
+import { getNow } from "@/lib/utils";
 
 const toNum = (s?: string | null) => (s ? Number(s) : 0);
-const nowIso = () => new Date().toISOString();
+const nowIso = () => getNow().toISOString();
 
 /** CATEGORY helpers */
 export async function upsertWooCategoryById(wpCategoryId: number) {

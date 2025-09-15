@@ -4,6 +4,7 @@ import { fetchAllCustomers } from "@/lib/supabase/actions/client/customers";
 import { fetchAllOrders } from "@/lib/supabase/actions/client/orders";
 import { getNow } from "@/lib/utils";
 import { endOfDay, startOfDay } from "date-fns";
+import { format } from "date-fns-tz";
 
 const AnalyticsPage = async ({
  searchParams,
@@ -18,8 +19,8 @@ const AnalyticsPage = async ({
   !!dateRange && dateRange
    ? JSON.parse(decodeURIComponent(dateRange))
    : {
-      from: startOfDay(getNow()),
-      to: endOfDay(getNow()),
+      from: format(startOfDay(getNow()), "Asia/Dhaka"),
+      to: format(endOfDay(getNow()), "Asia/Dhaka"),
      };
  const orders = await fetchAllOrders({
   dateRange: parsedDateRange,
