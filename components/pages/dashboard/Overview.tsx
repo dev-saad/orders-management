@@ -62,15 +62,17 @@ const Overview = ({
     type="date"
     id="orderDateRange"
     numberOfMonth={2}
-    updateParam={{ paramName: "dateRange" }}
+    updateParam={{
+     paramName: "dateRange",
+     defaultValue: {
+      from: startOfToday(),
+      to: endOfToday(),
+     },
+    }}
     dateType="range"
     mainClass="w-full @md:w-fit"
     placeholder="Filter by date"
     channel="overview"
-    date={{
-     from: startOfToday(),
-     to: endOfToday(),
-    }}
    />
    <div className="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-6 gap-4">
     {overviewCards.map((card) => (

@@ -3,7 +3,6 @@ import LiveOrdersRefresher from "@/components/pages/orders/LiveOrderRefresher";
 import { fetchAllCustomers } from "@/lib/supabase/actions/client/customers";
 import { fetchAllOrders } from "@/lib/supabase/actions/client/orders";
 import { getUser } from "@/lib/supabase/actions/server/user";
-import { endOfToday, startOfToday } from "date-fns";
 
 const DashboardPage = async ({
  searchParams,
@@ -16,12 +15,8 @@ const DashboardPage = async ({
  const { dateRange } = await searchParams;
  const user = await getUser();
  const parsedDateRange =
-  !!dateRange && dateRange
-   ? JSON.parse(decodeURIComponent(dateRange))
-   : {
-      from: startOfToday(),
-      to: endOfToday(),
-     };
+  !!dateRange && dateRange && JSON.parse(decodeURIComponent(dateRange));
+
  const orders = await fetchAllOrders({
   dateRange: parsedDateRange,
   data:

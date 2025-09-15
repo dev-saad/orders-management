@@ -73,7 +73,10 @@ interface InputWithLabelProps extends InputHTMLAttributes<HTMLInputElement> {
  btnSize?: "default" | "sm" | undefined;
  required?: boolean;
  onSelectChange?: (val: string) => void;
- updateParam?: { paramName: string };
+ updateParam?: {
+  paramName: string;
+  defaultValue?: string | number | Date | DateRange;
+ };
  insiderLabel?: string;
  onCheckedChange?: (checked: string | boolean) => void;
  numberButtons?: boolean;
@@ -188,8 +191,12 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
   : undefined;
  const effectiveDateRange: DateRange | undefined =
   urlDateRange || date || (field?.value as unknown as DateRange | undefined);
- console.log("effective date range", effectiveDateRange);
 
+ if (!effectiveDateRange && !!updateParam && !!updateParam.defaultValue) {
+  router.push(
+   buildHref(updateParam.paramName, JSON.stringify(updateParam.defaultValue))
+  );
+ }
  return (
   <Item
    className={cn(
@@ -257,12 +264,10 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
          )}
          {effectiveDateRange ? (
           `${
-           effectiveDateRange.from
-            ? format(effectiveDateRange.from, "PPpp")
-            : ""
+           effectiveDateRange.from ? format(effectiveDateRange.from, "PP") : ""
           }${
            effectiveDateRange.to
-            ? ` - ${format(effectiveDateRange.to, "PPpp")}`
+            ? ` - ${format(effectiveDateRange.to, "PP")}`
             : ""
           }`
          ) : (
@@ -277,7 +282,6 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
          <Calendar
           mode="range"
           defaultMonth={effectiveDateRange?.from ?? effectiveDateRange?.to}
-          animate
           selected={effectiveDateRange}
           onSelect={(range?: DateRange) => {
            const normalized: DateRange | undefined = range
