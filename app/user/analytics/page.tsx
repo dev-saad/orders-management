@@ -20,10 +20,6 @@ const AnalyticsPage = async ({
       from: format(startOfDay(new Date()), "yyyy-MM-dd'T'HH:mm:ss.SSS"),
       to: format(endOfDay(new Date()), "yyyy-MM-dd'T'HH:mm:ss.SSS"),
      };
- console.log({
-  from: format(startOfDay(new Date()), "yyyy-MM-dd'T'HH:mm:ss.SSS"),
-  to: format(endOfDay(new Date()), "yyyy-MM-dd'T'HH:mm:ss.SSS"),
- });
  const orders = await fetchAllOrders({
   dateRange: parsedDateRange,
   data:
@@ -32,6 +28,10 @@ const AnalyticsPage = async ({
  const customers = await fetchAllCustomers({
   dateRange: parsedDateRange,
   data: "id, name, phone, created_at",
+ });
+ console.log("data", {
+  from: format(startOfDay(new Date()), "yyyy-MM-dd'T'HH:mm:ss.SSS"),
+  to: format(endOfDay(new Date()), "yyyy-MM-dd'T'HH:mm:ss.SSS"),
  });
  return (
   <>
