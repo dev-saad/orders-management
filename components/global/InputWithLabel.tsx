@@ -188,6 +188,7 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
   : undefined;
  const effectiveDateRange: DateRange | undefined =
   urlDateRange || date || (field?.value as unknown as DateRange | undefined);
+ console.log("effective date range", effectiveDateRange);
 
  return (
   <Item
@@ -256,10 +257,12 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
          )}
          {effectiveDateRange ? (
           `${
-           effectiveDateRange.from ? format(effectiveDateRange.from, "PP") : ""
+           effectiveDateRange.from
+            ? format(effectiveDateRange.from, "PPpp")
+            : ""
           }${
            effectiveDateRange.to
-            ? ` - ${format(effectiveDateRange.to, "PP")}`
+            ? ` - ${format(effectiveDateRange.to, "PPpp")}`
             : ""
           }`
          ) : (
@@ -274,6 +277,7 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
          <Calendar
           mode="range"
           defaultMonth={effectiveDateRange?.from ?? effectiveDateRange?.to}
+          animate
           selected={effectiveDateRange}
           onSelect={(range?: DateRange) => {
            const normalized: DateRange | undefined = range
@@ -305,8 +309,8 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
         <CardFooter>
          <div className="max-w-[220px] md:max-w-[450px] w-full flex flex-wrap gap-3">
           {dateRanges.map((preset, index) => {
-           const activeDate = searchParams.get("dateRange") ?? "";
-           const isActive = activeDate === JSON.stringify(preset.value);
+           const isActive =
+            JSON.stringify(effectiveDateRange) === JSON.stringify(preset.value);
            return (
             <Button
              key={index}

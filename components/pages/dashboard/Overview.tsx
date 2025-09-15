@@ -51,6 +51,11 @@ const Overview = ({
   (t) => t.id === "top-customers"
  )!.rows;
 
+ console.log("start and end of today", {
+  from: startOfToday(),
+  to: endOfToday(),
+ });
+
  return (
   <div className="flex flex-col gap-7">
    <InputWithLabel

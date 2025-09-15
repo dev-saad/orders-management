@@ -28,7 +28,6 @@ import type { CustomersType } from "@/lib/types/customerTypes";
 import type { OrdersType } from "@/lib/types/orderTypes";
 import { formatPrice, makeSmartDateFormatter } from "@/lib/utils";
 import NumberFlow from "@number-flow/react";
-import { endOfToday, startOfToday } from "date-fns";
 import { DateRange } from "react-day-picker";
 
 const Analytics = ({
@@ -62,10 +61,6 @@ const Analytics = ({
     mainClass="w-full @md:w-fit"
     placeholder="Filter by date"
     channel="overview"
-    date={{
-     from: startOfToday(),
-     to: endOfToday(),
-    }}
    />
    <div className="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-6 gap-4">
     {overviewCards.map((card) => (
