@@ -2,8 +2,6 @@ import Analytics from "@/components/pages/analytics/Analytics";
 import LiveOrdersRefresher from "@/components/pages/orders/LiveOrderRefresher";
 import { fetchAllCustomers } from "@/lib/supabase/actions/client/customers";
 import { fetchAllOrders } from "@/lib/supabase/actions/client/orders";
-import { resolveUserTz, todayUtcRangeForTz } from "@/lib/tz-range";
-import { cookies } from "next/headers";
 
 const AnalyticsPage = async ({
  searchParams,
@@ -14,19 +12,8 @@ const AnalyticsPage = async ({
  }>;
 }) => {
  const { dateRange } = await searchParams;
- // 1) Resolve user's tz on the server (prefer cookie, then header)
- // 1) Get user's tz from cookie (set by the client reporter)
- const tz = resolveUserTz({
-  cookieTz: (await cookies()).get("tz")?.value,
-  fallback: "UTC",
- });
 
- // 2) If URL already has a range, use it; else compute the perfect UTC range for *user's* today
- const defaultRange = todayUtcRangeForTz(tz); // -> { from:"...Z", to:"...Z" }
-
- const parsedDateRange = dateRange
-  ? JSON.parse(decodeURIComponent(dateRange))
-  : defaultRange;
+ const parsedDateRange = dateRange && JSON.parse(decodeURIComponent(dateRange));
 
  const orders = await fetchAllOrders({
   dateRange: parsedDateRange,

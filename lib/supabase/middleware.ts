@@ -1,12 +1,19 @@
-import { createServerClient } from "@supabase/ssr";
+import { resolveUserTz, todayUtcRangeForTz } from "@/lib/tz-range";
+import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-export async function updateSession(request: NextRequest) {
- let supabaseResponse = NextResponse.next({
-  request,
- });
+/* -----------------------------------------------------------------------------
+   Helpers
+----------------------------------------------------------------------------- */
 
- const supabase = createServerClient(
+type SupaCookie = { name: string; value: string; options: CookieOptions };
+
+/**
+ * Create a Supabase client that reads from `request.cookies` and writes into
+ * `supabaseResponse.cookies` so we can forward them on redirects.
+ */
+function makeSupabase(request: NextRequest, supabaseResponse: NextResponse) {
+ return createServerClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
   {
@@ -14,74 +21,91 @@ export async function updateSession(request: NextRequest) {
     getAll() {
      return request.cookies.getAll();
     },
-    setAll(cookiesToSet) {
-     cookiesToSet.forEach(({ name, value }) =>
-      request.cookies.set(name, value)
-     );
-     supabaseResponse = NextResponse.next({
-      request,
+    setAll(cookiesToSet: SupaCookie[]) {
+     // Mirror Supabase cookie writes into the response we control
+     cookiesToSet.forEach(({ name, value, options }) => {
+      supabaseResponse.cookies.set(name, value, options);
      });
-     cookiesToSet.forEach(({ name, value, options }) =>
-      supabaseResponse.cookies.set(name, value, options)
-     );
     },
    },
   }
  );
+}
 
- // Do not run code between createServerClient and
- // supabase.auth.getUser(). A simple mistake could make it very hard to debug
- // issues with users being randomly logged out.
+/** Build a redirect response and copy any Supabase cookies we already set. */
+function redirectPreservingSupabaseCookies(
+ supabaseResponse: NextResponse,
+ url: URL
+) {
+ const redirect = NextResponse.redirect(url);
+ // Copy cookies Supabase wrote on `supabaseResponse` into the redirect
+ supabaseResponse.cookies.getAll().forEach(({ name, value }) => {
+  redirect.cookies.set(name, value);
+ });
+ return redirect;
+}
 
- // IMPORTANT: DO NOT REMOVE auth.getUser()
+/* -----------------------------------------------------------------------------
+   Main middleware logic (used by /middleware.ts)
+----------------------------------------------------------------------------- */
 
+export async function updateSession(request: NextRequest) {
+ // Start with a response object Supabase can mutate with cookies
+ const supabaseResponse = NextResponse.next({ request });
+
+ // Wire up Supabase to read/write cookies correctly in middleware
+ const supabase = makeSupabase(request, supabaseResponse);
+
+ // ⚠️ Keep this: it ensures session cookies are hydrated correctly
  const {
   data: { user },
  } = await supabase.auth.getUser();
 
- if (!user && request.nextUrl.pathname.startsWith("/user")) {
-  // no user, potentially respond by redirecting the user to the login page
+ const { pathname, searchParams } = request.nextUrl;
+
+ // --- Auth gate ---
+ if (!user && pathname.startsWith("/user")) {
   const url = request.nextUrl.clone();
   url.pathname = "/auth/login";
-  return NextResponse.redirect(url);
- } else if (
+  return redirectPreservingSupabaseCookies(supabaseResponse, url);
+ }
+
+ // --- Default page size for list pages ---
+ const needsPageSize =
   user &&
-  (request.nextUrl.pathname.startsWith("/user/products") ||
-   request.nextUrl.pathname.startsWith("/user/orders") ||
-   request.nextUrl.pathname.startsWith("/user/customers")) &&
-  !request.nextUrl.searchParams.get("pageSize")
- ) {
+  (pathname.startsWith("/user/products") ||
+   pathname.startsWith("/user/orders") ||
+   pathname.startsWith("/user/customers")) &&
+  !searchParams.get("pageSize");
+
+ if (needsPageSize) {
   const url = request.nextUrl.clone();
   url.searchParams.set("pageSize", "40");
-  return NextResponse.redirect(url);
+  return redirectPreservingSupabaseCookies(supabaseResponse, url);
  }
- // else if (
- //  user &&
- //  request.nextUrl.pathname.startsWith("/user/dashboard") &&
- //  !request.nextUrl.searchParams.get("dateRange")
- // ) {
- //  const url = request.nextUrl.clone();
- //  url.searchParams.set(
- //   "dateRange",
- //   JSON.stringify({
- //    from: startOfToday(),
- //    to: endOfToday(),
- //   })
- //  );
- //  return NextResponse.redirect(url);
- // }
- // IMPORTANT: You *must* return the supabaseResponse object as it is.
- // If you're creating a new response object with NextResponse.next() make sure to:
- // 1. Pass the request in it, like so:
- //    const myNewResponse = NextResponse.next({ request })
- // 2. Copy over the cookies, like so:
- //    myNewResponse.cookies.setAll(supabaseResponse.cookies.getAll())
- // 3. Change the myNewResponse object to fit your needs, but avoid changing
- //    the cookies!
- // 4. Finally:
- //    return myNewResponse
- // If this is not done, you may be causing the browser and server to go out
- // of sync and terminate the user's session prematurely!
 
+ // --- Default dateRange (user-local "today" → precise UTC Z instants) ---
+ const isAnalyticsOrDashboard =
+  pathname.startsWith("/user/dashboard") ||
+  pathname.startsWith("/user/analytics");
+
+ if (user && isAnalyticsOrDashboard && !searchParams.get("dateRange")) {
+  const url = request.nextUrl.clone();
+
+  // IANA tz from cookie set by your client reporter (fallback is fine)
+  const tz = resolveUserTz({
+   cookieTz: request.cookies.get("tz")?.value,
+   fallback: "Asia/Dhaka",
+  });
+
+  // { from:"...Z", to:"...Z" } — stable for Supabase filtering everywhere
+  const defaultRange = todayUtcRangeForTz(tz);
+
+  // Don’t pre-encode — URLSearchParams encodes when writing to the URL
+  url.searchParams.set("dateRange", JSON.stringify(defaultRange));
+  return redirectPreservingSupabaseCookies(supabaseResponse, url);
+ }
+
+ // No redirect → continue. `supabaseResponse` already has any cookies set.
  return supabaseResponse;
 }
