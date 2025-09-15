@@ -2,7 +2,7 @@ import Analytics from "@/components/pages/analytics/Analytics";
 import LiveOrdersRefresher from "@/components/pages/orders/LiveOrderRefresher";
 import { fetchAllCustomers } from "@/lib/supabase/actions/client/customers";
 import { fetchAllOrders } from "@/lib/supabase/actions/client/orders";
-import { endOfToday, startOfToday } from "date-fns";
+import { endOfDay, startOfDay } from "date-fns";
 
 const AnalyticsPage = async ({
  searchParams,
@@ -17,8 +17,8 @@ const AnalyticsPage = async ({
   !!dateRange && dateRange
    ? JSON.parse(decodeURIComponent(dateRange))
    : {
-      from: startOfToday(),
-      to: endOfToday(),
+      from: startOfDay(new Date()),
+      to: endOfDay(new Date()),
      };
  const orders = await fetchAllOrders({
   dateRange: parsedDateRange,
