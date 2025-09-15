@@ -122,6 +122,20 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
  const buildHref = useBuildHref();
  const router = useRouter();
  const searchParams = useSearchParams();
+ // === NEW: resolve date range from URL when updateParam exists ===
+ const urlDateRange = updateParam?.paramName
+  ? coerceToDateRange(
+     tryParseDateRange(searchParams.get(updateParam.paramName))
+    )
+  : undefined;
+ const effectiveDateRange: DateRange | undefined =
+  urlDateRange || date || (field?.value as unknown as DateRange | undefined);
+
+ if (!effectiveDateRange && !!updateParam && !!updateParam.defaultValue) {
+  router.push(
+   buildHref(updateParam.paramName, JSON.stringify(updateParam.defaultValue))
+  );
+ }
  const isForm = formType === "form" || !!field;
  const Item = isForm ? FormItem : "div";
  const FLabel = isForm ? FormLabel : Label;
@@ -183,20 +197,6 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
   []
  );
 
- // === NEW: resolve date range from URL when updateParam exists ===
- const urlDateRange = updateParam?.paramName
-  ? coerceToDateRange(
-     tryParseDateRange(searchParams.get(updateParam.paramName))
-    )
-  : undefined;
- const effectiveDateRange: DateRange | undefined =
-  urlDateRange || date || (field?.value as unknown as DateRange | undefined);
-
- if (!effectiveDateRange && !!updateParam && !!updateParam.defaultValue) {
-  router.push(
-   buildHref(updateParam.paramName, JSON.stringify(updateParam.defaultValue))
-  );
- }
  return (
   <Item
    className={cn(
