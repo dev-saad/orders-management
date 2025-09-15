@@ -2,6 +2,7 @@
 
 import DashboardLayout from "@/components/global/DashboardLayout";
 import GlobalSheets from "@/components/global/GlobalSheets";
+import TimezoneReporter from "@/components/system/TimezoneReporter";
 import { getCities } from "@/lib/api/server/location";
 import { fetchAllCustomers } from "@/lib/supabase/actions/client/customers";
 import { fetchAllProducts } from "@/lib/supabase/actions/client/products";
@@ -34,6 +35,7 @@ export default function RootLayout({
  return (
   <div suppressHydrationWarning>
    <DashboardLayout userPromise={userPromise}>
+    <TimezoneReporter />
     <GlobalSheets
      customerPromise={customersPromise}
      productsPromise={productsPromise}
