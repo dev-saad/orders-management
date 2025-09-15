@@ -15,16 +15,16 @@ const AnalyticsPage = async ({
  }>;
 }) => {
  const { dateRange } = await searchParams;
- const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+ //  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
  const parsedDateRange =
   !!dateRange && dateRange
    ? JSON.parse(decodeURIComponent(dateRange))
    : {
       from: startOfDay(
-       formatInTimeZone(getNow(), timeZone, "yyyy-MM-dd HH:mm:ss zzz")
+       formatInTimeZone(getNow(), "Asia/Dhaka", "yyyy-MM-dd HH:mm:ss zzz")
       ),
       to: endOfDay(
-       formatInTimeZone(getNow(), timeZone, "yyyy-MM-dd HH:mm:ss zzz")
+       formatInTimeZone(getNow(), "Asia/Dhaka", "yyyy-MM-dd HH:mm:ss zzz")
       ),
      };
  const orders = await fetchAllOrders({
