@@ -73,7 +73,7 @@ const Analytics = ({
        </CardDescription>
       ) : null}
      </CardHeader>
-     <LoadingOverlay name="overview">
+     <LoadingOverlay name="analytics">
       <CardContent className="px-2">
        <Chart
         chartConfig={chartConfig}
@@ -90,7 +90,7 @@ const Analytics = ({
     <CardHeader>
      <CardDescription>Products sold</CardDescription>
     </CardHeader>
-    <LoadingOverlay name="overview">
+    <LoadingOverlay name="analytics">
      <CardContent className="max-h-[80vh] relative overflow-auto">
       <Table>
        {/* <TableCaption>
@@ -138,7 +138,7 @@ const Analytics = ({
     <CardHeader>
      <CardDescription>Customer served</CardDescription>
     </CardHeader>
-    <LoadingOverlay name="overview">
+    <LoadingOverlay name="analytics">
      <CardContent className="max-h-[80vh] relative overflow-auto">
       <Table>
        {/* <TableCaption>Top customers in {format(new Date(), "LLLL")}</TableCaption> */}
