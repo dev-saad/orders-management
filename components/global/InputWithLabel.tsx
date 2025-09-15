@@ -303,7 +303,7 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
             navWithLoader(href);
            }
           }}
-          captionLayout="dropdown"
+          captionLayout="dropdown-years"
           numberOfMonths={numberOfMonth}
           className="p-0"
           disabled={(d) => d > new Date() || d < new Date("1900-01-01")}
