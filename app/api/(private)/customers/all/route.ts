@@ -11,6 +11,7 @@ export async function GET(req: Request) {
   const from = searchParams.get("dateFrom") ?? "";
   const to = searchParams.get("dateTo") ?? "";
   const toBeFetch = searchParams.get("data") ?? customerData;
+  const user = searchParams.get("user") ?? "";
 
   // Pull whatever fields you normally use (swap "*" for your `customerData` if you have it)
   let query = supabase
@@ -18,8 +19,10 @@ export async function GET(req: Request) {
    .select(toBeFetch)
    .order("name", { ascending: true });
 
-  if (from) query = query.gte("created_at", from);
-  if (to) query = query.lte("created_at", to);
+  if (from) query = query.gte("created_at", new Date(from).toISOString());
+  if (to) query = query.lte("created_at", new Date(to).toISOString());
+
+  if (!!user) query = query.eq("user_id", user);
 
   const { data, error } = await query;
 

@@ -1,6 +1,7 @@
 import { continuous } from "@number-flow/react";
 import { City } from "country-state-city";
 import {
+ ChartAreaIcon,
  CircleGaugeIcon,
  ScrollTextIcon,
  SquareChartGanttIcon,
@@ -51,6 +52,11 @@ export const pathsName = [
   name: "Customers",
   path: `${securedPath}/customers`,
   icon: UsersIcon,
+ },
+ {
+  name: "Analytics",
+  path: `${securedPath}/analytics`,
+  icon: ChartAreaIcon,
  },
 ];
 

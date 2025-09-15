@@ -1,4 +1,5 @@
 "use client";
+import { User } from "@supabase/supabase-js";
 import { useRouter } from "next/navigation";
 import React, { ReactNode, useEffect, useState } from "react";
 import { SidebarInset, SidebarProvider } from "../ui/sidebar";
@@ -7,7 +8,14 @@ import DashboardHeader from "./DashboardHeader";
 import Footer from "./Footer";
 import { AppSidebar } from "./sidebar/Sidebar";
 
-const DashboardLayout = ({ children, ...props }: { children: ReactNode }) => {
+const DashboardLayout = ({
+ children,
+ userPromise,
+ ...props
+}: {
+ children: ReactNode;
+ userPromise: Promise<User | null>;
+}) => {
  const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(true);
  const router = useRouter();
  useEffect(() => {
@@ -27,7 +35,11 @@ const DashboardLayout = ({ children, ...props }: { children: ReactNode }) => {
    open={isSidebarOpen}
    onOpenChange={(open) => setIsSidebarOpen(open)}
    {...props}>
-   <AppSidebar variant="inset" isSidebarOpen={isSidebarOpen} />
+   <AppSidebar
+    variant="inset"
+    isSidebarOpen={isSidebarOpen}
+    userPromise={userPromise}
+   />
    <SidebarInset>
     <DashboardHeader />
     <div className="flex flex-1 flex-col">

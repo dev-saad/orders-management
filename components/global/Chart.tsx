@@ -7,9 +7,6 @@ import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import type { ChartConfig } from "../ui/chart";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "../ui/chart";
 
-/**
- * Same props you already use everywhere.
- */
 export default function Chart({
  chartData,
  chartConfig,
@@ -19,9 +16,9 @@ export default function Chart({
 }: {
  chartData: unknown[];
  chartConfig: ChartConfig;
- dataKeys: { key: string }[]; // unchanged
- valueFormatter?: (value: string | number) => ReactNode; // unchanged
- dateFormatter?: (value: string | number) => string; // unchanged
+ dataKeys: { key: string }[];
+ valueFormatter?: (value: string | number) => ReactNode;
+ dateFormatter?: (value: string | number) => string;
 }) {
  const isMobile = useIsMobile();
 

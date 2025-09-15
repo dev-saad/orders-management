@@ -75,8 +75,8 @@ export async function GET(req: Request) {
    }
 
    // Date filters
-   if (dateFrom) q = q.gte("created_at", dateFrom);
-   if (dateTo) q = q.lte("created_at", dateTo);
+   if (dateFrom) q = q.gte("created_at", new Date(dateFrom).toISOString());
+   if (dateTo) q = q.lte("created_at", new Date(dateTo).toISOString());
 
    // Category IN filter
    if (productIdsToKeep) q = q.in("id", productIdsToKeep);

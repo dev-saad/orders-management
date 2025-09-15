@@ -10,21 +10,32 @@ import {
  SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { pathsName } from "@/lib/config";
+import { User } from "@supabase/supabase-js";
 import { LeafIcon } from "lucide-react";
-import { Suspense } from "react";
+import { redirect } from "next/navigation";
+import { Suspense, use } from "react";
 import NavbarSkeleton from "../Skeletons/NavbarSkeleton";
 import { NavMain } from "./NavMain";
 import { NavUser } from "./NavUser";
 
 type AppSidebarProps = {
  isSidebarOpen: boolean;
+ userPromise: Promise<User | null>;
 } & React.ComponentProps<typeof Sidebar>;
 
-export function AppSidebar({ isSidebarOpen, ...props }: AppSidebarProps) {
+export function AppSidebar({
+ isSidebarOpen,
+ userPromise,
+ ...props
+}: AppSidebarProps) {
+ const user = use(userPromise);
+ if (!user?.email) {
+  redirect("/");
+ }
  const sidebarMenus = {
   user: {
    name: "shadcn",
-   email: "m@example.com",
+   email: user?.email,
    avatar: "/avatar.png",
   },
   navMain: pathsName,

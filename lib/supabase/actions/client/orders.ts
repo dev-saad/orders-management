@@ -31,6 +31,7 @@ export async function fetchOrderById(id: string) {
 export async function fetchAllOrders(opts: {
  dateRange?: DateRange;
  data?: string;
+ user?: string;
 }) {
  return apiGet<OrdersType>(`/api/orders/all`, {
   params: {

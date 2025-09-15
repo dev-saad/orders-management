@@ -32,8 +32,8 @@ export async function GET(req: Request) {
     );
    }
 
-   if (from) q = q.gte("created_at", from);
-   if (to) q = q.lte("created_at", to);
+   if (from) q = q.gte("created_at", new Date(from).toISOString());
+   if (to) q = q.lte("created_at", new Date(to).toISOString());
 
    return q;
   };

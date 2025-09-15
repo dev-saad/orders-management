@@ -5,6 +5,7 @@ import GlobalSheets from "@/components/global/GlobalSheets";
 import { getCities } from "@/lib/api/server/location";
 import { fetchAllCustomers } from "@/lib/supabase/actions/client/customers";
 import { fetchAllProducts } from "@/lib/supabase/actions/client/products";
+import { getUser } from "@/lib/supabase/actions/server/user";
 import type { Metadata } from "next";
 
 const defaultUrl = process.env.NEXT_PUBLIC_VERCEL_URL
@@ -28,10 +29,11 @@ export default function RootLayout({
    "id, name, alternative_name, selling_price, in_stock, variants: product_variants(id, name, option_name, selling_price_delta, selling_price, in_stock)",
  });
  const citiesPromise = getCities();
+ const userPromise = getUser();
 
  return (
   <div suppressHydrationWarning>
-   <DashboardLayout>
+   <DashboardLayout userPromise={userPromise}>
     <GlobalSheets
      customerPromise={customersPromise}
      productsPromise={productsPromise}

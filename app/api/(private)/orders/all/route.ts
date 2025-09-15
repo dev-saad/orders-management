@@ -12,6 +12,7 @@ export async function GET(req: Request) {
   const from = searchParams.get("dateFrom") ?? "";
   const to = searchParams.get("dateTo") ?? "";
   const teBeFetch = searchParams.get("data") ?? ordersData;
+  const user = searchParams.get("user") ?? "";
 
   // base query (no pagination)
   let query = supabase
@@ -21,8 +22,9 @@ export async function GET(req: Request) {
    .order("id", { ascending: false });
 
   // apply date bounds if provided
-  if (from) query = query.gte("created_at", from);
-  if (to) query = query.lte("created_at", to);
+  if (from) query = query.gte("created_at", new Date(from).toISOString());
+  if (to) query = query.lte("created_at", new Date(to).toISOString());
+  if (!!user) query = query.eq("user_id", user);
 
   const { data, error } = await query;
 

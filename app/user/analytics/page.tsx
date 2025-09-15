@@ -31,15 +31,6 @@ const AnalyticsPage = async ({
   data: "id, name, phone, created_at",
  });
 
- //  if (!dateRange) {
- //   redirect(
- //    `/user/dashboard?dateRange=${JSON.stringify({
- //     from: startOfToday(),
- //     to: endOfToday(),
- //    })}`
- //   );
- //  }
- // const products = await getProducts({});
  return (
   <div className="flex flex-col gap-7">
    <div className="flex justify-between items-center">
@@ -53,10 +44,6 @@ const AnalyticsPage = async ({
      mainClass="w-full @md:w-fit"
      placeholder="Filter by date"
      channel="overview"
-     date={{
-      from: startOfToday(),
-      to: endOfToday(),
-     }}
     />
     {/* <InputWithLabel
      type="select"

@@ -29,6 +29,7 @@ export async function fetchCustomerById(id: string) {
 export async function fetchAllCustomers(opts?: {
  dateRange?: DateRange;
  data?: string;
+ user?: string;
 }) {
  return apiGet<CustomersType>("/api/customers/all", {
   params: {
