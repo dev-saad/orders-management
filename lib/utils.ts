@@ -1,6 +1,7 @@
 // lib/utils.ts
 import { clsx, type ClassValue } from "clsx";
 import { format, isSameDay, isSameMonth } from "date-fns";
+import { DateRange } from "react-day-picker";
 import { toast } from "sonner";
 import { twMerge } from "tailwind-merge";
 
@@ -133,4 +134,21 @@ export function formatDate(date: Date | undefined) {
 export function isValidDate(date: Date | undefined) {
  if (!date) return false;
  return !isNaN(date.getTime());
+}
+
+export function tryParseDateRange(val: string | null): DateRange | null {
+ if (!val) return null;
+ try {
+  const parsed = JSON.parse(val) as DateRange;
+  if (parsed && ("from" in parsed || "to" in parsed)) return parsed;
+ } catch {}
+ return null;
+}
+
+/** Coerce parsed values (string/Date) into Dates so format() & Calendar are happy */
+export function coerceToDateRange(r: DateRange | null): DateRange | undefined {
+ if (!r) return undefined;
+ const from = r.from ? new Date(r.from as unknown as string) : undefined;
+ const to = r.to ? new Date(r.to as unknown as string) : undefined;
+ return { from, to };
 }

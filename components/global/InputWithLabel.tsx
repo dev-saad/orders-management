@@ -4,7 +4,7 @@
 import { useBuildHref } from "@/hooks/useBuildHref";
 import { useLoading } from "@/lib/loading";
 import { dateRanges } from "@/lib/options";
-import { cn } from "@/lib/utils";
+import { cn, coerceToDateRange, tryParseDateRange } from "@/lib/utils";
 import { endOfDay, format, startOfDay } from "date-fns";
 import {
  CalendarIcon,
@@ -47,30 +47,6 @@ import {
 } from "../ui/select";
 import { Separator } from "../ui/separator";
 import { Textarea } from "../ui/textarea";
-
-// ⬇️ NEW: stable ISO-local helpers
-import {
- coerceRangeToDates,
- parseIsoLocalRangeFromUrl,
- toIsoLocal,
- toIsoLocalRange,
-} from "@/lib/isoLocal";
-
-/** Parse a JSON string that may contain a DateRange-like object (used by <Select/>) */
-function tryParseDateRange(
- val: string | null
-): { from?: string | Date; to?: string | Date } | null {
- if (!val) return null;
- try {
-  const parsed = JSON.parse(val) as {
-   from?: string | Date;
-   to?: string | Date;
-  };
-  if (parsed && ("from" in parsed || "to" in parsed)) return parsed;
- } catch {}
- return null;
-}
-
 interface InputWithLabelProps extends InputHTMLAttributes<HTMLInputElement> {
  label?: string;
  id: string;
@@ -151,7 +127,7 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
  const { begin, end } = useLoading();
  const [isPending, startTransition] = useTransition();
 
- // counter so every begin gets an end
+ // 🔧 counter so every begin gets an end
  const pendingNavCountRef = useRef(0);
  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -204,14 +180,14 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
   []
  );
 
- // === Resolve date range for UI from URL (preferred), or prop/field as fallback ===
- const urlIso = updateParam?.paramName
-  ? parseIsoLocalRangeFromUrl(searchParams.get(updateParam.paramName))
+ // === NEW: resolve date range from URL when updateParam exists ===
+ const urlDateRange = updateParam?.paramName
+  ? coerceToDateRange(
+     tryParseDateRange(searchParams.get(updateParam.paramName))
+    )
   : undefined;
  const effectiveDateRange: DateRange | undefined =
-  coerceRangeToDates(urlIso) ||
-  date ||
-  (field?.value as unknown as DateRange | undefined);
+  urlDateRange || date || (field?.value as unknown as DateRange | undefined);
 
  return (
   <Item
@@ -310,17 +286,12 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
            (setDate ?? field?.onChange)?.(normalized);
 
            if (updateParam) {
-            // ✅ always serialize with local offset
-            const isoPayload = normalized
-             ? toIsoLocalRange({
-                from: normalized.from!,
-                to: normalized.to!,
-               })
-             : undefined;
-            const href = buildHref(
-             updateParam.paramName,
-             isoPayload ? JSON.stringify(isoPayload) : ""
-            );
+            // Push raw JSON (no encode) to match server JSON.parse
+            const payload =
+             normalized && normalized.from && normalized.to
+              ? JSON.stringify(normalized)
+              : "";
+            const href = buildHref(updateParam.paramName, payload);
             navWithLoader(href);
            }
           }}
@@ -334,8 +305,8 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
         <CardFooter>
          <div className="max-w-[220px] md:max-w-[450px] w-full flex flex-wrap gap-3">
           {dateRanges.map((preset, index) => {
-           const isActive =
-            JSON.stringify(effectiveDateRange) === JSON.stringify(preset.value);
+           const activeDate = searchParams.get("dateRange") ?? "";
+           const isActive = activeDate === JSON.stringify(preset.value);
            return (
             <Button
              key={index}
@@ -348,17 +319,8 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
               if (setDate) setDate(next);
 
               if (updateParam) {
-               const isoPayload =
-                next && next.from && next.to
-                 ? {
-                    from: toIsoLocal(startOfDay(next.from as Date)),
-                    to: toIsoLocal(endOfDay(next.to as Date)),
-                   }
-                 : undefined;
-               const href = buildHref(
-                updateParam.paramName,
-                isoPayload ? JSON.stringify(isoPayload) : ""
-               );
+               const payload = next ? JSON.stringify(next) : "";
+               const href = buildHref(updateParam.paramName, payload);
                navWithLoader(href);
               }
              }}>
@@ -379,21 +341,12 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
        onSelectChange?.(val);
 
        if (updateParam) {
-        // If the value is a JSON date range, re-encode with local offset
         const maybeRange = tryParseDateRange(val);
         const valueToPush = maybeRange
-         ? JSON.stringify({
-            from: maybeRange.from
-             ? toIsoLocal(startOfDay(new Date(maybeRange.from)))
-             : undefined,
-            to: maybeRange.to
-             ? toIsoLocal(endOfDay(new Date(maybeRange.to)))
-             : undefined,
-           })
+         ? JSON.stringify(maybeRange)
          : val === "all"
          ? ""
          : val;
-
         const href = buildHref(updateParam.paramName, valueToPush);
         navWithLoader(href);
        }
@@ -403,8 +356,8 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
        updateParam
         ? searchParams.get(updateParam.paramName) || ""
         : field
-        ? (field?.value as string)
-        : (value as string | undefined)
+        ? field?.value
+        : value
       }>
       <Control>
        <SelectTrigger
@@ -509,8 +462,7 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
         defaultValue={
          (!!updateParam?.paramName
           ? searchParams.get(updateParam?.paramName)
-          : (inputProps.defaultValue as string | undefined) ?? undefined) ??
-         undefined
+          : inputProps.defaultValue ?? undefined) ?? undefined
         }
        />
        {Icon && !(isPending && channel) && (
