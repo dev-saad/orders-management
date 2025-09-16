@@ -1,12 +1,13 @@
 import NumberFlow, { continuous } from "@number-flow/react";
+import { memo } from "react";
 
-const NumberFlowPrice = ({
+const NumberFlowPrice = memo(function NumberFlowPrice({
  value,
  trailingZero,
 }: {
  value: number;
  trailingZero?: boolean;
-}) => {
+}) {
  return (
   <NumberFlow
    value={value}
@@ -18,9 +19,11 @@ const NumberFlowPrice = ({
    }}
    locales="en-US"
    plugins={[continuous]}
-   willChange
+   transformTiming={{ duration: 150 }}
+   spinTiming={{ duration: 200 }}
+   opacityTiming={{ duration: 150 }}
   />
  );
-};
+});
 
 export default NumberFlowPrice;

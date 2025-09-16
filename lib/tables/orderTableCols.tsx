@@ -231,6 +231,18 @@ export const orderColumns: ColumnDef<OrderRow, unknown>[] = [
    return <span className="font-medium">{formatPrice(row.original.due)}</span>;
   },
  },
+
+ {
+  accessorKey: "created_by",
+  header: "Created By",
+  cell: ({ row }) => {
+   const userName =
+    (row.original.user?.first_name ?? "") +
+    " " +
+    (row.original.user?.last_name ?? "");
+   return <span>{userName}</span>;
+  },
+ },
  {
   accessorKey: "created_at",
   header: ({ column }) => {

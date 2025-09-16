@@ -26,8 +26,10 @@ const OrdersPage = async ({
   page: page || 1,
   pageSize: pageSize || 40,
   data:
-   "id,invoice,delivery_address,delivery_city,delivery_area,status,total,subtotal,created_at,delivery_charge,discount,updated_at,paid,due,steadfast_id,printed,customer:customers!inner(id, name, phone, alternative_phone), order_items (id,quantity,product:product_id (id, name, selling_price, in_stock),variants,selling_price)",
+   "id,invoice,delivery_address,delivery_city,delivery_area,status,total,subtotal,created_at,delivery_charge,discount,updated_at,paid,due,steadfast_id,printed,customer:customers!inner(id, name, phone, alternative_phone), order_items (id,quantity,product:product_id (id, name, selling_price, in_stock),variants,selling_price), user:profiles!orders_user_id_fkey(id, email, first_name, last_name)",
  });
+
+ console.log(orders);
 
  return (
   <Suspense fallback={<OrderLoading />}>

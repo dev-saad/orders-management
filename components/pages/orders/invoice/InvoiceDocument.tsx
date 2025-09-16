@@ -26,7 +26,7 @@ const InvoiceDocument = ({
  return (
   <div
    className={cn(
-    "mx-auto max-w-[794px] print:max-w-none print:w-[220mm] p-6 sm:p-8 rounded-lg shadow print:shadow-none print:p-0 print:rounded-none flex flex-col gap-6 print:gap-0",
+    "mx-auto max-w-[794px] print:max-w-none print:w-[220mm] p-6 sm:p-8 rounded-lg shadow print:shadow-none print:p-0 print:rounded-none flex flex-col gap-6 print:gap-0 min-h-dvh",
     pdf && "shadow-none"
    )}>
    {/* Top: Brand + Meta */}
@@ -144,31 +144,37 @@ const InvoiceDocument = ({
    </Card>
 
    {/* Notes */}
-   <div className="">
-    <Card
-     className={cn(
-      "border print:border-none print:py-0 gap-2 print:shadow-none",
-      pdf && "shadow-none"
-     )}>
-     <CardHeader className="">
-      <CardTitle className="text-base">Thank you</CardTitle>
-     </CardHeader>
-     <CardContent className="pt-0 text-sm text-muted-foreground">
-      <P>
-       পল্লী বাংলা ফুড প্রোডাক্টস-এর প্রতি আপনার আস্থা ও ভালোবাসার জন্য আন্তরিক
-       ধন্যবাদ।
-      </P>
-      <P>
-       আপনার কেনা প্রতিটি পণ্যের সম্পূর্ণ লভ্যাংশ{" "}
-       <b>&apos;বেওয়ারিশ চিকিৎসা ও পুনর্বাসন&apos;</b> কেন্দ্রের জন্য ব্যয় করা
-       হয়।
-      </P>
-      <P>আপনার প্রতিটি কেনাকাটা হোক মানবতার কল্যাণে।</P>
-      <P className="mt-2">
-       ধন্যবাদান্তে....<b>মানবিক শওকত</b>
-      </P>
-     </CardContent>
-    </Card>
+   <Card
+    className={cn(
+     "border print:border-none print:py-0 gap-2 print:shadow-none",
+     pdf && "shadow-none"
+    )}>
+    <CardHeader className="">
+     <CardTitle className="text-base">Thank you</CardTitle>
+    </CardHeader>
+    <CardContent className="pt-0 text-sm text-muted-foreground">
+     <P>
+      পল্লী বাংলা ফুড প্রোডাক্টস-এর প্রতি আপনার আস্থা ও ভালোবাসার জন্য আন্তরিক
+      ধন্যবাদ।
+     </P>
+     <P>
+      আপনার কেনা প্রতিটি পণ্যের সম্পূর্ণ লভ্যাংশ{" "}
+      <b>&apos;বেওয়ারিশ চিকিৎসা ও পুনর্বাসন&apos;</b> কেন্দ্রের জন্য ব্যয় করা
+      হয়।
+     </P>
+     <P>আপনার প্রতিটি কেনাকাটা হোক মানবতার কল্যাণে।</P>
+     <P className="mt-2">
+      ধন্যবাদান্তে....<b>মানবিক শওকত</b>
+     </P>
+    </CardContent>
+   </Card>
+   <div className="flex flex-col ml-auto items-center divide-y divide-black gap-1 mt-auto print-footer">
+    <span className="px-2 text-sm uppercase pb-1">
+     {((order.user?.first_name ?? "") + " " + (order.user?.last_name ?? ""))
+      .trimStart()
+      .trimEnd()}
+    </span>
+    <span className="text-sm">Created by</span>
    </div>
   </div>
  );

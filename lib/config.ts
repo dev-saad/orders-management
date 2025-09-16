@@ -90,7 +90,8 @@ export const ordersData = `
     selling_price,
     total,
     profit
-  )
+  ),
+  user:profiles!orders_user_id_fkey(id, email, first_name, last_name)
 `;
 
 export const productData = `

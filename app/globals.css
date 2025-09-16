@@ -176,7 +176,7 @@
 
 @layer base {
  * {
-  @apply border-border;
+  @apply border-border outline-ring/50;
  }
  :root {
   --sidebar-width: 16rem;
@@ -207,6 +207,19 @@
   -moz-appearance: textfield;
  }
 
+ .print-footer {
+  position: fixed;
+  bottom: 0mm; /* distance from bottom page edge */
+  right: 0mm;
+  z-index: 9999;
+  font-size: 12px;
+  line-height: 1;
+  /* optional: ensure no background so printers don't try to fill */
+  background: transparent;
+  /* avoid being part of document flow on screen */
+  display: none;
+ }
+
  @media screen and (max-width: 1024px) {
   :root {
    --sidebar-width: 13rem;
@@ -215,10 +228,4 @@
 }
 
 @layer base {
- * {
-  @apply border-border outline-ring/50;
- }
- body {
-  @apply bg-background text-foreground;
- }
 }
