@@ -10,10 +10,12 @@ import {
  SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { pathsName } from "@/lib/config";
+import { fetchProfileById } from "@/lib/supabase/actions/client/profiles";
+import { ProfileRow } from "@/lib/types/profileTypes";
 import { User } from "@supabase/supabase-js";
 import { LeafIcon } from "lucide-react";
 import { redirect } from "next/navigation";
-import { Suspense, use } from "react";
+import { Suspense, use, useMemo, useState } from "react";
 import NavbarSkeleton from "../Skeletons/NavbarSkeleton";
 import { NavMain } from "./NavMain";
 import { NavUser } from "./NavUser";
@@ -29,12 +31,24 @@ export function AppSidebar({
  ...props
 }: AppSidebarProps) {
  const user = use(userPromise);
+ const [userDetails, setUserDetails] = useState<ProfileRow>();
+
+ useMemo(async () => {
+  if (!user?.id) return;
+  const userData = await fetchProfileById(user?.id);
+  setUserDetails(userData);
+ }, [user?.id]);
+
  if (!user?.email) {
   redirect("/");
  }
  const sidebarMenus = {
   user: {
-   name: "shadcn",
+   name: (
+    (userDetails?.first_name ?? "") +
+    " " +
+    (userDetails?.last_name ?? "")
+   ).trim(),
    email: user?.email,
    avatar: "/avatar.png",
   },
