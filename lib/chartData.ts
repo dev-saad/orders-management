@@ -11,6 +11,7 @@ import type { OrdersType } from "@/lib/types/orderTypes";
 import { format, isSameDay } from "date-fns";
 import { groupBy } from "lodash";
 import { DateRange } from "react-day-picker";
+import { getOrdersByUsers } from "./actions/order";
 
 export function buildChartData(
  orders: OrdersType,
@@ -33,6 +34,7 @@ export function buildChartData(
  // Top lists
  const topProducts = getTopProducts(orders);
  const topCustomers = getTopCustomers(orders);
+ const ordersByUsers = getOrdersByUsers(orders);
 
  // Chart data
  const orderChartData = formatOrderChartData(groupedOrders);
@@ -180,6 +182,12 @@ export function buildChartData(
    title: "Top 5 customers",
    rows: topCustomers,
    type: "customers" as const,
+  },
+  {
+   id: "users-orders",
+   title: "User Orders",
+   rows: ordersByUsers,
+   type: "ordersByUsers" as const,
   },
  ] as const;
 

@@ -17,6 +17,7 @@ export type OrdersType = (Database["public"]["Tables"]["orders"]["Row"] & {
  order_items: (Database["public"]["Tables"]["order_items"]["Row"] & {
   product: Database["public"]["Tables"]["products"]["Row"];
  })[];
+ user: Database["public"]["Tables"]["profiles"]["Row"];
 })[];
 export type OrderRow = OrdersType[number];
 export type OrdersApiStructured = {

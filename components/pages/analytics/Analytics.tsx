@@ -50,6 +50,9 @@ const Analytics = ({
  const topCustomers = overviewTables.find(
   (t) => t.id === "top-customers"
  )!.rows;
+ const ordersByUsers = overviewTables.find(
+  (t) => t.id === "users-orders"
+ )!.rows;
 
  console.log("start and end of today", {
   from: startOfToday(),
@@ -109,6 +112,53 @@ const Analytics = ({
       </LoadingOverlay>
      </Card>
     ))}
+
+    <Card className="lg:col-span-3 2xl:col-span-6">
+     <CardHeader>
+      <CardDescription>Orders Taken By Employees</CardDescription>
+     </CardHeader>
+     <LoadingOverlay name="analytics">
+      <CardContent className="max-h-[80vh] relative overflow-auto">
+       <Table>
+        {/* <TableCaption>
+       Top sold product in {format(new Date(), "LLLL")}
+      </TableCaption> */}
+        <TableHeader className="sticky top-0 bg-secondary">
+         <TableRow>
+          <TableHead>Email</TableHead>
+          <TableHead>Total Orders</TableHead>
+          <TableHead>Processing Orders</TableHead>
+          <TableHead>Delivered Orders</TableHead>
+          <TableHead>Canceled Orders</TableHead>
+          <TableHead>Returned Orders</TableHead>
+          <TableHead>Highest Order Price</TableHead>
+          <TableHead>Lowest Order Price</TableHead>
+          <TableHead className="text-right">Total Amount</TableHead>
+         </TableRow>
+        </TableHeader>
+        <TableBody>
+         {ordersByUsers.map((p) => (
+          <TableRow key={p.id} className="group">
+           <TableCell className="font-medium">
+            <CopyElement copy={p.email}>{p.email}</CopyElement>
+           </TableCell>
+           <TableCell>{p.totalOrders}</TableCell>
+           <TableCell>{p.processingOrders}</TableCell>
+           <TableCell>{p.deliveredOrders}</TableCell>
+           <TableCell>{p.canceledOrders}</TableCell>
+           <TableCell>{p.returnedOrders}</TableCell>
+           <TableCell>{formatPrice(p.highestOrderPrice.price)}</TableCell>
+           <TableCell>{formatPrice(p.lowestOrderPrice.price)}</TableCell>
+           <TableCell className="text-right">
+            {formatPrice(p.totalAmount)}
+           </TableCell>
+          </TableRow>
+         ))}
+        </TableBody>
+       </Table>
+      </CardContent>
+     </LoadingOverlay>
+    </Card>
 
     <Card className="lg:col-span-2 2xl:col-span-3">
      <CardHeader>
