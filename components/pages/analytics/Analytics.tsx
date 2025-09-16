@@ -7,6 +7,7 @@ import InputWithLabel from "@/components/global/InputWithLabel";
 import LoadingOverlay from "@/components/global/LoadingOverlay";
 import NumberFlowPrice from "@/components/global/NumberFlowPrice";
 import H3 from "@/components/global/typography/H3";
+import { Badge } from "@/components/ui/badge";
 import {
  Card,
  CardContent,
@@ -54,10 +55,7 @@ const Analytics = ({
   (t) => t.id === "users-orders"
  )!.rows;
 
- console.log("start and end of today", {
-  from: startOfToday(),
-  to: endOfToday(),
- });
+ console.log(ordersByUsers);
 
  return (
   <div className="flex flex-col gap-7">
@@ -75,7 +73,7 @@ const Analytics = ({
     dateType="range"
     mainClass="w-full @md:w-fit"
     placeholder="Filter by date"
-    channel="overview"
+    channel="analytics"
    />
    <div className="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-6 gap-4">
     {overviewCards.map((card) => (
@@ -133,25 +131,38 @@ const Analytics = ({
           <TableHead>Returned Orders</TableHead>
           <TableHead>Highest Order Price</TableHead>
           <TableHead>Lowest Order Price</TableHead>
-          <TableHead className="text-right">Total Amount</TableHead>
          </TableRow>
         </TableHeader>
         <TableBody>
          {ordersByUsers.map((p) => (
           <TableRow key={p.id} className="group">
            <TableCell className="font-medium">
-            <CopyElement copy={p.email}>{p.email}</CopyElement>
+            <CopyElement copy={p.email}>
+             <Badge variant="secondary">{p.email}</Badge>
+            </CopyElement>
            </TableCell>
-           <TableCell>{p.totalOrders}</TableCell>
-           <TableCell>{p.processingOrders}</TableCell>
-           <TableCell>{p.deliveredOrders}</TableCell>
-           <TableCell>{p.canceledOrders}</TableCell>
-           <TableCell>{p.returnedOrders}</TableCell>
+           <TableCell>
+            <Badge variant="outline">{p.totalOrders.total}</Badge> - (
+            {formatPrice(p.totalOrders.amount)})
+           </TableCell>
+           <TableCell>
+            <Badge variant="outline">{p.processingOrders.total}</Badge> - (
+            {formatPrice(p.processingOrders.amount)})
+           </TableCell>
+           <TableCell>
+            <Badge variant="outline">{p.deliveredOrders.total}</Badge> - (
+            {formatPrice(p.deliveredOrders.amount)})
+           </TableCell>
+           <TableCell>
+            <Badge variant="outline">{p.canceledOrders.total}</Badge> - (
+            {formatPrice(p.canceledOrders.amount)})
+           </TableCell>
+           <TableCell>
+            <Badge variant="outline">{p.returnedOrders.total}</Badge> - (
+            {formatPrice(p.returnedOrders.amount)})
+           </TableCell>
            <TableCell>{formatPrice(p.highestOrderPrice.price)}</TableCell>
            <TableCell>{formatPrice(p.lowestOrderPrice.price)}</TableCell>
-           <TableCell className="text-right">
-            {formatPrice(p.totalAmount)}
-           </TableCell>
           </TableRow>
          ))}
         </TableBody>

@@ -1,4 +1,3 @@
-// /lib/actions/order.ts
 import type { OrderRow, OrdersType } from "../types/orderTypes";
 
 type HighestOrder = {
@@ -11,38 +10,28 @@ type LowestOrder = {
  price: number;
 };
 
+type ordersType = {
+ total: number;
+ orders: OrderRow[];
+ amount: number;
+};
+
 export type OrdersByUser = {
  id?: string; // if available
  email: string;
- orders: OrderRow[];
- totalOrders: number;
- totalAmount: number;
+ totalOrders: ordersType;
+ processingOrders: ordersType;
+ deliveredOrders: ordersType;
+ returnedOrders: ordersType;
+ canceledOrders: ordersType;
  highestOrderPrice: HighestOrder;
  lowestOrderPrice: LowestOrder;
-
- // New status counters
- processingOrders: number;
- deliveredOrders: number;
- returnedOrders: number;
- canceledOrders: number;
 };
 
-/**
- * Aggregate orders by user (email).
- *
- * Returns an array of OrdersByUser sorted by totalAmount desc.
- *
- * - Groups orders by user.email when available.
- * - For orders without user.email, falls back to `guest-{order.id}` so they are still tracked.
- * - Each user's `orders` array contains the full OrderRow (you already use that).
- * - Computes totalOrders, totalAmount, highestOrderPrice, lowestOrderPrice,
- *   and counts for processing/delivered/returned/canceled orders.
- */
 export function getOrdersByUsers(orders: OrdersType): OrdersByUser[] {
  const map = new Map<string, OrdersByUser>();
 
  for (const order of orders) {
-  // compute order total from items (keeps same logic as your other helpers)
   const orderTotal = order.order_items.reduce(
    (sum, it) => sum + (it.total ?? 0),
    0
@@ -50,68 +39,107 @@ export function getOrdersByUsers(orders: OrdersType): OrdersByUser[] {
 
   const id = order.user?.id;
   const email = order.user?.email?.trim() ?? `guest-${order.id}`;
-
   const summary: OrderRow = order;
-
-  // Get the order status as string (safe-check). We expect one of:
-  // "PROCESSING" | "DELIVERED" | "RETURNED" | "CANCELED"
   const status = (order as { status?: string }).status ?? "";
 
+  // Helper to get or create a status group
+  function getOrCreateStatusGroup(
+   user: OrdersByUser,
+   key: keyof OrdersByUser
+  ): ordersType {
+   if (!user[key]) {
+    //@ts-expect-error key error
+    user[key] = { total: 0, orders: [], amount: 0 };
+   }
+   //@ts-expect-error key error
+   return user[key];
+  }
+
   if (!map.has(email)) {
-   // initialize counters: set to 1 for the current order's status
-   const processingOrders = status === "PROCESSING" ? 1 : 0;
-   const deliveredOrders = status === "DELIVERED" ? 1 : 0;
-   const returnedOrders = status === "RETURNED" ? 1 : 0;
-   const canceledOrders = status === "CANCELED" ? 1 : 0;
+   // Initialize all status groups
+   const processingOrders: ordersType = { total: 0, orders: [], amount: 0 };
+   const deliveredOrders: ordersType = { total: 0, orders: [], amount: 0 };
+   const returnedOrders: ordersType = { total: 0, orders: [], amount: 0 };
+   const canceledOrders: ordersType = { total: 0, orders: [], amount: 0 };
+
+   // Place the order in the correct status group
+   if (status === "PROCESSING") {
+    processingOrders.total = 1;
+    processingOrders.orders = [summary];
+    processingOrders.amount = orderTotal;
+   } else if (status === "DELIVERED") {
+    deliveredOrders.total = 1;
+    deliveredOrders.orders = [summary];
+    deliveredOrders.amount = orderTotal;
+   } else if (status === "RETURNED") {
+    returnedOrders.total = 1;
+    returnedOrders.orders = [summary];
+    returnedOrders.amount = orderTotal;
+   } else if (status === "CANCELED") {
+    canceledOrders.total = 1;
+    canceledOrders.orders = [summary];
+    canceledOrders.amount = orderTotal;
+   }
+
+   // Total orders group
+   const totalOrders: ordersType = {
+    total: 1,
+    orders: [summary],
+    amount: orderTotal,
+   };
 
    map.set(email, {
     id,
     email,
-    orders: [summary],
-    totalOrders: 1,
-    totalAmount: orderTotal,
-    highestOrderPrice: { id: order.id, price: orderTotal },
-    lowestOrderPrice: { id: order.id, price: orderTotal },
-
-    // status counters
+    totalOrders,
     processingOrders,
     deliveredOrders,
     returnedOrders,
     canceledOrders,
+    highestOrderPrice: { id: order.id, price: orderTotal },
+    lowestOrderPrice: { id: order.id, price: orderTotal },
    });
   } else {
    const existing = map.get(email)!;
-   existing.orders.push(summary);
-   existing.totalOrders += 1;
-   existing.totalAmount += orderTotal;
 
-   // update highest order if needed
+   // Add to totalOrders
+   existing.totalOrders.total += 1;
+   existing.totalOrders.orders.push(summary);
+   existing.totalOrders.amount += orderTotal;
+
+   // Add to the correct status group
+   let statusKey: keyof OrdersByUser | null = null;
+   if (status === "PROCESSING") statusKey = "processingOrders";
+   else if (status === "DELIVERED") statusKey = "deliveredOrders";
+   else if (status === "RETURNED") statusKey = "returnedOrders";
+   else if (status === "CANCELED") statusKey = "canceledOrders";
+
+   if (statusKey) {
+    const group = getOrCreateStatusGroup(existing, statusKey) as ordersType;
+    group.total += 1;
+    group.orders.push(summary);
+    group.amount += orderTotal;
+   }
+
+   // Update highest/lowest order price
    if (
     !existing.highestOrderPrice ||
     orderTotal > existing.highestOrderPrice.price
    ) {
     existing.highestOrderPrice = { id: order.id, price: orderTotal };
    }
-
-   // update lowest order if needed
    if (
     !existing.lowestOrderPrice ||
     orderTotal < existing.lowestOrderPrice.price
    ) {
     existing.lowestOrderPrice = { id: order.id, price: orderTotal };
    }
-
-   // update status counters
-   if (status === "PROCESSING") existing.processingOrders += 1;
-   else if (status === "DELIVERED") existing.deliveredOrders += 1;
-   else if (status === "RETURNED") existing.returnedOrders += 1;
-   else if (status === "CANCELED") existing.canceledOrders += 1;
   }
  }
 
- // Convert map to array and sort by totalAmount descending (top users first)
+ // Sort by totalOrders.amount descending
  const result = Array.from(map.values()).sort(
-  (a, b) => b.totalAmount - a.totalAmount
+  (a, b) => b.totalOrders.amount - a.totalOrders.amount
  );
 
  return result;

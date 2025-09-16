@@ -18,6 +18,7 @@ const NumberFlowPrice = ({
    }}
    locales="en-US"
    plugins={[continuous]}
+   willChange
   />
  );
 };
