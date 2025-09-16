@@ -1,5 +1,6 @@
 "use client";
 
+import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import { FilterIcon, SearchIcon } from "lucide-react";
 import { Fragment, ReactNode } from "react";
@@ -45,6 +46,7 @@ const Filters = ({
  searchPlaceholder,
  filters,
 }: FiltersProps) => {
+ const isMobile = useIsMobile();
  return (
   <div className={cn("flex items-center gap-2", className)}>
    <InputWithLabel
@@ -60,9 +62,9 @@ const Filters = ({
    {(!!filters?.groups?.length || filters?.date) && (
     <Popover>
      <PopoverTrigger asChild>
-      <Button variant="outline">
+      <Button variant="outline" size={isMobile ? "icon" : "default"}>
        <FilterIcon />
-       Filters
+       <span className="hidden sm:block">Filters</span>
       </Button>
      </PopoverTrigger>
      <PopoverContent className="flex flex-col gap-3" align="end">

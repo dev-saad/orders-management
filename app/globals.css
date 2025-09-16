@@ -176,7 +176,7 @@
 
 @layer base {
  * {
-  @apply border-border outline-ring/50;
+  @apply border-border outline-ring/50 dark:border-border/50;
  }
  :root {
   --sidebar-width: 16rem;

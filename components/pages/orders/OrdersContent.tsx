@@ -21,6 +21,7 @@ import { Row } from "@tanstack/react-table";
 import LoadingOverlay from "@/components/global/LoadingOverlay";
 import { downloadPDF } from "@/hooks/pdf-download";
 import { sharePdf } from "@/hooks/share-pdf";
+import { useIsMobile } from "@/hooks/use-mobile";
 import {
  DownloadIcon,
  EditIcon,
@@ -53,6 +54,7 @@ const OrdersContent = ({
 }) => {
  const router = useRouter();
  const buildHref = useBuildHref();
+ const isMobile = useIsMobile();
 
  const [selectedRows, setSelectedRows] = useState<string[]>([]);
 
@@ -343,7 +345,7 @@ const OrdersContent = ({
       href={buildHref(orderSheetParam, "true")}
       shallow
       prefetch
-      className={cn(buttonVariants({}))}>
+      className={cn(buttonVariants({ size: isMobile ? "icon" : "default" }))}>
       <Grid2X2PlusIcon />
       <span className="hidden sm:block">New order</span>
      </Link>

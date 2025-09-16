@@ -11,6 +11,7 @@ import {
  DialogHeader,
  DialogTitle,
 } from "@/components/ui/dialog";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useBuildHref } from "@/hooks/useBuildHref";
 import {
  addStockForProducts,
@@ -45,6 +46,7 @@ const ProductsContent = ({
 }) => {
  const router = useRouter();
  const buildHref = useBuildHref();
+ const isMobile = useIsMobile();
  const [isPending, startTransition] = useTransition();
 
  // selected rows from DataTable (bulk actions)
@@ -111,7 +113,7 @@ const ProductsContent = ({
      href={buildHref("productSheet", "true")}
      prefetch
      shallow
-     className={cn(buttonVariants({}))}>
+     className={cn(buttonVariants({ size: isMobile ? "icon" : "default" }))}>
      <PackagePlus />
      <span className="hidden sm:block">New product</span>
     </Link>

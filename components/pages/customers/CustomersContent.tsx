@@ -6,6 +6,7 @@ import { DataTable, DataTableHeader } from "@/components/global/DataTable";
 import Filters from "@/components/global/Filters";
 import LoadingOverlay from "@/components/global/LoadingOverlay";
 import { buttonVariants } from "@/components/ui/button";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useBuildHref } from "@/hooks/useBuildHref";
 import { customerSheetParam } from "@/lib/config";
 import { deleteCustomers } from "@/lib/supabase/actions/server/customers";
@@ -30,6 +31,7 @@ const CustomersContent = ({
  const [selectedRows, setSelectedRows] = useState<string[]>([]);
  const router = useRouter();
  const buildHref = useBuildHref();
+ const isMobile = useIsMobile();
  return (
   <div>
    <DataTableHeader>
@@ -43,7 +45,7 @@ const CustomersContent = ({
       shallow
       prefetch
       scroll={false}
-      className={cn(buttonVariants({}))}>
+      className={cn(buttonVariants({ size: isMobile ? "icon" : "default" }))}>
       <UserPlus2 />
       <span className="hidden sm:block">New customer</span>
      </Link>

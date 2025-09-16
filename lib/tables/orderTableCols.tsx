@@ -57,7 +57,7 @@ export const orderColumns: ColumnDef<OrderRow, unknown>[] = [
    const printed = row.original.printed;
    if (!!printed) {
     return (
-     <Badge className="bg-blue-500" variant="rounded">
+     <Badge className="bg-blue-500 dark:text-white" variant="rounded">
       <PrinterCheckIcon className="!size-4" />
      </Badge>
     );
@@ -217,7 +217,7 @@ export const orderColumns: ColumnDef<OrderRow, unknown>[] = [
    const due = row.original.due;
    if (due <= 0) {
     return (
-     <Badge variant={"rounded"} className="bg-green-600">
+     <Badge variant={"rounded"} className="bg-green-600 dark:text-white">
       <DollarSignIcon className="" />
      </Badge>
     );
