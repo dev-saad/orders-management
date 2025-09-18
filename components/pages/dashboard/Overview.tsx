@@ -77,10 +77,11 @@ const Overview = ({
     }}
     dateType="range"
     mainClass={cn(
-     "w-full bg-white has-[flex]:bg-red ease-in-out duration-300",
+     "w-full ease-in-out duration-300",
      y > 90 &&
       "sticky top-0 z-20 translate-y-13 scale-103 ease-out duration-300 shadow-lg"
     )}
+    className="bg-primary-foreground dark:bg-primary-foreground"
     placeholder="Filter by date"
     channel="overview"
    />
