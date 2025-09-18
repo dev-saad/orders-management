@@ -253,7 +253,8 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
          className={cn(
           "w-full pl-3 text-left font-normal text-foreground relative justify-start",
           !effectiveDateRange && "text-muted-foreground",
-          isPending && channel && "pr-8"
+          isPending && channel && "pr-8",
+          className
          )}
          variant="outline"
          disabled={isPending && !!channel}>

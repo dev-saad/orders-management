@@ -18,7 +18,7 @@ const AnalyticsPage = async ({
  const orders = await fetchAllOrders({
   dateRange: parsedDateRange,
   data:
-   "id, invoice, status, total, profit, created_at, customer:customers!inner(id, name, phone, created_at), order_items (id, quantity, product:product_id (id, product_code, name, selling_price, in_stock, created_at), total, profit), user:profiles!orders_user_id_fkey(id, email)",
+   "id, invoice, status, total, profit, created_at, customer:customers!inner(id, name, phone, created_at), order_items (id, quantity, product:product_id (id, product_code, name, selling_price, in_stock, created_at), total, profit, variants), user:profiles!orders_user_id_fkey(id, email, first_name, last_name)",
  });
  const customers = await fetchAllCustomers({
   dateRange: parsedDateRange,

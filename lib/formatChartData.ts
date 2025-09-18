@@ -7,6 +7,9 @@ export const formatOrderChartData = (groupedOrders: Dictionary<OrdersType>) => {
  return Object.entries(groupedOrders)
   .sort(([a], [b]) => a.localeCompare(b))
   .map(([date, orders]) => {
+   const processingOrders = orders.filter(
+    (order) => order.status === Status.Processing
+   );
    const deliveredOrders = orders.filter(
     (order) => order.status === Status.Delivered
    );
@@ -25,6 +28,10 @@ export const formatOrderChartData = (groupedOrders: Dictionary<OrdersType>) => {
     deliveredOrders: {
      count: deliveredOrders.length,
      totalAmount: deliveredOrders.reduce((acc, order) => acc + order.total, 0),
+    },
+    processingOrders: {
+     count: processingOrders.length,
+     totalAmount: processingOrders.reduce((acc, order) => acc + order.total, 0),
     },
     canceledOrders: {
      count: canceledOrders.length,

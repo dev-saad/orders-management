@@ -74,6 +74,12 @@ export function buildChartData(
   ["totalOrders.count"]: { label: "Orders", color: "var(--chart-1)" },
   ["totalOrders.totalAmount"]: { label: "Amount", color: "var(--chart-2)" },
 
+  ["processingOrders.count"]: { label: "Processing", color: "var(--chart-1)" },
+  ["processingOrders.totalAmount"]: {
+   label: "Amount",
+   color: "var(--chart-2)",
+  },
+
   ["deliveredOrders.count"]: { label: "Delivered", color: "var(--chart-1)" },
   ["deliveredOrders.totalAmount"]: { label: "Amount", color: "var(--chart-2)" },
 
@@ -101,6 +107,20 @@ export function buildChartData(
     dataKeys: [
      { key: "totalOrders.count" },
      { key: "totalOrders.totalAmount" },
+    ] as const,
+   };
+  })(),
+  (() => {
+   const t = totalSumFunc("processingOrders");
+   return {
+    id: "processing-orders",
+    title: "Processing Orders",
+    stat: t.count,
+    sub: { label: "Amount", value: t.totalAmount },
+    chartData: orderChartData,
+    dataKeys: [
+     { key: "processingOrders.count" },
+     { key: "processingOrders.totalAmount" },
     ] as const,
    };
   })(),

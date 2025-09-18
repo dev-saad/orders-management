@@ -1,9 +1,11 @@
 "use client";
 
 import { useIsMobile } from "@/hooks/use-mobile";
+import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { ReactNode, useMemo } from "react";
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import { ClassNameValue } from "tailwind-merge";
 import type { ChartConfig } from "../ui/chart";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "../ui/chart";
 
@@ -13,12 +15,14 @@ export default function Chart({
  dataKeys,
  valueFormatter,
  dateFormatter,
+ className,
 }: {
  chartData: unknown[];
  chartConfig: ChartConfig;
  dataKeys: { key: string }[];
  valueFormatter?: (value: string | number) => ReactNode;
  dateFormatter?: (value: string | number) => string;
+ className?: ClassNameValue;
 }) {
  const isMobile = useIsMobile();
 
@@ -54,7 +58,9 @@ export default function Chart({
 
  return (
   // Pass ORIGINAL config so ChartTooltipContent/Legend can map keys → labels.
-  <ChartContainer config={chartConfig} className="aspect-auto h-[250px] w-full">
+  <ChartContainer
+   config={chartConfig}
+   className={cn("aspect-auto h-[250px] w-full", className)}>
    <AreaChart data={chartData}>
     {/* Per-series gradients like the shadcn example */}
     <defs>

@@ -1,3 +1,4 @@
+import { Status } from "../enums/orderEnums";
 import type { OrderRow, OrdersType } from "../types/orderTypes";
 
 type HighestOrder = {
@@ -19,6 +20,7 @@ type ordersType = {
 export type OrdersByUser = {
  id?: string; // if available
  email: string;
+ name: string;
  totalOrders: ordersType;
  processingOrders: ordersType;
  deliveredOrders: ordersType;
@@ -39,6 +41,8 @@ export function getOrdersByUsers(orders: OrdersType): OrdersByUser[] {
 
   const id = order.user?.id;
   const email = order.user?.email?.trim() ?? `guest-${order.id}`;
+  const name =
+   (order.user?.first_name ?? "") + " " + (order.user?.last_name ?? "");
   const summary: OrderRow = order;
   const status = (order as { status?: string }).status ?? "";
 
@@ -63,19 +67,19 @@ export function getOrdersByUsers(orders: OrdersType): OrdersByUser[] {
    const canceledOrders: ordersType = { total: 0, orders: [], amount: 0 };
 
    // Place the order in the correct status group
-   if (status === "PROCESSING") {
+   if (status === Status.Processing) {
     processingOrders.total = 1;
     processingOrders.orders = [summary];
     processingOrders.amount = orderTotal;
-   } else if (status === "DELIVERED") {
+   } else if (status === Status.Delivered) {
     deliveredOrders.total = 1;
     deliveredOrders.orders = [summary];
     deliveredOrders.amount = orderTotal;
-   } else if (status === "RETURNED") {
+   } else if (status === Status.Returned) {
     returnedOrders.total = 1;
     returnedOrders.orders = [summary];
     returnedOrders.amount = orderTotal;
-   } else if (status === "CANCELED") {
+   } else if (status === Status.Canceled) {
     canceledOrders.total = 1;
     canceledOrders.orders = [summary];
     canceledOrders.amount = orderTotal;
@@ -91,6 +95,7 @@ export function getOrdersByUsers(orders: OrdersType): OrdersByUser[] {
    map.set(email, {
     id,
     email,
+    name,
     totalOrders,
     processingOrders,
     deliveredOrders,
@@ -109,10 +114,10 @@ export function getOrdersByUsers(orders: OrdersType): OrdersByUser[] {
 
    // Add to the correct status group
    let statusKey: keyof OrdersByUser | null = null;
-   if (status === "PROCESSING") statusKey = "processingOrders";
-   else if (status === "DELIVERED") statusKey = "deliveredOrders";
-   else if (status === "RETURNED") statusKey = "returnedOrders";
-   else if (status === "CANCELED") statusKey = "canceledOrders";
+   if (status === Status.Processing) statusKey = "processingOrders";
+   else if (status === Status.Delivered) statusKey = "deliveredOrders";
+   else if (status === Status.Returned) statusKey = "returnedOrders";
+   else if (status === Status.Canceled) statusKey = "canceledOrders";
 
    if (statusKey) {
     const group = getOrCreateStatusGroup(existing, statusKey) as ordersType;
