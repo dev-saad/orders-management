@@ -58,6 +58,9 @@ const Analytics = ({
  const customerCardData = overviewCards.find(
   (card) => card.id === "new-customers"
  );
+ const profitCardData = overviewCards.find(
+  (card) => card.id === "total-profit"
+ );
 
  const ordersByUsers = overviewTables.find(
   (t) => t.id === "users-orders"
@@ -92,6 +95,7 @@ const Analytics = ({
     <Tabs defaultValue="orders">
      <TabsList>
       <TabsTrigger value="orders">Orders</TabsTrigger>
+      <TabsTrigger value="profits">Profits</TabsTrigger>
       <TabsTrigger value="customers">Customers</TabsTrigger>
      </TabsList>
      <TabsContent value="orders" className="relative">
@@ -130,6 +134,16 @@ const Analytics = ({
         chartConfig={chartConfig}
         dateRange={dateRange}
         name="analytics"
+       />
+      )}
+     </TabsContent>
+     <TabsContent value="profits">
+      {profitCardData && (
+       <ChartCard
+        data={profitCardData}
+        chartConfig={chartConfig}
+        dateRange={dateRange}
+        name="overview"
        />
       )}
      </TabsContent>

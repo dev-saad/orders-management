@@ -1,6 +1,7 @@
 import TopProgressBar from "@/components/global/TopProgressBar";
 import { defaultUrl } from "@/lib/config";
 import { LoadingProvider } from "@/lib/loading";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { Metadata } from "next";
 import { ThemeProvider } from "next-themes";
 import { Geist } from "next/font/google";
@@ -38,6 +39,7 @@ export default function RootLayout({
      </LoadingProvider>
      <Toaster richColors position="top-center" />
     </ThemeProvider>
+    <SpeedInsights />
    </body>
   </html>
  );
