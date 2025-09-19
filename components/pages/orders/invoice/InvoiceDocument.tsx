@@ -170,9 +170,11 @@ const InvoiceDocument = ({
    </Card>
    <div className="flex flex-col ml-auto items-center divide-y divide-black gap-1 mt-auto print-footer">
     <span className="px-2 text-sm uppercase pb-1">
-     {((order.user?.first_name ?? "") + " " + (order.user?.last_name ?? ""))
-      .trimStart()
-      .trimEnd()}
+     {(
+      (order.user?.first_name ?? "") +
+      " " +
+      (order.user?.last_name ?? "")
+     ).trim()}
     </span>
     <span className="text-sm">Created by</span>
    </div>

@@ -1,5 +1,4 @@
 import { continuous } from "@number-flow/react";
-import { City } from "country-state-city";
 import {
  ChartAreaIcon,
  CircleGaugeIcon,
@@ -7,11 +6,6 @@ import {
  SquareChartGanttIcon,
  UsersIcon,
 } from "lucide-react";
-
-export const cities = City.getCitiesOfCountry("BD")?.map((city) => ({
- label: city.name,
- value: city.name,
-}));
 
 export const NumberFlowPrice = {
  format: {

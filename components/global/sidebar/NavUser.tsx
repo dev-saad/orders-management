@@ -16,6 +16,7 @@ import {
  SidebarMenuItem,
  useSidebar,
 } from "@/components/ui/sidebar";
+import { Skeleton } from "@/components/ui/skeleton";
 import { loginPath } from "@/lib/config";
 import { logout } from "@/lib/supabase/actions/server/user";
 import { EllipsisVerticalIcon, LogOutIcon } from "lucide-react";
@@ -49,7 +50,9 @@ export function NavUser({
         <AvatarFallback className="rounded-lg">CN</AvatarFallback>
        </Avatar>
        <div className="grid flex-1 text-left text-sm leading-tight">
-        <span className="truncate font-medium">{user.name}</span>
+        <span className="truncate font-medium">
+         {!!user.name ? user.name : <Skeleton className="w-full h-4" />}
+        </span>
         <span className="text-muted-foreground truncate text-xs">
          {user.email}
         </span>

@@ -1,6 +1,5 @@
 import CustomCombobox from "@/components/global/CustomCombobox";
 import InputWithLabel from "@/components/global/InputWithLabel";
-import NumberFlowPrice from "@/components/global/NumberFlowPrice";
 import { Button } from "@/components/ui/button";
 import {
  Card,
@@ -12,8 +11,7 @@ import { FormField } from "@/components/ui/form";
 import { OrderSchema } from "@/lib/schemas/orderSchemas";
 import { OrderFormInput } from "@/lib/types/orderTypes";
 import { ProductOptionType, ProductsType } from "@/lib/types/productTypes";
-import { cn } from "@/lib/utils";
-import NumberFlow from "@number-flow/react";
+import { cn, formatPrice } from "@/lib/utils";
 import { randomUUID } from "crypto";
 import { Trash2 } from "lucide-react";
 import { Dispatch, SetStateAction } from "react";
@@ -126,7 +124,7 @@ export default function OrderItem({
       )}
      />
      <span className="text-xs text-primary/60 absolute right-0 top-0">
-      In stock: <NumberFlow value={remaining} />
+      In stock: {remaining}
      </span>
     </div>
 
@@ -181,15 +179,11 @@ export default function OrderItem({
     <div className="flex flex-col">
      <div className="flex items-center gap-2">
       <span className="text-xs text-muted-foreground">Unit:</span>
-      <span className="text-sm font-medium">
-       <NumberFlowPrice value={unitPrice} />
-      </span>
+      <span className="text-sm font-medium">{formatPrice(unitPrice)}</span>
      </div>
      <div className="flex items-center gap-2">
       <span className="text-xs text-muted-foreground">Total:</span>
-      <span className="text-sm font-medium">
-       <NumberFlowPrice value={total} />
-      </span>
+      <span className="text-sm font-medium">{formatPrice(total)}</span>
      </div>
     </div>
    </CardFooter>

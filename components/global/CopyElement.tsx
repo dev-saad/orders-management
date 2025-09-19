@@ -18,6 +18,7 @@ const CopyElement = ({
     <button
      onClick={() => copyToClipboard(copy)}
      className="opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
+     <span className="sr-only">Copy</span>
      <CopyIcon className="w-4 h-4 text-muted-foreground hover:text-primary" />
     </button>
    )}

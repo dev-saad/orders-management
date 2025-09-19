@@ -39,7 +39,7 @@ const Overview = ({
  customers: CustomersType;
  dateRange: DateRange;
 }) => {
- const [tabValue, setTabValue] = useState("total-orders");
+ const [activeOrderStatus, setActiveOrderStatus] = useState("total-orders");
  const { chartConfig, overviewCards, overviewTables } = buildChartData(
   orders,
   customers,
@@ -52,7 +52,9 @@ const Overview = ({
   (t) => t.id === "top-customers"
  )!.rows;
 
- const activeCardData = overviewCards.find((card) => card.id === tabValue);
+ const activeCardData = overviewCards.find(
+  (card) => card.id === activeOrderStatus
+ );
  const customerCardData = overviewCards.find(
   (card) => card.id === "new-customers"
  );
@@ -91,24 +93,44 @@ const Overview = ({
       <TabsTrigger value="orders">Orders</TabsTrigger>
       <TabsTrigger value="customers">Customers</TabsTrigger>
      </TabsList>
-     <TabsContent value="orders">
-      <Tabs value={tabValue} onValueChange={setTabValue}>
-       <TabsList className="ml-auto">
-        <TabsTrigger value="total-orders">All</TabsTrigger>
-        <TabsTrigger value="processing-orders">Processing</TabsTrigger>
-        <TabsTrigger value="delivered-orders">Delivered</TabsTrigger>
-        <TabsTrigger value="canceled-orders">Canceled</TabsTrigger>
-        <TabsTrigger value="returned-orders">Returned</TabsTrigger>
-       </TabsList>
-       {activeCardData && (
-        <ChartCard
-         data={activeCardData}
-         chartConfig={chartConfig}
-         dateRange={dateRange}
-         name="overview"
-        />
-       )}
-      </Tabs>
+     <TabsContent value="orders" className="relative">
+      <InputWithLabel
+       id="select-status"
+       type="select"
+       options={[
+        {
+         label: "All",
+         value: "total-orders",
+        },
+        {
+         label: "Processing",
+         value: "processing-orders",
+        },
+        {
+         label: "Delivered",
+         value: "delivered-orders",
+        },
+        {
+         label: "Canceled",
+         value: "canceled-orders",
+        },
+        {
+         label: "Returned",
+         value: "returned-orders",
+        },
+       ]}
+       onSelectChange={setActiveOrderStatus}
+       value={activeOrderStatus}
+       mainClass="max-w-[120px] ml-auto mb-5 absolute right-6 top-6"
+      />
+      {activeCardData && (
+       <ChartCard
+        data={activeCardData}
+        chartConfig={chartConfig}
+        dateRange={dateRange}
+        name="analytics"
+       />
+      )}
      </TabsContent>
      <TabsContent value="customers">
       {customerCardData && (

@@ -15,7 +15,7 @@ import { ProfileRow } from "@/lib/types/profileTypes";
 import { User } from "@supabase/supabase-js";
 import { LeafIcon } from "lucide-react";
 import { redirect } from "next/navigation";
-import { Suspense, use, useMemo, useState } from "react";
+import { Suspense, use, useCallback, useEffect, useState } from "react";
 import NavbarSkeleton from "../Skeletons/NavbarSkeleton";
 import { NavMain } from "./NavMain";
 import { NavUser } from "./NavUser";
@@ -33,11 +33,22 @@ export function AppSidebar({
  const user = use(userPromise);
  const [userDetails, setUserDetails] = useState<ProfileRow>();
 
- useMemo(async () => {
-  if (!user?.id) return;
-  const userData = await fetchProfileById(user?.id);
-  setUserDetails(userData);
- }, [user?.id]);
+ const loadProfile = useCallback(async (uid?: string | null) => {
+  if (!uid) return;
+  try {
+   const data = await fetchProfileById(uid);
+   setUserDetails(data ?? undefined);
+  } catch (err) {
+   // handle error as you prefer
+   console.error("fetchProfileById failed", err);
+  }
+ }, []);
+
+ useEffect(() => {
+  if (!user) return; // user is undefined -> still loading; null -> explicit no-user
+  // user is present
+  loadProfile(user.id);
+ }, [user, loadProfile]);
 
  if (!user?.email) {
   redirect("/");
