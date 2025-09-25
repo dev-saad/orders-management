@@ -80,7 +80,7 @@ export async function updateSession(request: NextRequest) {
 
  if (needsPageSize) {
   const url = request.nextUrl.clone();
-  url.searchParams.set("pageSize", "40");
+  url.searchParams.set("pageSize", "12");
   return redirectPreservingSupabaseCookies(supabaseResponse, url);
  }
 

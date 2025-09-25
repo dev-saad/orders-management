@@ -4,7 +4,7 @@ import FormSkeleton from "@/components/global/Skeletons/FormSkeleton";
 import { Sheet } from "@/components/ui/sheet";
 import { useQueryState } from "@/hooks/useQueryState";
 import { productSheetParam } from "@/lib/config";
-import { fetchProductById } from "@/lib/supabase/actions/client/products";
+import { getProductById } from "@/lib/supabase/actions/server/products";
 import { ProductRow } from "@/lib/types/productTypes";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -33,7 +33,7 @@ const ProductSheet = () => {
    (async () => {
     setLoading(true);
     try {
-     const response = await fetchProductById(id);
+     const response = await getProductById(id);
      setProduct(response);
     } catch (error) {
      setOpen(false);

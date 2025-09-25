@@ -4,8 +4,8 @@ import DashboardLayout from "@/components/global/DashboardLayout";
 import GlobalSheets from "@/components/global/GlobalSheets";
 import TimezoneReporter from "@/components/system/TimezoneReporter";
 import { getCities } from "@/lib/api/server/location";
-import { fetchAllCustomers } from "@/lib/supabase/actions/client/customers";
-import { fetchAllProducts } from "@/lib/supabase/actions/client/products";
+import { getCustomers } from "@/lib/supabase/actions/server/customers";
+import { getProducts } from "@/lib/supabase/actions/server/products";
 import { getUser } from "@/lib/supabase/actions/server/user";
 import type { Metadata } from "next";
 
@@ -24,10 +24,11 @@ export default function RootLayout({
 }: {
  children: React.ReactNode;
 }) {
- const customersPromise = fetchAllCustomers();
- const productsPromise = fetchAllProducts({
-  data:
+ const customersPromise = getCustomers({ noPaging: true });
+ const productsPromise = getProducts({
+  toBeFetchData:
    "id, name, alternative_name, selling_price, in_stock, variants: product_variants(id, name, option_name, selling_price_delta, selling_price, in_stock)",
+  noPaging: true,
  });
  const citiesPromise = getCities();
  const userPromise = getUser();

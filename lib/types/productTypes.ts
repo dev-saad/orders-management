@@ -37,4 +37,4 @@ export type ProductsApiStructured = {
 };
 export type ProductFormInput = z.infer<typeof ProductSchema>;
 
-export type CategoryType = Database["public"]["Tables"]["categories"]["Row"];
+export type CategoryRow = Database["public"]["Tables"]["categories"]["Row"];

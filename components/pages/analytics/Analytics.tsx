@@ -24,7 +24,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import useScroll from "@/hooks/useScroll";
 import { buildChartData } from "@/lib/chartData";
 import type { CustomersType } from "@/lib/types/customerTypes";
-import type { OrdersType } from "@/lib/types/orderTypes";
+import { Database } from "@/lib/types/database";
 import { cn, formatPrice } from "@/lib/utils";
 import { endOfToday, startOfToday } from "date-fns";
 import { useState } from "react";
@@ -32,21 +32,22 @@ import { DateRange } from "react-day-picker";
 import ChartCard from "../dashboard/ChartCard";
 
 const Analytics = ({
- orders,
  customers,
  dateRange,
+ orderStats,
 }: {
- orders: OrdersType;
  customers: CustomersType;
  dateRange: DateRange;
+ orderStats: Database["public"]["Functions"]["get_order_stats_hourly"]["Returns"];
 }) => {
  const [activeOrderStatus, setActiveOrderStatus] = useState("total-orders");
  const { chartConfig, overviewCards, overviewTables } = buildChartData(
-  orders,
-  customers,
-  dateRange
+  orderStats,
+  customers
  );
  const { y } = useScroll();
+
+ console.log("order", overviewCards);
 
  const topProducts = overviewTables.find((t) => t.id === "top-products")!.rows;
  const topCustomers = overviewTables.find(

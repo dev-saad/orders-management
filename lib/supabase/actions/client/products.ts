@@ -1,46 +1,37 @@
 // lib/api/products.ts
-import { apiGet } from "@/lib/api/base";
-import {
- CategoryType,
- ProductRow,
- ProductsApiStructured,
- ProductsType,
-} from "@/lib/types/productTypes";
-import { DateRange } from "react-day-picker";
+import { productData } from "@/lib/config";
+import { ProductRow } from "@/lib/types/productTypes";
+import { groupBy } from "lodash";
+import { supabase } from "../../client";
 
-export async function fetchProducts(opts: {
- page?: number;
- pageSize?: number;
- searchTerm?: string;
- dateRange?: DateRange;
- category?: string; // slug or uuid
-}) {
- return apiGet<ProductsApiStructured>("/api/products", {
-  params: {
-   ...opts,
-   dateFrom: opts.dateRange?.from,
-   dateTo: opts.dateRange?.to,
-  },
- });
-}
+export const getProductById = async (id: string) => {
+ // 1. Fetch main product
+ const { data: product, error: productError } = await supabase
+  .from("products")
+  .select(productData)
+  .eq("id", id)
+  .single();
 
-export async function fetchAllProducts(opts?: {
- dateRange?: DateRange;
- data?: string;
-}) {
- return apiGet<ProductsType>("/api/products/all", {
-  params: {
-   ...opts,
-   dateFrom: opts?.dateRange?.from,
-   dateTo: opts?.dateRange?.to,
-  },
- });
-}
+ if (productError) throw productError;
+ if (!product) throw new Error("Product not found");
 
-export async function fetchProductById(id: string) {
- return apiGet<ProductRow>(`/api/products/${id}`);
-}
+ // 2. Fetch product variants
+ const { data: variantRows, error: variantError } = await supabase
+  .from("product_variants")
+  .select("*")
+  .eq("product_id", id);
 
-export async function fetchCategories() {
- return apiGet<CategoryType[]>("/api/categories");
-}
+ if (variantError) throw variantError;
+
+ // 3. Group variants by name and format as requested
+ const grouped = groupBy(variantRows ?? [], (v) => v.name);
+ const variants = Object.entries(grouped).map(([name, options]) => ({
+  name,
+  options: options,
+ }));
+
+ return {
+  ...product,
+  variants,
+ } as unknown as ProductRow;
+};

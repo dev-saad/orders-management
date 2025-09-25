@@ -85,6 +85,10 @@ const CustomPagination = ({
      updateParam={{ paramName: "pageSize" }}
      options={[
       {
+       label: "12",
+       value: "12",
+      },
+      {
        label: "40",
        value: "40",
       },

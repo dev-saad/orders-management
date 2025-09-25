@@ -2,49 +2,57 @@
 import type { ChartConfig } from "@/components/ui/chart";
 import { getTopCustomers } from "@/lib/actions/customer";
 import { getTopProducts } from "@/lib/actions/product";
-import {
- formatCustomerChartData,
- formatOrderChartData,
-} from "@/lib/formatChartData";
 import type { CustomersType } from "@/lib/types/customerTypes";
-import type { OrdersType } from "@/lib/types/orderTypes";
-import { format, isSameDay } from "date-fns";
-import { groupBy } from "lodash";
-import { DateRange } from "react-day-picker";
 import { getOrdersByUsers } from "./actions/order";
+import { Database } from "./types/database";
 
+// This replaces your old buildChartData
 export function buildChartData(
- orders: OrdersType,
- customers: CustomersType,
- dateRange: DateRange
+ orderStats: Database["public"]["Functions"]["get_order_stats_hourly"]["Returns"], // <-- from fetchHourlyOrders
+ customers: CustomersType
 ) {
- const from = dateRange?.from && format(dateRange?.from, "yyyy-MM-dd HH:mm");
- const to = dateRange?.to && format(dateRange?.to, "yyyy-MM-dd HH:mm");
- const singleDay = !!(from && to && isSameDay(from, to));
- const dateFormat = singleDay ? "yyyy-MM-dd HH:MMM" : "yyyy-MM-dd";
+ // Convert RPC rows into chart-ready format
+ const orderChartData = orderStats.map((row) => ({
+  date: row.bucket_timestamp,
+  totalOrders: {
+   count: row.total_orders_count,
+   totalAmount: row.total_orders_amount,
+  },
+  deliveredOrders: {
+   count: row.delivered_orders_count,
+   totalAmount: row.delivered_orders_amount,
+  },
+  processingOrders: {
+   count: row.processing_orders_count,
+   totalAmount: row.processing_orders_amount,
+  },
+  canceledOrders: {
+   count: row.canceled_orders_count,
+   totalAmount: row.canceled_orders_amount,
+  },
+  returnedOrders: {
+   count: row.returned_orders_count,
+   totalAmount: row.returned_orders_amount,
+  },
+  totalProfit: row.total_profit,
+  totalSales: row.total_sales,
+  customerCount: customers.filter(
+   (c) =>
+    new Date(c.created_at).toISOString().slice(0, 13) ===
+    row.bucket_timestamp.slice(0, 13)
+  ).length, // match hourly bucket
+ }));
 
- const groupedOrders = groupBy(orders, (item) =>
-  format(item.created_at, dateFormat)
- );
-
- const groupedCustomers = groupBy(customers, (item) =>
-  format(item.created_at, dateFormat)
- );
-
- // Top lists
- const topProducts = getTopProducts(orders);
- const topCustomers = getTopCustomers(orders);
- const ordersByUsers = getOrdersByUsers(orders);
-
- // Chart data
- const orderChartData = formatOrderChartData(groupedOrders);
- const customerChartData = formatCustomerChartData(groupedCustomers);
+ // Top lists (still need raw orders if you want exact products, otherwise skip)
+ const topProducts = getTopProducts([]); // <-- replace [] with full orders if needed
+ const topCustomers = getTopCustomers([]); // same here
+ const ordersByUsers = getOrdersByUsers([]); // same here
 
  // Totals
  const totalSales = orderChartData.reduce((acc, r) => acc + r.totalSales, 0);
  const totalProfit = orderChartData.reduce((acc, r) => acc + r.totalProfit, 0);
 
- // Types inferred from the data
+ // Helper
  type OrderChartData = typeof orderChartData;
  type OrderChartPoint = OrderChartData[number];
  type BucketKey = {
@@ -56,20 +64,19 @@ export function buildChartData(
    : never;
  }[keyof OrderChartPoint];
 
- // Sum helper for any bucket (totalOrders, deliveredOrders, etc.)
  const totalSumFunc = <K extends BucketKey>(key: K) => {
   const count = orderChartData.reduce(
    (acc, row) => acc + (row[key]?.count ?? 0),
    0
   );
-  const totalAmountRaw = orderChartData.reduce(
+  const totalAmount = orderChartData.reduce(
    (acc, row) => acc + (row[key]?.totalAmount ?? 0),
    0
   );
-  return { count, totalAmount: totalAmountRaw };
+  return { count, totalAmount };
  };
 
- // Chart config for every series you render
+ // Chart config
  const chartConfig = {
   ["totalOrders.count"]: { label: "Orders", color: "var(--chart-1)" },
   ["totalOrders.totalAmount"]: { label: "Amount", color: "var(--chart-2)" },
@@ -94,7 +101,7 @@ export function buildChartData(
   customerCount: { label: "Customer", color: "var(--chart-1)" },
  } satisfies ChartConfig;
 
- // Cards config (ready to map in the UI)
+ // Cards
  const overviewCards = [
   (() => {
    const t = totalSumFunc("totalOrders");
@@ -173,23 +180,15 @@ export function buildChartData(
     ] as const,
    };
   })(),
-  // {
-  //  id: "total-sales",
-  //  title: "Total Sales",
-  //  stat: formatPrice(totalSales),
-  //  chartData: orderChartData,
-  //  dataKeys: [{ key: "totalSales" }] as const,
-  // },
   {
    id: "new-customers",
    title: "New Customers",
    stat: customers.length,
-   chartData: customerChartData,
+   chartData: orderChartData,
    dataKeys: [{ key: "customerCount" }] as const,
   },
  ] as const;
 
- // Tables config
  const overviewTables = [
   {
    id: "top-products",
@@ -216,7 +215,7 @@ export function buildChartData(
   overviewCards,
   overviewTables,
   orderChartData,
-  customerChartData,
+  customerChartData: [], // could be filled with an RPC too
   customers,
   totals: { totalSales, totalProfit },
  };

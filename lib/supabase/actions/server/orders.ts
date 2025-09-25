@@ -5,101 +5,113 @@ import {
  syncWooStockForOrderIds,
 } from "@/lib/api/server/woocommerce/push"; // 👈 new reusable helper
 import { ordersData } from "@/lib/config";
+import { Status } from "@/lib/enums/orderEnums";
 import { Json } from "@/lib/types/database";
-import { OrderRow } from "@/lib/types/orderTypes";
+import { OrderRow, OrdersType } from "@/lib/types/orderTypes";
 import { ProductRow } from "@/lib/types/productTypes";
+import { customFormatChecker, ORDER_INVOICE_RE } from "@/lib/utils";
 import crypto from "crypto";
+import { DateRange } from "react-day-picker";
 import { createClient } from "../../server";
 
-// export const getOrders = async ({
-//  searchTerm = "",
-//  dateRange = { from: "", to: "" },
-//  status,
-//  page = 1,
-//  pageSize = 40,
-// }: {
-//  status?: Status;
-//  searchTerm?: string;
-//  dateRange?: { from: string; to: string };
-//  page?: number;
-//  pageSize?: number;
-// }) => {
-//  const supabase = await createClient();
+export const getOrders = async ({
+ searchTerm = "",
+ dateRange = { from: undefined, to: undefined },
+ status,
+ page = 1,
+ pageSize = 12,
+ toBeFetchData,
+ user,
+ noPaging,
+}: {
+ status?: Status;
+ searchTerm?: string;
+ dateRange?: DateRange;
+ page?: number;
+ pageSize?: number;
+ toBeFetchData?: string;
+ user?: string;
+ noPaging?: boolean;
+}) => {
+ const supabase = await createClient();
 
-//  // Decide noPaging from raw values
-//  const rawPage = Number(page);
-//  const rawPageSize = Number(pageSize);
-//  const noPaging = rawPage <= 0 || rawPageSize <= 0;
+ // Decide noPaging from raw values
+ const rawPage = Number(page);
+ const rawPageSize = Number(pageSize);
 
-//  // Clamp only when paging
-//  const pageN = noPaging ? 1 : Math.max(1, rawPage || 1);
-//  const pageSizeN = noPaging
-//   ? 40
-//   : Math.max(1, Math.min(1000, rawPageSize || 40));
+ // Clamp only when paging
+ const pageN = noPaging ? 1 : Math.max(1, rawPage || 1);
+ const pageSizeN = noPaging
+  ? 12
+  : Math.max(1, Math.min(1000, rawPageSize || 12));
 
-//  const fromItem = (pageN - 1) * pageSizeN;
-//  const toItem = fromItem + pageSizeN - 1;
+ const fromItem = (pageN - 1) * pageSizeN;
+ const toItem = fromItem + pageSizeN - 1;
 
-//  let query = supabase
-//   .from("orders")
-//   .select(ordersData, { count: "planned" })
-//   // stable ordering avoids rows “sliding” between pages
-//   .order("invoice", { ascending: false, nullsFirst: false })
-//   .order("id", { ascending: false });
+ let query = supabase
+  .from("orders")
+  .select(toBeFetchData || ordersData, { count: "planned" })
+  // stable ordering avoids rows “sliding” between pages
+  .order("invoice", { ascending: false, nullsFirst: false })
+  .order("id", { ascending: false });
 
-//  // Search only when there is a term
-//  const term = (searchTerm ?? "").trim();
-//  if (term.length > 0) {
-//   if (customFormatChecker(ORDER_INVOICE_RE, term)) {
-//    query = query.eq("invoice", term.toUpperCase());
-//   } else {
-//    // keep your referencedTable OR on customers
-//    query = query.or(
-//     `name.ilike.%${term}%,city.ilike.%${term}%,address.ilike.%${term}%,phone.ilike.%${term}%`,
-//     { referencedTable: "customers" }
-//    );
-//   }
-//  }
+ // Search only when there is a term
+ const term = (searchTerm ?? "").trim();
+ if (term.length > 0) {
+  if (customFormatChecker(ORDER_INVOICE_RE, term)) {
+   query = query.eq("invoice", term.toUpperCase());
+  } else {
+   // keep your referencedTable OR on customers
+   query = query.or(
+    `name.ilike.%${term}%,city.ilike.%${term}%,address.ilike.%${term}%,phone.ilike.%${term}%`,
+    { referencedTable: "customers" }
+   );
+  }
+ }
 
-//  // Date bounds independently
-//  if (dateRange?.from) {
-//   query = query.gte("created_at", new Date(dateRange.from).toISOString());
-//  }
-//  if (dateRange?.to) {
-//   query = query.lte("created_at", new Date(dateRange.to).toISOString());
-//  }
+ // Date bounds independently
+ if (dateRange?.from) {
+  query = query.gte("created_at", new Date(dateRange.from).toISOString());
+ }
+ if (dateRange?.to) {
+  query = query.lte("created_at", new Date(dateRange.to).toISOString());
+ }
 
-//  // Status filter (keep exact behavior; guard undefined)
-//  if (!!status) {
-//   query = query.eq("status", status);
-//  }
+ if (!!user) {
+  query = query.eq("user_id", user);
+ }
 
-//  // Pagination window only when enabled
-//  if (!noPaging) {
-//   query = query.range(fromItem, toItem); // inclusive
-//  }
+ // Status filter (keep exact behavior; guard undefined)
+ if (!!status) {
+  query = query.eq("status", status);
+ }
 
-//  const { data, count, error } = await query;
-//  if (error) throw new Error(error.message);
+ // Pagination window only when enabled
+ if (!noPaging && !searchTerm) {
+  query = query.range(fromItem, toItem); // inclusive
+ }
 
-//  const total = typeof count === "number" ? count : data?.length ?? 0;
-//  const totalPages = noPaging ? 1 : Math.max(1, Math.ceil(total / pageSizeN));
+ const { data, count, error } = await query;
+ if (error) throw new Error(error.message);
 
-//  return { rows: data ?? [], total, totalPages };
-// };
+ const total = typeof count === "number" ? count : data?.length ?? 0;
+ const totalPages = noPaging ? 1 : Math.max(1, Math.ceil(total / pageSizeN));
 
-// export const getOrderById = async (id: string) => {
-//  const supabase = await createClient();
+ return { rows: (data ?? []) as unknown as OrdersType, total, totalPages };
+};
 
-//  const { data, error } = await supabase
-//   .from("orders")
-//   .select(ordersData)
-//   .eq("id", id)
-//   .single();
+export const getOrderById = async (id: string) => {
+ const supabase = await createClient();
 
-//  if (error) throw error;
-//  return data;
-// };
+ const { data, error } = await supabase
+  .from("orders")
+  .select(ordersData)
+  .eq("id", id)
+  .single();
+
+ if (error) throw error;
+ return data as unknown as OrderRow;
+};
 
 export const getBulkOrdersById = async (id: string[]) => {
  const supabase = await createClient();
@@ -394,3 +406,21 @@ export const updatePaid = async (id: string, paid: number) => {
  if (error) throw new Error(error.message);
  return data;
 };
+
+export async function fetchHourlyOrders(dateRange: DateRange, user?: string) {
+ const supabase = await createClient();
+
+ const { data, error } = await supabase.rpc("get_order_stats_hourly", {
+  from_date: dateRange.from?.toString() as string,
+  to_date: dateRange.to?.toString() as string,
+  // @ts-expect-error user id null
+  user_id: user ?? null,
+ });
+
+ if (error) {
+  console.error("Error fetching order stats:", error);
+  return [];
+ }
+
+ return data;
+}

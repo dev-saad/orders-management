@@ -1,4 +1,3 @@
-
 export type Json =
   | string
   | number
@@ -514,6 +513,26 @@ export type Database = {
       check_customer_existence: {
         Args: { p_name: string; p_phone: string }
         Returns: boolean
+      }
+      get_order_stats_hourly: {
+        Args:
+          | { from_date: string; to_date: string }
+          | { from_date: string; to_date: string; user_id?: string }
+        Returns: {
+          bucket_timestamp: string
+          canceled_orders_amount: number
+          canceled_orders_count: number
+          delivered_orders_amount: number
+          delivered_orders_count: number
+          processing_orders_amount: number
+          processing_orders_count: number
+          returned_orders_amount: number
+          returned_orders_count: number
+          total_orders_amount: number
+          total_orders_count: number
+          total_profit: number
+          total_sales: number
+        }[]
       }
       gtrgm_compress: {
         Args: { "": unknown }

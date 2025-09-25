@@ -1,8 +1,8 @@
 import ProductsContent from "@/components/pages/products/ProductsContent";
 import {
- fetchCategories,
- fetchProducts,
-} from "@/lib/supabase/actions/client/products";
+ getCategories,
+ getProducts,
+} from "@/lib/supabase/actions/server/products";
 import { Suspense } from "react";
 import OrderLoading from "../orders/loading";
 
@@ -19,13 +19,15 @@ const Products = async ({
 }) => {
  const { search, dateRange, page, category, pageSize } = await searchParams;
  const parsedDateRange = dateRange && JSON.parse(decodeURIComponent(dateRange));
- const categories = await fetchCategories();
- const products = await fetchProducts({
+ const categories = await getCategories();
+ const products = await getProducts({
   searchTerm: search,
   dateRange: parsedDateRange,
   page: page || 1,
   pageSize: pageSize || 40,
   category: category,
+  toBeFetchData:
+   "id, product_code, name, selling_price, in_stock, variants: product_variants (id,name,option_name,selling_price,in_stock), category: category_id(id, name)",
  });
  return (
   <Suspense fallback={<OrderLoading />}>

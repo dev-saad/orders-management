@@ -1,198 +1,243 @@
 "use server";
 
 import { syncOneProductToWoo } from "@/lib/api/server/woocommerce/push";
-import { ProductFormInput } from "@/lib/types/productTypes";
+import { productData } from "@/lib/config";
+import {
+ CategoryRow,
+ ProductFormInput,
+ ProductRow,
+ ProductsType,
+} from "@/lib/types/productTypes";
+import {
+ capitalize,
+ customFormatChecker,
+ isUuid,
+ PRODUCT_CODE_RE,
+} from "@/lib/utils";
+import { groupBy } from "lodash";
+import { DateRange } from "react-day-picker";
 import { createClient } from "../../server";
 
-// export async function getProducts({
-//  page = 1,
-//  pageSize = 40,
-//  searchTerm = "",
-//  dateRange = { from: "", to: "" },
-//  category = "",
-// }) {
-//  const supabase = await createClient();
+export async function getProducts(args: {
+ page?: number;
+ pageSize?: number;
+ searchTerm?: string;
+ dateRange?: DateRange;
+ category?: string;
+ noPaging: true;
+ toBeFetchData?: string;
+}): Promise<ProductsType>;
 
-//  // ✅ use raw numbers to decide noPaging
-//  const rawPage = Number(page);
-//  const rawPageSize = Number(pageSize);
-//  const noPaging = rawPage <= 0 || rawPageSize <= 0;
+export async function getProducts(args: {
+ page?: number;
+ pageSize?: number;
+ searchTerm?: string;
+ dateRange?: DateRange;
+ category?: string;
+ noPaging?: false | undefined;
+ toBeFetchData?: string;
+}): Promise<{ rows: ProductsType; total: number; totalPages: number }>;
 
-//  // clamp only if we're paging
-//  const pageN = noPaging ? 1 : Math.max(1, rawPage || 1);
-//  const pageSizeN = noPaging
-//   ? 40
-//   : Math.max(1, Math.min(1000, rawPageSize || 40));
+export async function getProducts({
+ page = 1,
+ pageSize = 12,
+ searchTerm,
+ dateRange = { from: undefined, to: undefined },
+ category,
+ noPaging = false,
+ toBeFetchData,
+}: {
+ page?: number;
+ pageSize?: number;
+ searchTerm?: string;
+ dateRange?: DateRange;
+ category?: string;
+ noPaging?: boolean;
+ toBeFetchData?: string;
+}) {
+ const supabase = await createClient();
 
-//  const fromItem = (pageN - 1) * pageSizeN;
-//  const toItem = fromItem + pageSizeN - 1;
+ // ✅ use raw numbers to decide noPaging
+ const rawPage = Number(page);
+ const rawPageSize = Number(pageSize);
 
-//  // 0) resolve category → UUID
-//  let categoryIdToFilter: string | null = null;
+ // clamp only if we're paging
+ const pageN = noPaging ? 1 : Math.max(1, rawPage || 1);
+ const pageSizeN = noPaging
+  ? 40
+  : Math.max(1, Math.min(100, rawPageSize || 40));
 
-//  if (category) {
-//   if (isUuid(category)) {
-//    categoryIdToFilter = category;
-//   } else {
-//    const { data: catRow, error: catErr } = await supabase
-//     .from("categories")
-//     .select("id")
-//     .eq("slug", category)
-//     .single();
+ const fromItem = (pageN - 1) * pageSizeN;
+ const toItem = fromItem + pageSizeN - 1;
 
-//    if (catErr || !catRow) {
-//     return { rows: [], total: 0, totalPages: 1 };
-//    }
-//    categoryIdToFilter = catRow.id as string;
-//   }
-//  }
+ // 0) resolve category → UUID
+ let categoryIdToFilter: string | null = null;
 
-//  // 1) category → product ids
-//  let productIdsToKeep: string[] | null = null;
+ if (category) {
+  if (isUuid(category)) {
+   categoryIdToFilter = category;
+  } else {
+   const { data: catRow, error: catErr } = await supabase
+    .from("categories")
+    .select("id")
+    .eq("slug", category)
+    .single();
 
-//  if (categoryIdToFilter) {
-//   const { data: links, error: linkErr } = await supabase
-//    .from("product_categories")
-//    .select("product_id")
-//    .eq("category_id", categoryIdToFilter);
+   if (catErr || !catRow) {
+    return { rows: [], total: 0, totalPages: 1 };
+   }
+   categoryIdToFilter = catRow.id as string;
+  }
+ }
 
-//   if (linkErr) throw new Error(linkErr.message);
+ // 1) category → product ids
+ let productIdsToKeep: string[] | null = null;
 
-//   const ids = (links ?? []).map((l) => l.product_id as string);
-//   if (ids.length === 0) {
-//    return { rows: [], total: 0, totalPages: 1 };
-//   }
-//   productIdsToKeep = ids;
-//  }
+ if (categoryIdToFilter) {
+  const { data: links, error: linkErr } = await supabase
+   .from("product_categories")
+   .select("product_id")
+   .eq("category_id", categoryIdToFilter);
 
-//  // 2) base products query
-//  let query = supabase
-//   .from("products")
-//   .select(productData, { count: "planned" })
-//   .order("product_code", { ascending: true });
+  if (linkErr) throw new Error(linkErr.message);
 
-//  // search (avoid ILIKE '%%')
-//  const term = (searchTerm ?? "").trim();
-//  if (term) {
-//   if (customFormatChecker(PRODUCT_CODE_RE, term)) {
-//    query = query.eq("product_code", term.toUpperCase());
-//   } else {
-//    query = query.or(`name.ilike.%${term}%,alternative_name.ilike.%${term}%`);
-//   }
-//  }
+  const ids = (links ?? []).map((l) => l.product_id as string);
+  if (ids.length === 0) {
+   return { rows: [], total: 0, totalPages: 1 };
+  }
+  productIdsToKeep = ids;
+ }
 
-//  // date filters
-//  if (dateRange.from && dateRange.to) {
-//   query = query
-//    .gte("created_at", new Date(dateRange.from).toISOString())
-//    .lte("created_at", new Date(dateRange.to).toISOString());
-//  }
+ // 2) base products query
+ let query = supabase
+  .from("products")
+  .select(toBeFetchData || productData, { count: "planned" })
+  .order("product_code", { ascending: true });
 
-//  // category filter via IN(id)
-//  if (productIdsToKeep) {
-//   query = query.in("id", productIdsToKeep);
-//  }
+ // search (avoid ILIKE '%%')
+ const term = (searchTerm ?? "").trim();
+ if (term) {
+  if (customFormatChecker(PRODUCT_CODE_RE, term)) {
+   query = query.eq("product_code", term.toUpperCase());
+  } else {
+   query = query.or(`name.ilike.%${term}%,alternative_name.ilike.%${term}%`);
+  }
+ }
 
-//  // paging window only when enabled
-//  if (!noPaging) {
-//   query = query.range(fromItem, toItem);
-//  }
+ // date filters
+ if (dateRange.from && dateRange.to) {
+  query = query
+   .gte("created_at", new Date(dateRange.from).toISOString())
+   .lte("created_at", new Date(dateRange.to).toISOString());
+ }
 
-//  const { data, count, error } = await query;
-//  if (error) throw new Error(error.message);
+ // category filter via IN(id)
+ if (productIdsToKeep) {
+  query = query.in("id", productIdsToKeep);
+ }
 
-//  const total = typeof count === "number" ? count : data?.length ?? 0;
-//  const totalPages = noPaging ? 1 : Math.max(1, Math.ceil(total / pageSizeN));
+ // paging window only when enabled
+ if (!noPaging) {
+  query = query.range(fromItem, toItem);
+ }
 
-//  // variants grouping (unchanged)
-//  const formattedData =
-//   (data ?? []).map((product) => {
-//    const groupedVariants = groupBy(product.variants ?? [], (v) =>
-//     (v.name ?? "").toLowerCase()
-//    );
-//    const variants = Object.entries(groupedVariants).map(([name, options]) => ({
-//     name: capitalize(name),
-//     options,
-//    }));
-//    return { ...product, variants };
-//   }) ?? [];
+ const { data, count, error } = await query;
+ if (error) throw new Error(error.message);
 
-//  return { rows: formattedData, total, totalPages };
-// }
+ const total = typeof count === "number" ? count : data?.length ?? 0;
+ const totalPages = noPaging ? 1 : Math.max(1, Math.ceil(total / pageSizeN));
 
-// export const getAllProducts = async () => {
-//  const supabase = await createClient();
+ // variants grouping (unchanged)
+ const formattedData =
+  ((data ?? []) as unknown as ProductsType).map((product) => {
+   const groupedVariants = groupBy(product.variants ?? [], (v) =>
+    (v.name ?? "").toLowerCase()
+   );
+   const variants = Object.entries(groupedVariants).map(([name, options]) => ({
+    name: capitalize(name),
+    options,
+   }));
+   return { ...product, variants };
+  }) ?? [];
 
-//  const { data, error } = await supabase
-//   .from("products")
-//   .select(productData)
-//   .order("name", { ascending: true });
+ if (noPaging) {
+  return formattedData as unknown as ProductsType;
+ } else {
+  return { rows: formattedData as unknown as ProductsType, total, totalPages };
+ }
+}
 
-//  if (error) throw new Error(error.message);
+export const getAllProducts = async () => {
+ const supabase = await createClient();
 
-//  const formattedData =
-//   (data ?? []).map((product) => {
-//    const groupedVariants = groupBy(product.variants ?? [], (v) =>
-//     (v.name ?? "").toLowerCase()
-//    );
-//    const variants = Object.entries(groupedVariants).map(([name, options]) => ({
-//     name: capitalize(name),
-//     options,
-//    }));
-//    return { ...product, variants };
-//   }) ?? [];
+ const { data, error } = await supabase
+  .from("products")
+  .select(productData)
+  .order("name", { ascending: true });
 
-//  return formattedData ?? [];
-// };
+ if (error) throw new Error(error.message);
 
-// export const getProductById = async (id: string) => {
-//  const supabase = await createClient();
+ const formattedData =
+  (data ?? []).map((product) => {
+   const groupedVariants = groupBy(product.variants ?? [], (v) =>
+    (v.name ?? "").toLowerCase()
+   );
+   const variants = Object.entries(groupedVariants).map(([name, options]) => ({
+    name: capitalize(name),
+    options,
+   }));
+   return { ...product, variants };
+  }) ?? [];
 
-//  // 1. Fetch main product
-//  const { data: product, error: productError } = await supabase
-//   .from("products")
-//   .select(productData)
-//   .eq("id", id)
-//   .single();
+ return formattedData ?? [];
+};
 
-//  if (productError) throw productError;
-//  if (!product) throw new Error("Product not found");
+export const getProductById = async (id: string) => {
+ const supabase = await createClient();
 
-//  // 2. Fetch product variants
-//  const { data: variantRows, error: variantError } = await supabase
-//   .from("product_variants")
-//   .select("*")
-//   .eq("product_id", id);
+ // 1. Fetch main product
+ const { data: product, error: productError } = await supabase
+  .from("products")
+  .select(productData)
+  .eq("id", id)
+  .single();
 
-//  if (variantError) throw variantError;
+ if (productError) throw productError;
+ if (!product) throw new Error("Product not found");
 
-//  // 3. Group variants by name and format as requested
-//  const grouped = groupBy(variantRows ?? [], (v) => v.name);
-//  const variants = Object.entries(grouped).map(([name, options]) => ({
-//   name,
-//   options: options,
-//  }));
+ // 2. Fetch product variants
+ const { data: variantRows, error: variantError } = await supabase
+  .from("product_variants")
+  .select("*")
+  .eq("product_id", id);
 
-//  return {
-//   ...product,
-//   variants,
-//  };
-// };
+ if (variantError) throw variantError;
 
-// export const getCategories = async () => {
-//  const supabase = await createClient();
+ // 3. Group variants by name and format as requested
+ const grouped = groupBy(variantRows ?? [], (v) => v.name);
+ const variants = Object.entries(grouped).map(([name, options]) => ({
+  name,
+  options: options,
+ }));
 
-//  const { data: categories, error } = await supabase
-//   .from("categories")
-//   .select("id, name");
+ return {
+  ...product,
+  variants,
+ } as unknown as ProductRow;
+};
 
-//  if (error)
-//   throw new Error(
-//    error.message ?? "There seems to a problem fetching the categories"
-//   );
+export const getCategories = async () => {
+ const supabase = await createClient();
 
-//  return categories;
-// };
+ const { data, error } = await supabase.from("categories").select("id, name");
+
+ if (error)
+  throw new Error(
+   error.message ?? "There seems to a problem fetching the categories"
+  );
+
+ return data as unknown as CategoryRow[];
+};
 
 export async function addProduct(product: ProductFormInput) {
  const supabase = await createClient();

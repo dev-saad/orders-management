@@ -1,7 +1,7 @@
 import AutoPrint from "@/components/pages/orders/invoice/autoPrint";
 import InvoiceDocument from "@/components/pages/orders/invoice/InvoiceDocument";
 import PrintBar from "@/components/pages/orders/invoice/printBar";
-import { fetchOrderById } from "@/lib/supabase/actions/client/orders";
+import { getOrderById } from "@/lib/supabase/actions/server/orders";
 
 const InvoicePage = async ({
  params,
@@ -11,7 +11,7 @@ const InvoicePage = async ({
  searchParams: Promise<{ print: string }>;
 }) => {
  const { id } = await params;
- const order = await fetchOrderById(id);
+ const order = await getOrderById(id);
  const { print } = await searchParams;
  const shouldPrint = print === "1";
 

@@ -19,7 +19,7 @@ import {
 } from "@/lib/supabase/actions/server/products"; // 👈 new
 import { productColumns } from "@/lib/tables/productTableCols";
 import {
- CategoryType,
+ CategoryRow,
  ProductRow,
  ProductsType,
 } from "@/lib/types/productTypes";
@@ -40,7 +40,7 @@ const ProductsContent = ({
  totalItems,
 }: {
  data: ProductsType;
- categories: CategoryType[];
+ categories: CategoryRow[];
  totalPages: number;
  totalItems: number;
 }) => {

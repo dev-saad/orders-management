@@ -6,7 +6,7 @@ import OrderForm from "@/components/pages/orders/OrderForm";
 import { Sheet } from "@/components/ui/sheet";
 import { useQueryState } from "@/hooks/useQueryState";
 import { orderSheetParam } from "@/lib/config";
-import { fetchOrderById } from "@/lib/supabase/actions/client/orders";
+import { getOrderById } from "@/lib/supabase/actions/client/orders";
 import { CustomersType } from "@/lib/types/customerTypes";
 import { OrderRow } from "@/lib/types/orderTypes";
 import { ProductsType } from "@/lib/types/productTypes";
@@ -44,7 +44,7 @@ const OrderSheet = ({
    (async () => {
     setLoading(true);
     try {
-     const response = await fetchOrderById(id);
+     const response = await getOrderById(id);
      setOrder(response);
     } catch (error) {
      setOpen(false);

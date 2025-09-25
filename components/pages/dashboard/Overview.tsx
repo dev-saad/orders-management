@@ -23,7 +23,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import useScroll from "@/hooks/useScroll";
 import { buildChartData } from "@/lib/chartData";
 import type { CustomersType } from "@/lib/types/customerTypes";
-import type { OrdersType } from "@/lib/types/orderTypes";
+import { Database } from "@/lib/types/database";
 import { cn, formatPrice } from "@/lib/utils";
 import { endOfToday, startOfToday } from "date-fns";
 import { useState } from "react";
@@ -31,19 +31,18 @@ import { DateRange } from "react-day-picker";
 import ChartCard from "./ChartCard";
 
 const Overview = ({
- orders,
  customers,
  dateRange,
+ orderStats,
 }: {
- orders: OrdersType;
  customers: CustomersType;
  dateRange: DateRange;
+ orderStats: Database["public"]["Functions"]["get_order_stats_hourly"]["Returns"];
 }) => {
  const [activeOrderStatus, setActiveOrderStatus] = useState("total-orders");
  const { chartConfig, overviewCards, overviewTables } = buildChartData(
-  orders,
-  customers,
-  dateRange
+  orderStats,
+  customers
  );
  const { y } = useScroll();
 
@@ -58,11 +57,6 @@ const Overview = ({
  const customerCardData = overviewCards.find(
   (card) => card.id === "new-customers"
  );
-
- console.log("start and end of today", {
-  from: startOfToday(),
-  to: endOfToday(),
- });
 
  return (
   <div className="flex flex-col gap-7">
