@@ -50,7 +50,7 @@ export const getOrders = async ({
 
  let query = supabase
   .from("orders")
-  .select(toBeFetchData || ordersData, { count: "planned" })
+  .select(toBeFetchData || ordersData, { count: "estimated" })
   // stable ordering avoids rows “sliding” between pages
   .order("invoice", { ascending: false, nullsFirst: false })
   .order("id", { ascending: false });
@@ -62,10 +62,9 @@ export const getOrders = async ({
    query = query.eq("invoice", term.toUpperCase());
   } else {
    // keep your referencedTable OR on customers
-   query = query.or(
-    `name.ilike.%${term}%,city.ilike.%${term}%,address.ilike.%${term}%,phone.ilike.%${term}%`,
-    { referencedTable: "customers" }
-   );
+   query = query.or(`name.ilike.%${term}%,phone.ilike.%${term}%`, {
+    referencedTable: "customers",
+   });
   }
  }
 

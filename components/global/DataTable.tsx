@@ -50,6 +50,7 @@ import {
  ContextMenuTrigger,
 } from "../ui/context-menu";
 import { Separator } from "../ui/separator";
+import H4 from "./typography/H4";
 import { P } from "./typography/P";
 
 type Variant = "table" | "cards";
@@ -103,6 +104,7 @@ interface DataTableProps<TData, TValue> {
  badges?: string[];
  // It will the id form the context menus ids
  headerActions?: string[];
+ title?: string;
 }
 
 export function DataTable<TData, TValue>({
@@ -121,6 +123,7 @@ export function DataTable<TData, TValue>({
  selectable = true,
  badges,
  headerActions,
+ title,
  ...props
 }: DataTableProps<TData, TValue>) {
  const [rowSelection, setRowSelection] = useState({});
@@ -240,7 +243,8 @@ export function DataTable<TData, TValue>({
  return (
   <div>
    {selectable && table.getRowModel().rows.length > 0 && (
-    <div className="flex items-center justify-between mb-3">
+    <div className="flex items-center justify-between mb-3 gap-5">
+     {title && <H4 className="mb-0 text-lg font-medium">{title}</H4>}
      {variant === "cards" && (
       <label className="inline-flex items-center gap-2 select-none">
        <Checkbox

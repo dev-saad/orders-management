@@ -5,11 +5,13 @@ import { getTopProducts } from "@/lib/actions/product";
 import type { CustomersType } from "@/lib/types/customerTypes";
 import { getOrdersByUsers } from "./actions/order";
 import { Database } from "./types/database";
+import { OrdersType } from "./types/orderTypes";
 
 // This replaces your old buildChartData
 export function buildChartData(
  orderStats: Database["public"]["Functions"]["get_order_stats_hourly"]["Returns"], // <-- from fetchHourlyOrders
- customers: CustomersType
+ customers: CustomersType,
+ orders: OrdersType
 ) {
  // Convert RPC rows into chart-ready format
  const orderChartData = orderStats.map((row) => ({
@@ -201,6 +203,12 @@ export function buildChartData(
    title: "Top 5 customers",
    rows: topCustomers,
    type: "customers" as const,
+  },
+  {
+   id: "orders",
+   title: "Orders",
+   rows: orders,
+   type: "orders" as const,
   },
   {
    id: "users-orders",

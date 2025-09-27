@@ -1,31 +1,21 @@
 // Overview.tsx
 "use client";
 
-import CopyElement from "@/components/global/CopyElement";
+import { DataTable } from "@/components/global/DataTable";
 import InputWithLabel from "@/components/global/InputWithLabel";
 import LoadingOverlay from "@/components/global/LoadingOverlay";
-import {
- Card,
- CardContent,
- CardDescription,
- CardHeader,
-} from "@/components/ui/card";
-import {
- Table,
- TableBody,
- TableCell,
- TableFooter,
- TableHead,
- TableHeader,
- TableRow,
-} from "@/components/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card, CardContent } from "@/components/ui/card";
+import { useBuildHref } from "@/hooks/useBuildHref";
 import useScroll from "@/hooks/useScroll";
 import { buildChartData } from "@/lib/chartData";
+import { orderSheetParam } from "@/lib/config";
+import { orderColumns } from "@/lib/tables/orderTableCols";
 import type { CustomersType } from "@/lib/types/customerTypes";
 import { Database } from "@/lib/types/database";
-import { cn, formatPrice } from "@/lib/utils";
+import { OrderRow, OrdersType } from "@/lib/types/orderTypes";
+import { cn } from "@/lib/utils";
 import { endOfToday, startOfToday } from "date-fns";
+import { EditIcon, EyeIcon } from "lucide-react";
 import { useState } from "react";
 import { DateRange } from "react-day-picker";
 import ChartCard from "./ChartCard";
@@ -34,29 +24,31 @@ const Overview = ({
  customers,
  dateRange,
  orderStats,
+ orders,
 }: {
  customers: CustomersType;
  dateRange: DateRange;
  orderStats: Database["public"]["Functions"]["get_order_stats_hourly"]["Returns"];
+ orders: OrdersType;
 }) => {
  const [activeOrderStatus, setActiveOrderStatus] = useState("total-orders");
  const { chartConfig, overviewCards, overviewTables } = buildChartData(
   orderStats,
-  customers
+  customers,
+  orders
  );
- const { y } = useScroll();
+ const [selectedRows, setSelectedRows] = useState<string[]>([]);
+ const buildHref = useBuildHref();
 
- const topProducts = overviewTables.find((t) => t.id === "top-products")!.rows;
- const topCustomers = overviewTables.find(
-  (t) => t.id === "top-customers"
- )!.rows;
+ const { y } = useScroll();
 
  const activeCardData = overviewCards.find(
   (card) => card.id === activeOrderStatus
  );
- const customerCardData = overviewCards.find(
-  (card) => card.id === "new-customers"
- );
+
+ const orderTableData = overviewTables.find((table) => table.id === "orders");
+
+ console.log(orderTableData);
 
  return (
   <div className="flex flex-col gap-7">
@@ -82,200 +74,101 @@ const Overview = ({
     channel="overview"
    />
    <div className="flex flex-col gap-5 box-shadow">
-    <Tabs defaultValue="orders">
-     <TabsList>
-      <TabsTrigger value="orders">Orders</TabsTrigger>
-      <TabsTrigger value="customers">Customers</TabsTrigger>
-     </TabsList>
-     <TabsContent value="orders" className="relative">
-      <InputWithLabel
-       id="select-status"
-       type="select"
-       options={[
-        {
-         label: "All",
-         value: "total-orders",
-        },
-        {
-         label: "Processing",
-         value: "processing-orders",
-        },
-        {
-         label: "Delivered",
-         value: "delivered-orders",
-        },
-        {
-         label: "Canceled",
-         value: "canceled-orders",
-        },
-        {
-         label: "Returned",
-         value: "returned-orders",
-        },
-       ]}
-       onSelectChange={setActiveOrderStatus}
-       value={activeOrderStatus}
-       mainClass="max-w-[120px] ml-auto mb-5 absolute right-6 top-6"
+    <div className="relative">
+     <InputWithLabel
+      id="select-status"
+      type="select"
+      options={[
+       {
+        label: "All",
+        value: "total-orders",
+       },
+       {
+        label: "Processing",
+        value: "processing-orders",
+       },
+       {
+        label: "Delivered",
+        value: "delivered-orders",
+       },
+       {
+        label: "Canceled",
+        value: "canceled-orders",
+       },
+       {
+        label: "Returned",
+        value: "returned-orders",
+       },
+      ]}
+      onSelectChange={setActiveOrderStatus}
+      value={activeOrderStatus}
+      mainClass="max-w-[120px] ml-auto mb-5 absolute right-6 top-6"
+     />
+     {activeCardData && (
+      <ChartCard
+       data={activeCardData}
+       chartConfig={chartConfig}
+       dateRange={dateRange}
+       name="analytics"
       />
-      {activeCardData && (
-       <ChartCard
-        data={activeCardData}
-        chartConfig={chartConfig}
-        dateRange={dateRange}
-        name="analytics"
+     )}
+    </div>
+    <Card>
+     <CardContent>
+      <LoadingOverlay name="overview">
+       <DataTable<OrderRow, unknown>
+        data={orders}
+        columns={orderColumns}
+        title="Your orders"
+        setSelectedRows={setSelectedRows}
+        hiddenColumns={[
+         "id",
+         "delivery_city_area",
+         "steadfast_id",
+         "printed",
+         "paid_badge",
+         "delivery_address",
+         "paid",
+         "due",
+         "created_by",
+        ]}
+        contextMenuItems={[
+         {
+          header: "Actions",
+          name: "View",
+          id: "view-order",
+          Icon: EyeIcon,
+          href: {
+           link: (row) =>
+            buildHref(orderSheetParam, "true") + `&id=${row.getValue("id")}`,
+           shallow: true,
+           prefetch: true,
+           scroll: false,
+          },
+          hidden: selectedRows.length > 1,
+         },
+         {
+          name: "Edit",
+          id: "edit-order",
+          Icon: EditIcon,
+          href: {
+           link: (row) =>
+            buildHref(orderSheetParam, "true") +
+            `&id=${row.getValue("id")}&edit=true`,
+           shallow: true,
+           prefetch: true,
+           replace: true,
+           scroll: false,
+          },
+          hidden: selectedRows.length > 1,
+         },
+        ]}
        />
-      )}
-     </TabsContent>
-     <TabsContent value="customers">
-      {customerCardData && (
-       <ChartCard
-        data={customerCardData}
-        chartConfig={chartConfig}
-        dateRange={dateRange}
-        name="overview"
-       />
-      )}
-     </TabsContent>
-    </Tabs>
-    {/* {overviewCards.map((card) => (
-     <Card key={card.id} className="2xl:col-span-2 pb-2">
-      <CardHeader>
-       <CardDescription>{card.title}</CardDescription>
-       <CardTitle>
-        <H3>
-         {card.id === "total-profit" ? (
-          <NumberFlowPrice value={card.stat} />
-         ) : (
-          <NumberFlow value={card.stat} />
-         )}
-        </H3>
-       </CardTitle>
-       {"sub" in card && card.sub ? (
-        <CardDescription className="text-primary text-base">
-         {card.sub.label}:{" "}
-         <span className="font-bold">
-          <NumberFlowPrice value={card.sub.value} />
-         </span>
-        </CardDescription>
-       ) : null}
-      </CardHeader>
-      <LoadingOverlay name="overview" className="mt-auto">
-       <CardContent className="px-2">
-        <Chart
-         chartConfig={chartConfig}
-         chartData={card.chartData}
-         dataKeys={[...card.dataKeys]}
-         dateFormatter={makeSmartDateFormatter(dateRange)}
-        />
-       </CardContent>
       </LoadingOverlay>
-     </Card>
-    ))} */}
+     </CardContent>
+    </Card>
 
-    <Tabs defaultValue="products">
-     <TabsList>
-      <TabsTrigger value="products">Products</TabsTrigger>
-      <TabsTrigger value="customers">Customers</TabsTrigger>
-     </TabsList>
-     <TabsContent value="customers">
-      <Card className="">
-       <CardHeader>
-        <CardDescription>Customer served</CardDescription>
-       </CardHeader>
-       <LoadingOverlay name="overview">
-        <CardContent className="max-h-[70vh] relative overflow-auto">
-         <Table>
-          <TableHeader className="sticky top-0 bg-secondary">
-           <TableRow>
-            <TableHead className="w-[100px]">Id</TableHead>
-            <TableHead>Name</TableHead>
-            <TableHead>Phone</TableHead>
-            <TableHead>Orders</TableHead>
-            <TableHead className="text-right">Amount</TableHead>
-           </TableRow>
-          </TableHeader>
-          <TableBody className="">
-           {topCustomers.map((c) => (
-            <TableRow key={c.id} className="group">
-             <TableCell className="font-medium">
-              <CopyElement copy={c.id}>
-               #{c.id.slice(0, 3)}...{c.id.slice(-3)}
-              </CopyElement>
-             </TableCell>
-             <TableCell>{c.name}</TableCell>
-             <TableCell>{c.phone}</TableCell>
-             <TableCell>{c.totalOrders}</TableCell>
-             <TableCell className="text-right">
-              {formatPrice(c.totalSpent)}
-             </TableCell>
-            </TableRow>
-           ))}
-          </TableBody>
-          <TableFooter className="sticky bottom-0 bg-secondary">
-           <TableRow>
-            <TableCell colSpan={3}>Total</TableCell>
-            <TableCell>
-             {topCustomers.reduce((acc, p) => acc + p.totalOrders, 0)}
-            </TableCell>
-            <TableCell className="text-right">
-             {formatPrice(
-              topCustomers.reduce((acc, p) => acc + p.totalSpent, 0)
-             )}
-            </TableCell>
-           </TableRow>
-          </TableFooter>
-         </Table>
-        </CardContent>
-       </LoadingOverlay>
-      </Card>
-     </TabsContent>
-     <TabsContent value="products">
-      <Card className="">
-       <CardHeader>
-        <CardDescription>Products sold</CardDescription>
-       </CardHeader>
-       <LoadingOverlay name="overview">
-        <CardContent className="max-h-[70vh] relative overflow-auto">
-         <Table>
-          <TableHeader className="sticky top-0 bg-secondary">
-           <TableRow>
-            <TableHead className="w-[100px]">Id</TableHead>
-            <TableHead>Name</TableHead>
-            <TableHead>Quantity</TableHead>
-            <TableHead className="text-right">Amount</TableHead>
-           </TableRow>
-          </TableHeader>
-          <TableBody>
-           {topProducts.map((p) => (
-            <TableRow key={p.productId} className="group">
-             <TableCell className="font-medium">
-              <CopyElement copy={p.productCode}>#{p.productCode}</CopyElement>
-             </TableCell>
-             <TableCell>{p.name}</TableCell>
-             <TableCell>{p.totalQuantity}</TableCell>
-             <TableCell className="text-right">
-              {formatPrice(p.totalSold)}
-             </TableCell>
-            </TableRow>
-           ))}
-          </TableBody>
-          <TableFooter className="sticky bottom-0 bg-secondary">
-           <TableRow>
-            <TableCell colSpan={2}>Total</TableCell>
-            <TableCell>
-             {topProducts.reduce((acc, p) => acc + p.totalQuantity, 0)}
-            </TableCell>
-            <TableCell className="text-right">
-             {formatPrice(topProducts.reduce((acc, p) => acc + p.totalSold, 0))}
-            </TableCell>
-           </TableRow>
-          </TableFooter>
-         </Table>
-        </CardContent>
-       </LoadingOverlay>
-      </Card>
-     </TabsContent>
-    </Tabs>
+    {/* <CustomPagination totalPages={totalPages} totalItems={totalItems} /> */}
    </div>
   </div>
  );

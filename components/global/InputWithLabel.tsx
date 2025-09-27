@@ -353,7 +353,7 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
         const maybeRange = tryParseDateRange(val);
         const valueToPush = maybeRange
          ? JSON.stringify(maybeRange)
-         : val === "all"
+         : val === "all" || val === "none"
          ? ""
          : val;
         const href = buildHref(updateParam.paramName, valueToPush);
@@ -476,7 +476,9 @@ const InputWithLabel: FC<InputWithLabelProps> = ({
        {Icon && !(isPending && channel) && (
         <Icon className="absolute right-2 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
        )}
-       {isPending && channel && <InlineSpinner />}
+       {isPending && channel && (
+        <InlineSpinner className="absolute right-2 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+       )}
        {type === "number" && numberButtons && (
         <Button
          variant="ghost"

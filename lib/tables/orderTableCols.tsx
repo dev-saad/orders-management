@@ -32,6 +32,10 @@ export const orderColumns: ColumnDef<OrderRow, unknown>[] = [
  {
   accessorKey: "invoice",
   header: "Invoice",
+  cell: ({ row }) => {
+   const invoice = row.original.invoice;
+   return <CopyElement copy={invoice ?? ""}>{invoice}</CopyElement>;
+  },
  },
  {
   accessorKey: "steadfast_id",
@@ -81,7 +85,7 @@ export const orderColumns: ColumnDef<OrderRow, unknown>[] = [
       options={[
        {
         label: "None",
-        value: "NONE",
+        value: "none",
        },
        ...statusOptions,
       ]}
@@ -164,7 +168,7 @@ export const orderColumns: ColumnDef<OrderRow, unknown>[] = [
   },
  },
  {
-  accessorKey: "delivery_city",
+  accessorKey: "delivery_city_area",
   header: "Delivery city & Area",
   cell: ({ row }) => {
    return (

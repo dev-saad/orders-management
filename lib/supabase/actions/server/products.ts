@@ -64,8 +64,8 @@ export async function getProducts({
  // clamp only if we're paging
  const pageN = noPaging ? 1 : Math.max(1, rawPage || 1);
  const pageSizeN = noPaging
-  ? 40
-  : Math.max(1, Math.min(100, rawPageSize || 40));
+  ? 12
+  : Math.max(1, Math.min(100, rawPageSize || 12));
 
  const fromItem = (pageN - 1) * pageSizeN;
  const toItem = fromItem + pageSizeN - 1;
