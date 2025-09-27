@@ -142,7 +142,14 @@ export async function getProducts({
  }
 
  const { data, count, error } = await query;
- if (error) throw new Error(error.message);
+ if (error) {
+  new Error(error.message);
+  return {
+   rows: [],
+   total: 0,
+   totalPages: 1,
+  };
+ }
 
  const total = typeof count === "number" ? count : data?.length ?? 0;
  const totalPages = noPaging ? 1 : Math.max(1, Math.ceil(total / pageSizeN));

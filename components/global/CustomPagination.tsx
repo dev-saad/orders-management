@@ -29,17 +29,18 @@ const CustomPagination = ({
  const buildHref = useBuildHref();
  const [currentPage, setCurrentPage] = useState<number>(1);
  const router = useRouter();
+ const search = searchParams.get("search");
+ const page = searchParams.get("page");
 
  console.log(totalItems, totalPages);
 
  useEffect(() => {
-  const page = Number(searchParams.get("page") || "1");
-  if (!totalPages) {
-   router.push(buildHref("page", 1, hash));
+  if (page && Number(page) > totalPages) {
+   router.push(buildHref("page", totalPages, hash));
   } else {
-   setCurrentPage(page);
+   setCurrentPage(Number(page) || 1);
   }
- }, [searchParams, totalPages, buildHref, hash, router]);
+ }, [search, router, page, buildHref, hash, totalPages]);
 
  const pagination = (c: number, m: number) => {
   const current = c,
