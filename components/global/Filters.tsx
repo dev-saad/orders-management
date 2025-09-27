@@ -53,7 +53,7 @@ const Filters = ({
     id="search"
     Icon={SearchIcon}
     updateParam={{ paramName: "search" }}
-    debounceMs={100}
+    debounceMs={500}
     placeholder={searchPlaceholder || "Search"}
     pushOnChange
     channel="filter"

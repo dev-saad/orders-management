@@ -126,7 +126,6 @@ export async function addCustomer(customer: CustomerRow) {
  const { data, error } = await supabase
   .from("customers")
   .insert(customer)
-  .select()
   .single();
 
  if (error) throw new Error(error.message || "There seems to be problem");
@@ -142,8 +141,7 @@ export async function updateCustomer(
  const { data, error } = await supabase
   .from("customers")
   .update(customer)
-  .eq("id", id)
-  .select();
+  .eq("id", id);
 
  if (error) throw new Error(error.message || "There seems to be problem");
  return data;

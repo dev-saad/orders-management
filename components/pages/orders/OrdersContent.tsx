@@ -8,6 +8,7 @@ import { Status } from "@/lib/enums/orderEnums";
 import { statusOptions } from "@/lib/options";
 import {
  deleteOrders,
+ getBulkOrdersById,
  updateBulkOrderStatus,
  updateOrderSteadfastId,
  updatePaid,
@@ -16,12 +17,12 @@ import {
 import { orderColumns } from "@/lib/tables/orderTableCols";
 import { OrderRow, OrdersType } from "@/lib/types/orderTypes";
 import { cn } from "@/lib/utils";
-import { Row } from "@tanstack/react-table";
 
 import LoadingOverlay from "@/components/global/LoadingOverlay";
 import { downloadPDF } from "@/hooks/pdf-download";
 import { sharePdf } from "@/hooks/share-pdf";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { Row } from "@tanstack/react-table";
 import {
  DownloadIcon,
  EditIcon,
@@ -55,11 +56,10 @@ const OrdersContent = ({
  const router = useRouter();
  const buildHref = useBuildHref();
  const isMobile = useIsMobile();
-
  const [selectedRows, setSelectedRows] = useState<string[]>([]);
-
+ const [isPrinting, setIsPrinting] = useState(false);
  const [selectedOrderRows, setSelectedOrderRows] = useState<
-  Row<OrderRow>[] | boolean
+  OrdersType | Row<OrderRow>[] | boolean
  >();
  const [selectedOrderIds, setSelectedOrderIds] = useState<string[]>([]);
  const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
@@ -82,6 +82,7 @@ const OrdersContent = ({
   onAfterPrint: () => {
    // Show a simple confirmation step. If the user cancelled, they'll click "No/Close".
    setConfirmPrintedOpen(true);
+   setIsPrinting(false);
   },
  });
  const reactToPDF = useReactToPrint({
@@ -98,6 +99,9 @@ const OrdersContent = ({
     overlapPx: 7,
     // (fit defaults to "width" in my helper, which is what you want)
    });
+  },
+  onAfterPrint: () => {
+   setIsPrinting(false);
   },
  });
  const reactToShare = useReactToPrint({
@@ -117,6 +121,9 @@ const OrdersContent = ({
     overlapPx: 7,
    });
   },
+  onAfterPrint: () => {
+   setIsPrinting(false);
+  },
  });
 
  /** ---------- Helpers ---------- */
@@ -124,6 +131,24 @@ const OrdersContent = ({
  const refresh = useCallback(() => {
   router.refresh();
  }, [router]);
+
+ const handleFetchOrders = async (rowIds: string[]) => {
+  // 1. Fetch data
+  try {
+   await getBulkOrdersById(
+    rowIds,
+    "invoice,delivery_address,delivery_city,delivery_area,status,total,subtotal,created_at,delivery_charge,discount,updated_at,paid,due,steadfast_id,printed,note,customer:customers!inner(name, phone, alternative_phone), order_items (id,quantity,product:product_id (name, selling_price),variants,selling_price), user:profiles!orders_user_id_fkey(first_name, last_name)"
+   ).then((res) => {
+    setSelectedOrderRows(res);
+    setSelectedOrderIds(rowIds);
+   });
+
+   console.log(selectedOrderRows);
+   // 3. Wait for DOM to update, then print
+  } catch (err) {
+   toast.error(err instanceof Error ? err.message : "Failed to fetch");
+  }
+ };
 
  const changeOrderStatus = useCallback(
   async (rowIds: string[], status: Status) => {
@@ -234,10 +259,7 @@ const OrdersContent = ({
 
       const consignmentId = entry?.consignment?.consignment_id;
       if (consignmentId) {
-       await updateOrderSteadfastId(
-        p.sourceRow.original.id,
-        Number(consignmentId)
-       );
+       await updateOrderSteadfastId(p.sourceRow.id, Number(consignmentId));
       }
       return { invoice: p.invoice, ok: !!consignmentId };
      })
@@ -277,7 +299,7 @@ const OrdersContent = ({
    setConfirmPrintedOpen(false);
    return;
   }
-  const selectedOrderRowsId = selectedOrderRows.map((row) => row.original.id);
+  const selectedOrderRowsId = selectedOrderRows.map((row) => row.id);
 
   const id = "print-count";
   toast.loading("Updating print status…", { id });
@@ -301,6 +323,8 @@ const OrdersContent = ({
  const hasSelected = selectedRows.length > 0;
 
  /** ---------- Render ---------- */
+ console.log("print", selectedOrderRows, isPrinting);
+
  return (
   <Suspense>
    {/* ✅ Do NOT use className="hidden" here */}
@@ -312,7 +336,7 @@ const OrdersContent = ({
       selectedOrderRows.length > 0 &&
       selectedOrderRows.map((row) => (
        <section key={row.id} className="break-after-page last:break-after-auto">
-        <InvoiceDocument order={row.original} pdf />
+        {isPrinting && <InvoiceDocument order={row as OrderRow} pdf />}
        </section>
       ))}
     </div>
@@ -366,9 +390,10 @@ const OrdersContent = ({
     }}
     onClick={() => {
      if (Array.isArray(selectedOrderRows)) {
-      void sendToSteadfast(selectedOrderRows);
+      void sendToSteadfast(selectedOrderRows as Row<OrderRow>[]);
      }
     }}
+    onCancel={() => setSelectedOrderRows([])}
    />
 
    {/* Delete confirm */}
@@ -505,10 +530,9 @@ const OrdersContent = ({
       {
        name: "Print",
        Icon: Printer,
-       action: ({ rows }) => {
-        // 1) Put rows into state so <InvoiceDocument/> renders inside the print container.
-        setSelectedOrderRows(rows);
-        // 2) Wait one tick so the DOM updates, then trigger print.
+       action: async ({ rowIds }) => {
+        setIsPrinting(true);
+        await handleFetchOrders(rowIds);
         setTimeout(() => {
          reactToPrint?.();
         }, 0);
@@ -517,18 +541,18 @@ const OrdersContent = ({
       {
        name: "Save as PDF",
        Icon: DownloadIcon,
-       action: ({ rows }) => {
-        // 1) Put rows into state so <InvoiceDocument/> renders inside the print container.
-        setSelectedOrderRows(rows);
-        // 2) Wait one tick so the DOM updates, then trigger print.
+       action: async ({ rowIds }) => {
+        setIsPrinting(true);
+        await handleFetchOrders(rowIds);
         setTimeout(() => reactToPDF?.(), 0);
        },
       },
       {
        name: "Share PDF",
        Icon: Share2Icon, // or a Share icon
-       action: ({ rows }) => {
-        setSelectedOrderRows(rows);
+       action: async ({ rowIds }) => {
+        setIsPrinting(true);
+        await handleFetchOrders(rowIds);
         setTimeout(() => reactToShare?.(), 0); // ensure DOM updates first
        },
       },

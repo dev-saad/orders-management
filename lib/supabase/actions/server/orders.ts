@@ -119,16 +119,19 @@ export const getOrderById = async (id: string) => {
  return data as unknown as OrderRow;
 };
 
-export const getBulkOrdersById = async (id: string[]) => {
+export const getBulkOrdersById = async (
+ id: string[],
+ toBeFetchData?: string
+) => {
  const supabase = await createClient();
 
  const { data, error } = await supabase
   .from("orders")
-  .select(ordersData)
+  .select(toBeFetchData || ordersData)
   .in("id", id);
 
  if (error) throw error;
- return data;
+ return data as unknown as OrdersType;
 };
 
 export async function deleteOrders(ids: string[]) {
@@ -288,7 +291,7 @@ export async function upsertOrder({
  const { data: order, error: orderError } = await supabase
   .from("orders")
   .upsert(orderPayload)
-  .select()
+  .select("id")
   .single();
  if (orderError) throw new Error(orderError.message);
 
@@ -333,8 +336,7 @@ export const updateOrderStatus = async (
  const { data, error } = await supabase
   .from("orders")
   .update({ status })
-  .eq("id", id)
-  .select();
+  .eq("id", id);
  if (error) throw new Error(error.message);
 
  // status changes can adjust stock via triggers → sync
@@ -354,8 +356,7 @@ export const updateBulkOrderStatus = async (
  const { data, error } = await supabase
   .from("orders")
   .update({ status })
-  .in("id", id)
-  .select();
+  .in("id", id);
  if (error) throw new Error(error.message);
 
  // sync all touched orders
@@ -375,8 +376,7 @@ export const updateOrderSteadfastId = async (
  const { data, error } = await supabase
   .from("orders")
   .update({ steadfast_id })
-  .eq("id", id)
-  .select();
+  .eq("id", id);
  if (error) throw new Error(error.message);
 
  // (Usually no stock change here; skip to avoid extra Woo calls)
@@ -392,8 +392,7 @@ export const updatePrintedBulk = async (id: string[], printed: boolean) => {
  const { data, error } = await supabase
   .from("orders")
   .update({ printed })
-  .in("id", id)
-  .select();
+  .in("id", id);
 
  if (error) throw new Error(error.message);
  return data;
@@ -406,7 +405,6 @@ export const updatePaid = async (id: string, paid: number) => {
   .from("orders")
   .update({ paid })
   .eq("id", id)
-  .select()
   .single();
 
  if (error) throw new Error(error.message);

@@ -242,7 +242,7 @@ export function DataTable<TData, TValue>({
 
  return (
   <div>
-   {selectable && table.getRowModel().rows.length > 0 && (
+   {selectable && (
     <div className="flex items-center justify-between mb-3 gap-5">
      {title && <H4 className="mb-0 text-lg font-medium">{title}</H4>}
      {variant === "cards" && (
