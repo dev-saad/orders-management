@@ -67,8 +67,6 @@ const Analytics = ({
   (t) => t.id === "users-orders"
  )!.rows;
 
- console.log(ordersByUsers);
-
  return (
   <div className="flex flex-col gap-7">
    <InputWithLabel

@@ -11,7 +11,7 @@ import { OrdersType } from "./types/orderTypes";
 export function buildChartData(
  orderStats: Database["public"]["Functions"]["get_order_stats_hourly"]["Returns"], // <-- from fetchHourlyOrders
  customers: CustomersType,
- orders: OrdersType
+ orders?: OrdersType
 ) {
  // Convert RPC rows into chart-ready format
  const orderChartData = orderStats.map((row) => ({
